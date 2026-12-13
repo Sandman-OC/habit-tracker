@@ -113,6 +113,49 @@ milliseconds and an update function called every frame with its progress from
 0 to 1. The page's own clock drives it, which is what lets the tests stop an
 effect on any frame.
 
+## Strike the Slacker
+
+Once tonight's check-in is done, the Tonight card unlocks **Strike the
+Slacker**: a short fight against the Slacker, a hoodie-and-slides thug drawn
+in code who stands for the urge to skip. You can fight him as often as you
+like that night.
+
+1. Tap **FIGHT**. ROUND 1, then FIGHT! and a bell.
+2. Put a finger on the fist at the bottom, drag it back and let go. The
+   further you pull (up to about a third of the screen), the harder and
+   higher the punch: a weak one lands on his legs, a full pull at his head.
+   The angle of the drag aims it; the fist flies the opposite way.
+3. Every hit freezes the fight for about 100 ms (hit-stop), flashes 2 or 3
+   black-and-white impact frames, shakes the screen, sends a shockwave and
+   speed lines, and shows the damage. Hits within 1.4 seconds of each other
+   build a combo that adds up to 60% damage. His body squashes, bulges in
+   at the hit, leans and twists, then springs back.
+4. Your streak tier makes every punch hit harder: Spark ×1.00 up to
+   Transcend ×1.64, shown under the health bar.
+5. At 0 health the K.O. blow plays in slow motion and he flies off, then the
+   K.O. banner. If 40 seconds run out first, it is TIME! and he walks away.
+6. The result shows your K.O. time. The fastest is kept on the phone
+   (`localStorage`) and shown before the next fight. REMATCH starts again.
+
+How long a round takes depends on your tier and aim. Punching about once a
+second with solid pulls, a K.O. takes about 26 seconds at Spark and 16 at
+Transcend; a run of full pulls to the head can finish in about 11.
+
+The game sits in `web/src/effects/fight/`, built to take more thugs later
+(a gym thug, say):
+
+- `rules.ts`: the numbers: drag to punch, damage, combo, tier bonus, round
+  length and the best time. Pure functions, unit tested.
+- `fighter.ts`: what a thug is: size, drawing for each mood (idle, hurt,
+  knocked out), hit zones and lines.
+- `body.ts`: draws a thug's picture on a bendable mesh and moves its points
+  with springs, which is the squash, bulge, lean and twist.
+- `engine.ts`: the round itself: input, fist, hit-stop, effects, HUD, K.O.
+  and TIME!. It takes any fighter.
+- `slacker.ts`: the Slacker's drawing, zones and taunts.
+
+A new thug is a new fighter file passed to the same engine.
+
 ## Sound and vibration
 
 - **Sound** is made in code with the Web Audio API (`sound.ts`): oscillators
@@ -126,6 +169,9 @@ effect on any frame.
   toggles it, iOS gives a short haptic tick. That is why the check-in row,
   the sealed reward and the Sound control are real switches. A tick started
   by code, or a look-alike control, gets nothing.
+- In the fight, the FIGHT and REMATCH buttons are such switches, so they
+  tick. A punch is a drag, not a switch toggle, so iOS gives it no tick;
+  punches have sound only.
 
 ## Add to Home Screen
 
@@ -137,7 +183,9 @@ redraws the PNG icons from `web/scripts/icon.svg`.
 
 ## Tests
 
-- `npm test` also runs `web/test/`: the Critical rate and effect lengths.
+- `npm test` also runs `web/test/`: the Critical rate and effect lengths, and
+  the fight's rules: drag to power and aim, tier damage, round length and the
+  best K.O. time.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -145,10 +193,13 @@ redraws the PNG icons from `web/scripts/icon.svg`.
   to the same instant, then pauses it and steps the effect frame by frame.
   They check every tier's layers, the flame at 5 PM, 7 PM, 9:05 PM and 1 AM,
   the tap check-in, the sealed reward, the milestone cutscene, a Critical,
-  skipping, the Sound switch and the home-screen manifest.
+  skipping, the Sound switch and the home-screen manifest. `slacker.spec.ts`
+  drags and releases the fist to land a hit (hit-stop, impact frames,
+  damage, the body bending and springing back) and punches until a K.O.
+  (slow motion, banner, best time kept after a reload, rematch).
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
-  takes about 6 minutes.
+  takes about 9 minutes.
 - The test machine's WebKit has no Web Audio, so sound is checked by ear on
   the phone, not by the tests.
 
@@ -163,6 +214,9 @@ web/src/clock.ts              6 PM and 9 PM rules for the flame
 web/src/components/           the screen's parts
 web/src/effects/plan.ts       which layers and how long
 web/src/effects/stage.ts      the PixiJS drawing of every layer
+web/src/effects/kit.ts        the shared PixiJS app, easing and text helpers
+web/src/effects/fight/        Strike the Slacker: rules, engine, thugs
+web/src/components/FightScreen.tsx  the fight's ready and result screens
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests
