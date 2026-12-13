@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { milestoneName } from '@habit/shared';
 import { HabitError, type HabitService } from './service.ts';
 
 /** The AI-facing side of the app: the tools a chat assistant may call. */
@@ -24,7 +25,7 @@ export function createMcpServer(service: HabitService): McpServer {
           ? `Already checked in tonight (${r.night}). Streak: night ${r.nightNumber}, tier ${tier}. Nothing new was recorded.`
           : [
               `Checked in for ${r.night}. Night ${r.nightNumber}, tier ${tier}.`,
-              r.milestone ? `Milestone reached: ${tier}.` : `${r.next.remaining} more to ${r.next.name} (${r.next.nights}).`,
+              r.milestone ? `Milestone reached: ${milestoneName(r.nightNumber)}.` : `${r.next.remaining} more to ${r.next.name} (${r.next.nights}).`,
               `Hype line to relay: ${r.hype}`,
             ].join('\n');
         return {

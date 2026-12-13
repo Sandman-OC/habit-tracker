@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { addDays } from '@habit/shared';
 import { setup } from './helpers.ts';
 
 const SUNDAY_EVENING = '2026-12-13T09:00:00Z'; // 8:00 PM Sun 13 Dec AEDT
@@ -82,6 +83,13 @@ test('chat-only mode refuses a tap with 403', async () => {
   assert.equal(t.rowCount(), 0);
 });
 
+test('MCP offers no event stream: GET and DELETE on /mcp answer 405', async () => {
+  const t = setup(SUNDAY_EVENING);
+  const get = await t.app.request('/mcp', { method: 'GET', headers: { accept: 'text/event-stream' } });
+  assert.equal(get.status, 405);
+  assert.equal((await t.app.request('/mcp', { method: 'DELETE' })).status, 405);
+});
+
 test('MCP check_in records once and streak_status reads it', async (ctx) => {
   const t = setup(SUNDAY_EVENING);
   const client = new Client({ name: 'test-chat', version: '1.0.0' });
@@ -89,7 +97,6 @@ test('MCP check_in records once and streak_status reads it', async (ctx) => {
     fetch: async (input, init) => t.app.fetch(new Request(input, init)),
   });
   await client.connect(transport);
-  // Closed even when an assertion fails; an open client keeps the test process alive.
   ctx.after(() => client.close());
 
   const tools = (await client.listTools()).tools.map((tool) => tool.name).sort();
@@ -113,4 +120,31 @@ test('MCP check_in records once and streak_status reads it', async (ctx) => {
   const status = await client.callTool({ name: 'streak_status', arguments: {} });
   assert.deepEqual((status.structuredContent as Record<string, any>).streak, { current: 1, best: 1, doneTonight: true });
   assert.equal(t.rowCount(), 1);
+});
+
+test('check_in names an Eternal milestone night as Eternal, not Transcend', async (ctx) => {
+  const t = setup(SUNDAY_EVENING);
+  // 464 unbroken nights before tonight, so tonight is night 465.
+  const insert = t.db.prepare(
+    "INSERT INTO checkins (habit_id, day, checked_at, source, celebrated_at) VALUES ('check-in', ?, ?, 'chat', ?)",
+  );
+  for (let back = 1; back <= 464; back++) {
+    const day = addDays('2026-12-13', -back);
+    insert.run(day, `${day}T10:00:00.000Z`, `${day}T10:00:00.000Z`);
+  }
+  const client = new Client({ name: 'test-chat', version: '1.0.0' });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL('http://localhost/mcp'), {
+      fetch: async (input, init) => t.app.fetch(new Request(input, init)),
+    }),
+  );
+  ctx.after(() => client.close());
+
+  const r = await client.callTool({ name: 'check_in', arguments: {} });
+  const data = r.structuredContent as Record<string, any>;
+  assert.equal(data.nightNumber, 465);
+  assert.equal(data.milestone, true);
+  assert.equal(data.hype, 'Another hundred nights. ETERNAL. Add a mark to the wall.');
+  const text = (r.content as Array<{ text: string }>)[0]!.text;
+  assert.match(text, /Milestone reached: Eternal\./);
 });

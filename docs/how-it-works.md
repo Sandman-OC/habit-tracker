@@ -185,7 +185,9 @@ carrying JSON-RPC messages. It offers two tools:
   next milestone.
 
 The server runs MCP **stateless**: each request gets a fresh MCP server
-object, so a restart never strands a session. Once the app is live on your
+object, so a restart never strands a session. Because there are no sessions, there is
+also no event stream to listen on: `GET` and `DELETE` on `/mcp` answer 405,
+which tells an MCP client to use plain POSTs only. Once the app is live on your
 VPS, Infinitary adds `https://<your-vps>.<tailnet>.ts.net/mcp` as an MCP
 integration, and the first mate calls `check_in` when you say "checking in".
 

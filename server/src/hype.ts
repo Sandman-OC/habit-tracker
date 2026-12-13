@@ -1,4 +1,4 @@
-import type { TierStatus } from '@habit/shared';
+import { milestoneName, type TierStatus } from '@habit/shared';
 
 const MILESTONE_LINES: Record<string, string[]> = {
   Spark: ['Night 1. The spark is lit. Now feed it.'],
@@ -26,12 +26,10 @@ const NIGHTLY_LINES = [
  * One short line for the chat to relay after a check-in. The pick is fixed by
  * the night, so asking twice on one night gives the same words.
  */
-export function hypeLine(night: string, streak: number, tier: TierStatus | null, milestone: boolean): string {
+export function hypeLine(night: string, streak: number, tier: TierStatus | null): string {
   const tierName = tier?.name ?? 'Spark';
-  if (milestone) {
-    const key = tier && tier.eternalMarks > 0 && streak > tier.nights ? 'Eternal' : tierName;
-    return pick(MILESTONE_LINES[key] ?? MILESTONE_LINES.Spark!, night);
-  }
+  const milestone = milestoneName(streak);
+  if (milestone) return pick(MILESTONE_LINES[milestone]!, night);
   return pick(NIGHTLY_LINES, night).replace('{n}', String(streak)).replace('{tier}', tierName.toUpperCase());
 }
 

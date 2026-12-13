@@ -51,6 +51,15 @@ export function isMilestone(streak: number): boolean {
   return streak > LAST.nights && (streak - LAST.nights) % ETERNAL_EVERY === 0;
 }
 
+/**
+ * The name of the milestone reached on exactly this streak: the tier it opens,
+ * or Eternal on 465, 565 and so on. Null when the night is not a milestone.
+ */
+export function milestoneName(streak: number): string | null {
+  if (!isMilestone(streak)) return null;
+  return streak > LAST.nights ? ETERNAL_NAME : tierFor(streak)!.name;
+}
+
 export interface NextMilestone {
   nights: number;
   /** The tier name it unlocks, or Eternal past the last tier. */

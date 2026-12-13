@@ -152,7 +152,7 @@ export function createHabitService({ db, now = () => new Date(), allowedSources 
         tier: c.tier,
         milestone: c.milestone,
         next: nextMilestone(c.nightNumber),
-        hype: hypeLine(night, c.nightNumber, c.tier, c.milestone),
+        hype: hypeLine(night, c.nightNumber, c.tier),
         checkin: toCheckin(row),
       };
     },

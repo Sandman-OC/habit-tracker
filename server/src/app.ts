@@ -45,7 +45,13 @@ export function createApp(service: HabitService, db: DatabaseSync) {
 
   app.get('/api/history', (c) => c.json(service.history(c.req.query('habit') ?? STREAK_HABIT)));
 
-  app.all('/mcp', (c) => handleMcpRequest(service, c.req.raw));
+  app.post('/mcp', (c) => handleMcpRequest(service, c.req.raw));
+  // The server keeps no MCP sessions, so it has no event stream to offer on GET
+  // and no session to end on DELETE. Answering 405 tells MCP clients not to
+  // open a stream; a stream that closes at once makes them reconnect every second.
+  app.on(['GET', 'DELETE'], '/mcp', (c) =>
+    c.json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null }, 405, { Allow: 'POST' }),
+  );
 
   return app;
 }

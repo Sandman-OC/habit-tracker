@@ -4,7 +4,7 @@
 // Eternal mark every 100 nights.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isMilestone, nextMilestone, tierFor } from '@habit/shared';
+import { isMilestone, milestoneName, nextMilestone, tierFor } from '@habit/shared';
 
 test('milestone nights are exactly the ladder plus every 100 past 365', () => {
   const milestones = [];
@@ -29,4 +29,11 @@ test('next milestone counts down from the current streak', () => {
   assert.deepEqual(nextMilestone(180), { nights: 365, name: 'Transcend', remaining: 185 });
   assert.deepEqual(nextMilestone(365), { nights: 465, name: 'Eternal', remaining: 100 });
   assert.deepEqual(nextMilestone(500), { nights: 565, name: 'Eternal', remaining: 65 });
+});
+
+test('a milestone night is named after the tier it opens, or Eternal past 365', () => {
+  assert.deepEqual(
+    [1, 2, 7, 365, 366, 465, 565].map(milestoneName),
+    ['Spark', null, 'Fury', 'Transcend', null, 'Eternal', 'Eternal'],
+  );
 });
