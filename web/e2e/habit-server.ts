@@ -1,0 +1,61 @@
+import { serve } from '@hono/node-server';
+import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
+import { addDays, nightOf } from '@habit/shared';
+import { openDatabase } from '../../server/src/db.ts';
+import { createHabitService } from '../../server/src/service.ts';
+import { createApp } from '../../server/src/app.ts';
+
+export interface Fixture {
+  /** The instant the server and the page both read as now, in UTC. */
+  now: string;
+  /** The streak's length in nights, ending tonight when checkedTonight, else last night. */
+  streak: number;
+  checkedTonight: boolean;
+  /** How tonight's check-in was made; a chat check-in leaves its reward sealed. */
+  tonightSource?: 'chat' | 'tap';
+  /** Older nights checked in before a gap, so totals and best differ from the streak. */
+  earlierRun?: number;
+}
+
+/**
+ * The real habit server (routes, service, migrations and the built dashboard)
+ * on an in-memory database seeded with a streak, and a clock fixed at the
+ * fixture's instant. Nothing in the API is stubbed.
+ */
+export async function startHabitServer(f: Fixture) {
+  let current = new Date(f.now);
+  const db = openDatabase(':memory:');
+  const tonight = nightOf(current);
+  const last = f.checkedTonight ? tonight : addDays(tonight, -1);
+  const insert = db.prepare('INSERT INTO checkins (habit_id, day, checked_at, source, celebrated_at) VALUES (?, ?, ?, ?, ?)');
+  // A night's check-in at 9 PM Sydney summer time; earlier rewards were already seen.
+  const row = (night: string, source: string, seen: boolean) =>
+    insert.run('check-in', night, `${night}T10:00:00.000Z`, source, seen ? `${night}T10:00:05.000Z` : null);
+  if (f.earlierRun) {
+    const runEnd = addDays(last, -f.streak - 3);
+    for (let i = f.earlierRun - 1; i >= 0; i--) row(addDays(runEnd, -i), 'chat', true);
+  }
+  for (let i = f.streak - 1; i >= 0; i--) {
+    const night = addDays(last, -i);
+    const isTonight = night === tonight;
+    row(night, isTonight ? (f.tonightSource ?? 'chat') : 'chat', !isTonight);
+  }
+
+  const service = createHabitService({ db, now: () => current });
+  const app = createApp(service, db, { webRoot: join(import.meta.dirname, '..', 'dist') });
+  const server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' });
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    service,
+    setNow(utc: string) {
+      current = new Date(utc);
+    },
+    async close() {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      db.close();
+    },
+  };
+}

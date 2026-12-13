@@ -1,0 +1,181 @@
+// Intent (approved plan, "The phone screen" and the dashboard brief): one
+// screen with the streak and tier, a flame that flickers after 6 PM and warns
+// STREAK IN DANGER after 9 PM while tonight is open, the next-tier countdown,
+// tonight's check-in as a real iOS switch that checks in on tap, Strike the
+// Slacker locked until then, 26 weeks of nights, best and total.
+import { expect, test } from '@playwright/test';
+import { startHabitServer } from './habit-server.ts';
+import { breakSeal, openAt, runClock } from './helpers.ts';
+
+// Monday 14 December 2026, Sydney summer time (UTC+11).
+const FIVE_PM = '2026-12-14T06:00:00.000Z';
+const SEVEN_PM = '2026-12-14T08:00:00.000Z';
+const TEN_PM = '2026-12-14T11:00:00.000Z';
+const ONE_AM = '2026-12-14T14:00:00.000Z'; // 1 AM Tuesday still belongs to Monday's night
+
+test('the check-in is a real switch; tapping it checks in, plays the seal slam and unlocks Strike the Slacker', async ({ page }, info) => {
+  const server = await startHabitServer({ now: TEN_PM, streak: 4, checkedTonight: false, earlierRun: 9 });
+  try {
+    await openAt(page, server.url, TEN_PM);
+    await expect(page.getByTestId('streak-number')).toHaveText('4');
+    await expect(page.getByTestId('tier-name')).toHaveText('IGNITE');
+    await expect(page.getByTestId('countdown')).toHaveText('3 nights to FURY (7)');
+    await expect(page.getByTestId('danger')).toHaveText('STREAK IN DANGER');
+    await expect(page.getByTestId('totals')).toHaveText('Best 9 · Total 13');
+    await expect(page.getByTestId('slacker')).toBeDisabled();
+    await expect(page.getByTestId('sealed-reward')).toHaveCount(0);
+    await expect(page.locator('[data-night].lit')).toHaveCount(13);
+    await expect(page.locator('[data-night="2026-12-14"]')).toHaveClass(/tonight open/);
+    await page.screenshot({ path: info.outputPath('before-check-in-10pm.png') });
+
+    const target = page.getByTestId('checkin-switch');
+    expect(await target.evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.hasAttribute('switch')])).toEqual([
+      'INPUT',
+      'checkbox',
+      true,
+    ]);
+    await expect(target).not.toBeChecked();
+
+    await page.getByTestId('checkin-row').tap();
+    const effect = page.getByTestId('effect');
+    await expect(effect).toHaveAttribute('data-tier', 'Ignite');
+    await expect(effect).toHaveAttribute('data-night', '5');
+    await runClock(page, 2600);
+    await expect(effect).toHaveCount(0);
+
+    await expect(page.getByTestId('streak-number')).toHaveText('5');
+    await expect(target).toBeChecked();
+    await expect(target).toBeDisabled();
+    await expect(page.getByTestId('danger')).toHaveCount(0);
+    await expect(page.getByTestId('flame')).toHaveAttribute('data-state', 'lit');
+    await expect(page.getByTestId('slacker')).toBeEnabled();
+    await expect(page.locator('[data-night="2026-12-14"]')).toHaveClass(/lit/);
+    await expect(page.getByTestId('totals')).toHaveText('Best 9 · Total 14');
+    await page.screenshot({ path: info.outputPath('after-check-in-10pm.png') });
+
+    const history = await (await page.request.get(`${server.url}/api/history`)).json();
+    expect(history.checkins.at(-1)).toMatchObject({ night: '2026-12-14', source: 'tap' });
+    expect(history.checkins.at(-1).celebratedAt).not.toBeNull();
+  } finally {
+    await server.close();
+  }
+});
+
+for (const c of [
+  { at: FIVE_PM, label: '5 PM', state: 'calm', danger: false },
+  { at: SEVEN_PM, label: '7 PM', state: 'flicker', danger: false },
+  { at: TEN_PM, label: '10 PM', state: 'danger', danger: true },
+  { at: ONE_AM, label: '1 AM', state: 'danger', danger: true },
+]) {
+  test(`at ${c.label} with tonight open the flame is ${c.state}`, async ({ page }, info) => {
+    const server = await startHabitServer({ now: c.at, streak: 12, checkedTonight: false });
+    try {
+      await openAt(page, server.url, c.at);
+      await expect(page.getByTestId('flame')).toHaveAttribute('data-state', c.state);
+      await expect(page.getByTestId('danger')).toHaveCount(c.danger ? 1 : 0);
+      await expect(page.getByTestId('tier-name')).toHaveText('FURY');
+      await expect(page.getByTestId('countdown')).toHaveText('2 nights to RAMPAGE (14)');
+      await page.screenshot({ path: info.outputPath(`flame-${c.label.replace(' ', '').toLowerCase()}.png`) });
+    } finally {
+      await server.close();
+    }
+  });
+}
+
+test('a milestone night plays its longer cutscene once, within six seconds', async ({ page }, info) => {
+  // Six seconds of frames with filters take about a minute in WebKit's software renderer.
+  test.slow();
+  const server = await startHabitServer({ now: TEN_PM, streak: 7, checkedTonight: true, tonightSource: 'chat' });
+  try {
+    await openAt(page, server.url, TEN_PM);
+    await expect(page.getByTestId('sealed-reward')).toContainText('MILESTONE REWARD');
+    await page.screenshot({ path: info.outputPath('sealed-milestone.png') });
+    await breakSeal(page);
+    const effect = page.getByTestId('effect');
+    await expect(effect).toHaveAttribute('data-variant', 'milestone');
+    await runClock(page, 1200);
+    await page.screenshot({ path: info.outputPath('milestone-count.png') });
+    await runClock(page, 2700);
+    await page.screenshot({ path: info.outputPath('milestone-title.png') });
+    await runClock(page, 1000); // 4.9 s in: still playing, past an ordinary night's length
+    await expect(effect).toBeAttached();
+    await runClock(page, 1100); // 6.0 s
+    await expect(effect).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByTestId('dashboard')).toBeVisible();
+    await expect(page.getByTestId('streak-number')).toHaveText('7');
+    await expect(page.getByTestId('sealed-reward')).toHaveCount(0);
+  } finally {
+    await server.close();
+  }
+});
+
+test('check-in #6 rolls a Critical: a second hit and a CRITICAL! banner', async ({ page }, info) => {
+  const server = await startHabitServer({ now: TEN_PM, streak: 6, checkedTonight: true, tonightSource: 'chat' });
+  try {
+    await openAt(page, server.url, TEN_PM);
+    await breakSeal(page);
+    const effect = page.getByTestId('effect');
+    await expect(effect).toHaveAttribute('data-variant', 'critical');
+    await runClock(page, 860);
+    await page.screenshot({ path: info.outputPath('critical.png') });
+    await runClock(page, 1600);
+    await expect(effect).toHaveCount(0);
+  } finally {
+    await server.close();
+  }
+});
+
+test('any tap skips the effect and still marks the reward seen', async ({ page }) => {
+  const server = await startHabitServer({ now: TEN_PM, streak: 20, checkedTonight: true, tonightSource: 'chat' });
+  try {
+    await openAt(page, server.url, TEN_PM);
+    await breakSeal(page);
+    await runClock(page, 400);
+    await page.getByTestId('effect').tap();
+    await expect(page.getByTestId('effect')).toHaveCount(0);
+    await expect(page.getByTestId('sealed-reward')).toHaveCount(0);
+    const today = await (await page.request.get(`${server.url}/api/today`)).json();
+    expect(today.celebrations).toEqual([]);
+  } finally {
+    await server.close();
+  }
+});
+
+test('the sound switch stays off after a reload', async ({ page }) => {
+  const server = await startHabitServer({ now: FIVE_PM, streak: 3, checkedTonight: false });
+  try {
+    await openAt(page, server.url, FIVE_PM);
+    const sound = page.getByTestId('sound-switch');
+    await expect(sound).toBeChecked();
+    expect(await sound.evaluate((el) => el.hasAttribute('switch'))).toBe(true);
+    await sound.tap();
+    await expect(sound).not.toBeChecked();
+    await page.reload();
+    await expect(page.getByTestId('sound-switch')).not.toBeChecked();
+  } finally {
+    await server.close();
+  }
+});
+
+test('Add to Home Screen gets a standalone manifest and icons', async ({ page }) => {
+  const server = await startHabitServer({ now: FIVE_PM, streak: 0, checkedTonight: false });
+  try {
+    await page.goto(server.url);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png');
+    await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
+    const manifest = await (await page.request.get(`${server.url}/manifest.webmanifest`)).json();
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.start_url).toBe('/');
+    for (const icon of [...manifest.icons.map((i: { src: string }) => i.src), '/apple-touch-icon.png']) {
+      const res = await page.request.get(`${server.url}${icon}`);
+      expect(res.status(), icon).toBe(200);
+      expect(res.headers()['content-type'], icon).toBe('image/png');
+    }
+    await expect(page.getByTestId('tier-name')).toHaveText('NO STREAK YET');
+    await expect(page.getByTestId('flame')).toHaveAttribute('data-state', 'out');
+  } finally {
+    await server.close();
+  }
+});

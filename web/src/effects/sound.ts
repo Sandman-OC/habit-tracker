@@ -1,0 +1,203 @@
+/**
+ * Every sound is synthesised here with Web Audio: no recordings, nothing
+ * copied. iPhones only allow sound after a real tap, so unlock() must run
+ * inside the tap's own event handler, before any await.
+ */
+
+export type Cue =
+  | 'boom'
+  | 'sting'
+  | 'don'
+  | 'crack'
+  | 'shockwave'
+  | 'lightning'
+  | 'swoosh'
+  | 'shatter'
+  | 'gold'
+  | 'critical'
+  | 'seal-break'
+  | 'tick'
+  | 'fanfare';
+
+const MUTE_KEY = 'habit.muted';
+
+interface AudioSessionNavigator {
+  audioSession?: { type: string };
+}
+
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private noise: AudioBuffer | null = null;
+  private bus: GainNode | null = null;
+  muted: boolean;
+
+  constructor() {
+    this.muted = localStorage.getItem(MUTE_KEY) === '1';
+  }
+
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    if (muted) this.stop();
+  }
+
+  /** Call from inside a tap handler. Returns false where the browser has no Web Audio. */
+  unlock(): boolean {
+    if (typeof AudioContext === 'undefined') return false;
+    // "playback" asks iOS to play through the ringer's silent switch, where
+    // the browser offers it; elsewhere the property does not exist.
+    const session = (navigator as AudioSessionNavigator).audioSession;
+    if (session) {
+      try {
+        session.type = 'playback';
+      } catch {
+        // An unknown type throws on some builds; sound then follows the switch.
+      }
+    }
+    if (!this.ctx) {
+      this.ctx = new AudioContext();
+      const len = this.ctx.sampleRate;
+      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = this.noise.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    return true;
+  }
+
+  /** Schedules cues at offsets in milliseconds from now. stop() cuts them all. */
+  play(cues: { cue: Cue; at: number }[]) {
+    if (this.muted || !this.ctx) return;
+    this.stop();
+    const ctx = this.ctx;
+    const bus = ctx.createGain();
+    bus.gain.value = 0.9;
+    // A compressor keeps stacked tiers loud without clipping into crackle.
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.ratio.value = 6;
+    bus.connect(comp).connect(ctx.destination);
+    this.bus = bus;
+    const t0 = ctx.currentTime + 0.02;
+    for (const { cue, at } of cues) SYNTHS[cue](this.kit(bus), t0 + at / 1000);
+  }
+
+  stop() {
+    if (!this.bus || !this.ctx) return;
+    const bus = this.bus;
+    bus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+    setTimeout(() => bus.disconnect(), 200);
+    this.bus = null;
+  }
+
+  private kit(out: AudioNode): Kit {
+    const ctx = this.ctx!;
+    const noise = this.noise!;
+    return {
+      ctx,
+      out,
+      osc(type, f0, f1, t, dur, peak, dest = out) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(dest);
+        o.start(t);
+        o.stop(t + dur + 0.05);
+      },
+      noise(filter, f0, f1, t, dur, peak, q = 1) {
+        const s = ctx.createBufferSource();
+        s.buffer = noise;
+        s.loop = true;
+        const f = ctx.createBiquadFilter();
+        f.type = filter;
+        f.Q.value = q;
+        f.frequency.setValueAtTime(f0, t);
+        f.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(peak, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        s.connect(f).connect(g).connect(out);
+        s.start(t, Math.random() * 0.5);
+        s.stop(t + dur + 0.05);
+      },
+    };
+  }
+}
+
+interface Kit {
+  ctx: AudioContext;
+  out: AudioNode;
+  osc(type: OscillatorType, f0: number, f1: number, t: number, dur: number, peak: number, dest?: AudioNode): void;
+  noise(filter: BiquadFilterType, f0: number, f1: number, t: number, dur: number, peak: number, q?: number): void;
+}
+
+const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
+  boom(k, t) {
+    k.osc('sine', 160, 38, t, 0.6, 1);
+    k.osc('triangle', 90, 30, t, 0.45, 0.6);
+    k.noise('lowpass', 3000, 120, t, 0.35, 0.9);
+  },
+  sting(k, t) {
+    for (const f of [440, 554.37, 659.25, 880]) k.osc('sawtooth', f, f * 1.01, t, 0.5, 0.12);
+    k.noise('bandpass', 2000, 9000, t, 0.4, 0.35, 4);
+  },
+  don(k, t) {
+    k.osc('sine', 110, 52, t, 0.8, 1);
+    k.noise('lowpass', 900, 200, t, 0.12, 0.8);
+  },
+  crack(k, t) {
+    k.noise('highpass', 1500, 900, t, 0.09, 1);
+    k.osc('square', 1800, 200, t, 0.05, 0.3);
+  },
+  shockwave(k, t) {
+    k.noise('lowpass', 2400, 80, t, 0.9, 0.9, 2);
+    k.osc('sine', 70, 30, t, 0.9, 0.7);
+  },
+  lightning(k, t) {
+    for (let i = 0; i < 7; i++) k.noise('highpass', 3000 + Math.random() * 3000, 1500, t + i * 0.055 + Math.random() * 0.02, 0.06, 0.7);
+    k.osc('sawtooth', 70, 50, t, 0.5, 0.25);
+  },
+  swoosh(k, t) {
+    k.noise('bandpass', 300, 5000, t, 0.32, 0.8, 3);
+    k.osc('sine', 1760, 1760, t + 0.25, 0.4, 0.15);
+  },
+  shatter(k, t) {
+    for (let i = 0; i < 14; i++) {
+      const at = t + Math.random() * 0.5;
+      k.noise('bandpass', 4000 + Math.random() * 5000, 3000, at, 0.07, 0.45, 8);
+      k.osc('sine', 2500 + Math.random() * 3500, 2000, at, 0.12, 0.08);
+    }
+  },
+  gold(k, t) {
+    for (const [i, f] of [261.63, 329.63, 392, 523.25, 659.25].entries()) k.osc('sine', f, f, t + i * 0.06, 1.4, 0.13);
+    k.noise('bandpass', 6000, 12000, t, 1.2, 0.12, 6);
+  },
+  critical(k, t) {
+    k.osc('square', 220, 1760, t, 0.25, 0.25);
+    k.osc('sine', 180, 36, t + 0.18, 0.7, 1);
+    k.noise('lowpass', 4000, 150, t + 0.18, 0.4, 1);
+  },
+  'seal-break'(k, t) {
+    k.noise('highpass', 2500, 800, t, 0.12, 0.9);
+    k.osc('sine', 120, 50, t, 0.3, 0.7);
+  },
+  tick(k, t) {
+    k.osc('square', 1200, 1100, t, 0.04, 0.12);
+  },
+  fanfare(k, t) {
+    const chords = [
+      [261.63, 329.63, 392],
+      [293.66, 369.99, 440],
+      [392, 493.88, 587.33, 783.99],
+    ];
+    chords.forEach((chord, i) => {
+      for (const f of chord) k.osc('sawtooth', f, f, t + i * 0.22, i === 2 ? 1.1 : 0.22, 0.09);
+    });
+  },
+};

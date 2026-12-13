@@ -13,8 +13,11 @@
   "scripts": {
     "start": "npm run start -w server",
     "dev": "npm run dev -w server",
-    "test": "npm test -w server",
-    "typecheck": "tsc -p server/tsconfig.json --noEmit"
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "test": "npm test -w server && npm test -w web",
+    "test:e2e": "npm run test:e2e -w web",
+    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
