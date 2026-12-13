@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Copies the habit database to /srv/habit/backups and deletes copies older
-# than 14 days. Installed as /usr/local/bin/habit-backup by ops/install.sh;
-# runs as the habit user, nightly from habit-backup.timer and before every deploy.
+# than 14 days. Runs as the habit user from the deployed release: nightly from
+# habit-backup.timer, and before every deploy from ops/remote-deploy.sh.
 #
-# Usage: habit-backup [reason]    reason: lowercase letters, digits and dashes
+# Usage: backup.sh [reason]    reason: lowercase letters, digits and dashes
 # Prints "backup: <file>" for the copy it made.
 set -euo pipefail
+
+# deploy.sh starts this from the admin user's home folder, which habit may not
+# enter; find refuses to run from a folder it cannot return to.
+cd /
 
 reason=${1:-manual}
 db=${HABIT_DB_PATH:-/srv/habit/data/habit.db}
@@ -13,12 +17,12 @@ dir=${HABIT_BACKUP_DIR:-/srv/habit/backups}
 keep_days=${HABIT_BACKUP_KEEP_DAYS:-14}
 
 if [[ ! $reason =~ ^[a-z0-9-]+$ ]]; then
-  echo "habit-backup: reason must be lowercase letters, digits and dashes, not '$reason'" >&2
+  echo "backup.sh: reason must be lowercase letters, digits and dashes, not '$reason'" >&2
   exit 2
 fi
 
 if [[ ! -f $db ]]; then
-  echo "habit-backup: no database at $db yet, nothing to back up"
+  echo "backup.sh: no database at $db yet, nothing to back up"
   exit 0
 fi
 
@@ -34,13 +38,13 @@ sqlite3 "$db" ".backup '$dest'"
 
 result=$(sqlite3 "$dest" 'PRAGMA integrity_check;')
 if [[ $result != ok ]]; then
-  echo "habit-backup: the copy failed SQLite's integrity check: $result" >&2
+  echo "backup.sh: the copy failed SQLite's integrity check: $result" >&2
   rm -f "$dest"
   exit 1
 fi
 
 # -mtime +13 matches files at least 14 whole days old.
 find "$dir" -maxdepth 1 -type f -name 'habit-*.db' -mtime +"$((keep_days - 1))" -print -delete \
-  | sed 's/^/habit-backup: deleted old /'
+  | sed 's/^/backup.sh: deleted old /'
 
 echo "backup: $dest"

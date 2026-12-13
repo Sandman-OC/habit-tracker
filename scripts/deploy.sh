@@ -35,7 +35,7 @@ install() {
   local tmp=/tmp/habit-install
   on_vps "rm -rf $tmp && mkdir -p $tmp"
   scp "${ssh_opts[@]}" -q ops/habit-tracker.service ops/habit-backup.service ops/habit-backup.timer \
-    ops/backup.sh ops/install.sh "$vps:$tmp/"
+    ops/install.sh "$vps:$tmp/"
   step "Install (type the admin user's password when sudo asks)"
   # -t gives sudo a terminal to ask for the password on.
   ssh "${ssh_opts[@]}" -t "$vps" "sudo bash $tmp/install.sh; status=\$?; rm -rf $tmp; exit \$status"

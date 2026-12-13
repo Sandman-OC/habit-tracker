@@ -3,10 +3,12 @@
 
 [Unit]
 Description=Back up the habit tracker database
+# Before the first deploy there is no release, so nothing to run.
+ConditionPathExists=/srv/habit/current/ops/backup.sh
 
 [Service]
 Type=oneshot
 User=habit
 Group=habit
-ExecStart=/usr/local/bin/habit-backup nightly
+ExecStart=/usr/bin/bash /srv/habit/current/ops/backup.sh nightly
 NoNewPrivileges=true

@@ -576,6 +576,5 @@ the evening before.
 | `/srv/habit/backups` | Nightly and pre-deploy backups, 14 days |
 | `/etc/systemd/system/habit-tracker.service` | The service definition (from `ops/`) |
 | `/etc/systemd/system/habit-backup.timer` | The nightly backup schedule (from `ops/`) |
-| `/usr/local/bin/habit-backup` | The backup script (from `ops/backup.sh`) |
 | `/etc/sudoers.d/habit-deploy` | What ops may do without a password |
 | `/etc/ssh/sshd_config.d/00-habit-hardening.conf` | Key-only SSH, no root |

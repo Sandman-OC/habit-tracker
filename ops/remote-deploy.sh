@@ -30,7 +30,7 @@ main() {
   (cd "$release" && as_habit npm ci --no-audit --no-fund && as_habit npm run build --if-present)
 
   step "Back up the database"
-  as_habit /usr/local/bin/habit-backup predeploy
+  as_habit bash "$release/ops/backup.sh" predeploy
 
   step "Apply migrations"
   # The running server keeps serving meanwhile. Each migration runs in its own

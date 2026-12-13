@@ -19,9 +19,6 @@ done
 command -v node >/dev/null || fail "node is missing; do stage 7 of docs/vps-setup.md first"
 command -v sqlite3 >/dev/null || fail "sqlite3 is missing; do stage 7 of docs/vps-setup.md first"
 
-echo "== Backup script"
-install -m 755 "$here/backup.sh" /usr/local/bin/habit-backup
-
 echo "== Deploy permissions for $admin"
 # The admin user is in the habit group so it can read backups to copy them to the PC.
 usermod -aG habit "$admin"
