@@ -3,9 +3,12 @@
 # the PC, anywhere inside the repository:
 #
 #   scripts/deploy.sh            test, push, build, back up, migrate, restart, check
-#   scripts/deploy.sh --install  one-time: install the service, backup timer and
-#                                tailscale serve on the VPS (asks for the admin
-#                                user's sudo password once)
+#   scripts/deploy.sh --install  install the service, backup timer, deploy
+#                                permissions and tailscale serve on the VPS (asks
+#                                for the admin user's sudo password). Run it once
+#                                at setup, and again after changing ops/*.service,
+#                                ops/*.timer or ops/install.sh: a deploy does not
+#                                update them.
 #
 # Settings, all optional:
 #   HABIT_VPS          ssh login for the VPS         (default ops@habit-vps)
@@ -108,6 +111,6 @@ deploy() {
 case ${1:-} in
   "") deploy ;;
   --install) install ;;
-  -h | --help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h | --help) awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0" ;;
   *) fail "unknown option '$1'; try --help" ;;
 esac

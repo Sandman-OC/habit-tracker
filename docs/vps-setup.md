@@ -509,9 +509,14 @@ project folder. It deploys the commit you have checked out:
 | Health over the tailnet | PC | Asks `https://habit-vps.<tailnet>.ts.net/api/health` from your PC |
 
 It ends with `Deployed <commit> "<message>" to https://... in N s.` or with a
-line starting `deploy:` that says what failed. It keeps the last five releases.
+line starting `deploy:` that says what failed. It keeps the running release and the one before it.
 To go back to an earlier version, check out that commit and run the script
 again.
+
+A deploy updates the app, not the VPS's own settings. After changing
+`ops/habit-tracker.service`, `ops/habit-backup.service`,
+`ops/habit-backup.timer` or `ops/install.sh`, run `scripts/deploy.sh --install`
+again (it asks for the ops password) so the VPS picks the change up.
 
 On your iPhone, with Tailscale on, open `https://habit-vps.<tailnet>.ts.net`.
 

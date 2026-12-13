@@ -5,6 +5,8 @@
 Description=Habit tracker server
 After=network-online.target
 Wants=network-online.target
+# Before the first deploy there is no release, so nothing to run.
+ConditionPathExists=/srv/habit/current
 
 [Service]
 Type=simple

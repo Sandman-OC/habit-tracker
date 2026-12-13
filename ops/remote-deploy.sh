@@ -11,7 +11,6 @@ set -euo pipefail
 repo="$HOME/habit-tracker.git"
 base=/srv/habit
 db="$base/data/habit.db"
-keep_releases=5
 
 as_habit() { sudo -n -u habit -H "$@"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -81,14 +80,14 @@ main() {
   echo "health: $health (after $i s)"
 
   step "Tidy old releases"
-  # Keep the newest few so an earlier commit can be redeployed without rebuilding.
+  # Keeps the release before this one, so /srv/habit/current can be pointed back
+  # at it by hand while a fix is on its way.
   local old
-  while IFS= read -r old; do
-    [[ $old == "$release" || $old == "$previous" ]] && continue
+  for old in "$base"/releases/*; do
+    [[ -d $old && $old != "$release" && $old != "$previous" ]] || continue
     as_habit rm -rf "$old"
     echo "removed $old"
-  done < <(find "$base/releases" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' \
-    | sort -rn | cut -d' ' -f2- | tail -n +"$((keep_releases + 1))")
+  done
 }
 
 # Called on the last line so bash has read this whole file from ssh before
