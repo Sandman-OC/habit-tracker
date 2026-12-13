@@ -3,6 +3,7 @@ import { nextMilestone, type NextMilestone } from '@habit/shared';
 import { api, type Celebration, type History, type Today } from './api.ts';
 import { flameState } from './clock.ts';
 import { Calendar } from './components/Calendar.tsx';
+import { FightScreen } from './components/FightScreen.tsx';
 import { Hero } from './components/Hero.tsx';
 import { SealedReward } from './components/SealedReward.tsx';
 import { Tonight } from './components/Tonight.tsx';
@@ -28,6 +29,7 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [soundOn, setSoundOn] = useState(!sound.muted);
+  const [fighting, setFighting] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const rowRef = useRef<HTMLLabelElement>(null);
 
@@ -155,12 +157,13 @@ export function App() {
           soundOn={soundOn}
           onSound={onSound}
         />
-        <Tonight done={done} busy={busy || playing} rowRef={rowRef} onCheck={onCheck} onSlacker={() => setToast('Strike the Slacker arrives in the next update.')} />
+        <Tonight done={done} busy={busy || playing} rowRef={rowRef} onCheck={onCheck} onSlacker={() => setFighting(true)} />
         <Calendar tonight={today.night} nights={nights} doneTonight={done} />
         <footer className="totals" data-testid="totals">
           Best <strong>{today.streak.best}</strong> · Total <strong>{history.total}</strong>
         </footer>
       </main>
+      {fighting && done ? <FightScreen tier={today.tier} sound={sound} onClose={() => setFighting(false)} /> : null}
       {pending && !playing ? <SealedReward celebration={pending} onBreak={breakSeal} /> : null}
       {toast ? (
         <div className="toast" role="status">

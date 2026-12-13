@@ -17,7 +17,13 @@ export type Cue =
   | 'critical'
   | 'seal-break'
   | 'tick'
-  | 'fanfare';
+  | 'fanfare'
+  | 'whoosh'
+  | 'punch'
+  | 'smash'
+  | 'whiff'
+  | 'bell'
+  | 'ko';
 
 const MUTE_KEY = 'habit.muted';
 
@@ -80,6 +86,20 @@ export class Sound {
     this.bus = bus;
     const t0 = ctx.currentTime + 0.02;
     for (const { cue, at } of cues) SYNTHS[cue](this.kit(bus), t0 + at / 1000);
+  }
+
+  /**
+   * Adds cues on top of whatever is playing, for a game where one hit's tail
+   * must not cut the last. play() or stop() still cut everything.
+   */
+  layer(cues: { cue: Cue; at: number }[]) {
+    if (this.muted || !this.ctx) return;
+    if (!this.bus) {
+      this.play(cues);
+      return;
+    }
+    const t0 = this.ctx.currentTime + 0.01;
+    for (const { cue, at } of cues) SYNTHS[cue](this.kit(this.bus), t0 + at / 1000);
   }
 
   stop() {
@@ -189,6 +209,32 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
   },
   tick(k, t) {
     k.osc('square', 1200, 1100, t, 0.04, 0.12);
+  },
+  whoosh(k, t) {
+    k.noise('bandpass', 600, 3200, t, 0.12, 0.5, 2);
+  },
+  punch(k, t) {
+    k.osc('sine', 140, 45, t, 0.28, 1);
+    k.noise('lowpass', 5000, 300, t, 0.14, 1);
+    k.osc('square', 900, 120, t, 0.04, 0.25);
+  },
+  smash(k, t) {
+    k.osc('sine', 120, 30, t, 0.7, 1);
+    k.osc('triangle', 70, 28, t, 0.6, 0.7);
+    k.noise('lowpass', 7000, 120, t, 0.45, 1);
+    k.noise('highpass', 2500, 1200, t, 0.08, 0.8);
+  },
+  whiff(k, t) {
+    k.noise('bandpass', 2400, 500, t, 0.22, 0.35, 3);
+  },
+  bell(k, t) {
+    for (const f of [1046.5, 1568, 2093]) k.osc('sine', f, f * 0.998, t, 1.2, 0.16);
+    k.osc('square', 523.25, 523.25, t, 0.06, 0.12);
+  },
+  ko(k, t) {
+    k.osc('sine', 90, 24, t, 1.6, 1);
+    k.noise('lowpass', 3000, 60, t, 1.4, 1, 2);
+    for (const [i, f] of [392, 311.13, 261.63].entries()) k.osc('sawtooth', f, f * 0.98, t + 0.5 + i * 0.18, 0.5, 0.08);
   },
   fanfare(k, t) {
     const chords = [

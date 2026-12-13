@@ -1,0 +1,180 @@
+import { Container, Graphics, MeshPlane, Rectangle, type Application, type Texture } from 'pixi.js';
+import type { FighterDef, Mood } from './fighter.ts';
+
+/**
+ * A fighter drawn once per mood into a texture, shown on a grid mesh whose
+ * points move every frame. Bending the grid is what gives the brutal
+ * distortion: the body squashes, dents and bulges around the fist, twists and
+ * leans, then springs back like jelly. The view's origin is the fighter's
+ * feet, in the drawing's units.
+ */
+
+/** A damped spring pulled back to 0. A hit sets its value directly, so the hit-stop holds the worst of the pose. */
+class Spring {
+  x = 0;
+  v = 0;
+  constructor(
+    private k: number,
+    private c: number,
+  ) {}
+  kick(x: number) {
+    this.x = x;
+    this.v = 0;
+  }
+  step(dt: number) {
+    // Small fixed sub-steps keep a stiff spring stable through a slow phone frame.
+    let left = dt;
+    while (left > 0) {
+      const h = Math.min(left, 1 / 240);
+      this.v += (-this.k * this.x - this.c * this.v) * h;
+      this.x += this.v * h;
+      left -= h;
+    }
+  }
+}
+
+const COLS = 14;
+const ROWS = 22;
+/** Room around the drawing so its outline and a swelling bulge are not cut off. */
+const PAD = 12;
+
+export interface HitShape {
+  /** Where the fist landed, in drawing units from the drawing's top left. */
+  x: number;
+  y: number;
+  /** The fist's flight direction on screen, a unit vector. */
+  dir: { x: number; y: number };
+  /** About 0.3 to 1 for an ordinary hit; up to 1.6 for a MAX hit or the KO blow. */
+  force: number;
+}
+
+export class DeformBody {
+  readonly view = new Container();
+  private mesh: MeshPlane;
+  private textures: Record<Mood, Texture>;
+  private base: Float32Array;
+  private squash = new Spring(220, 9);
+  private lean = new Spring(150, 7);
+  private twist = new Spring(180, 8);
+  private dent = new Spring(260, 10);
+  private hit = { x: 0, y: 0, dx: 0, dy: -1 };
+  private mood: Mood = 'idle';
+  private moodUntil = 0;
+  /** After the KO blow the springs stop pulling it back: the body stays wrecked as it flies. */
+  limp = false;
+
+  constructor(
+    app: Application,
+    readonly def: FighterDef,
+  ) {
+    const make = (mood: Mood) => {
+      const g = new Graphics();
+      def.draw(g, mood);
+      const tex = app.renderer.generateTexture({
+        target: g,
+        frame: new Rectangle(-PAD, -PAD, def.width + PAD * 2, def.height + PAD * 2),
+        resolution: 2,
+      });
+      g.destroy();
+      return tex;
+    };
+    this.textures = { idle: make('idle'), hurt: make('hurt'), ko: make('ko') };
+    this.mesh = new MeshPlane({ texture: this.textures.idle, verticesX: COLS, verticesY: ROWS });
+    this.mesh.autoResize = false;
+    this.mesh.position.set(-def.width / 2 - PAD, -def.height - PAD);
+    this.view.addChild(this.mesh);
+    this.base = Float32Array.from(this.mesh.geometry.positions);
+  }
+
+  get currentMood(): Mood {
+    return this.mood;
+  }
+
+  setMood(mood: Mood, until = Infinity) {
+    this.mood = mood;
+    this.moodUntil = until;
+    this.mesh.texture = this.textures[mood];
+  }
+
+  /** Throws the body into its worst pose for this hit; update() lets it spring back. */
+  punch(h: HitShape, now: number) {
+    const f = h.force;
+    this.hit = { x: h.x + PAD, y: h.y + PAD, dx: h.dir.x, dy: h.dir.y };
+    const side = Math.abs(h.dir.x) < 0.05 ? (h.x < this.def.width / 2 ? 1 : -1) : Math.sign(h.dir.x);
+    const high = 1 - h.y / this.def.height;
+    this.squash.kick(0.2 * f + 0.14 * (1 - high) * f);
+    this.lean.kick(side * (0.2 + 0.35 * high) * f);
+    this.twist.kick(side * 0.6 * f);
+    this.dent.kick(Math.min(1.6, f));
+    if (!this.limp) this.setMood('hurt', now + 380);
+  }
+
+  /** The strength of the current distortion, 0 at rest; the tests read it to see the body bend and recover. */
+  get distortion(): number {
+    return Math.abs(this.squash.x) + Math.abs(this.lean.x) + Math.abs(this.twist.x) + Math.abs(this.dent.x);
+  }
+
+  /**
+   * dt is seconds of fight time: 0 during hit-stop, so the pose holds, and
+   * slowed during the KO finisher. breathe is a small idle squash.
+   */
+  update(dt: number, now: number, breathe: number) {
+    if (this.mood === 'hurt' && now >= this.moodUntil) this.setMood('idle');
+    if (!this.limp) {
+      this.squash.step(dt);
+      this.lean.step(dt);
+      this.twist.step(dt);
+      this.dent.step(dt);
+    }
+    const W = this.def.width + PAD * 2;
+    const cx = W / 2;
+    const feet = this.def.height + PAD;
+    const pos = this.mesh.geometry.positions;
+    const sq = this.squash.x + breathe;
+    const sx = 1 + sq;
+    const sy = 1 / (1 + sq * 1.1);
+    const lean = this.lean.x;
+    const tw = this.twist.x;
+    const dent = this.dent.x;
+    const R = this.def.width * 0.42;
+    const { x: hx, y: hy, dx, dy } = this.hit;
+    for (let i = 0; i < pos.length; i += 2) {
+      let x = this.base[i]!;
+      let y = this.base[i + 1]!;
+      const up = Math.max(0, (feet - y) / this.def.height);
+      // Bulge-pinch: points near the fist are dragged in and along the punch, the ring around them swells out.
+      if (Math.abs(dent) > 0.001) {
+        const ox = x - hx;
+        const oy = y - hy;
+        const d = Math.hypot(ox, oy) || 1;
+        const q = d / R;
+        if (q < 2) {
+          const pinch = q < 1 ? (1 - q) ** 2 : 0;
+          const bulge = Math.sin(Math.PI * Math.min(1, Math.max(0, q - 0.4) / 1.6));
+          x += (dx * 0.55 * R * pinch - ox * 0.45 * pinch + (ox / d) * 0.32 * R * bulge) * dent;
+          y += (dy * 0.55 * R * pinch - oy * 0.45 * pinch + (oy / d) * 0.32 * R * bulge) * dent;
+        }
+      }
+      // Twist: each slice turns about the body's centre line, more the higher it is, like a wrung towel.
+      if (Math.abs(tw) > 0.001) {
+        const a = tw * up * up * 1.4;
+        const ox = x - cx;
+        x = cx + ox * Math.cos(a);
+        y += ox * Math.sin(a) * 0.6;
+      }
+      // Squash and stretch about the feet.
+      x = cx + (x - cx) * sx;
+      y = feet - (feet - y) * sy;
+      // Lean: the top is thrown along the punch while the feet stay planted.
+      x += lean * up * up * this.def.height * 0.45;
+      pos[i] = x;
+      pos[i + 1] = y;
+    }
+    this.mesh.geometry.getBuffer('aPosition').update();
+  }
+
+  destroy() {
+    this.view.destroy({ children: true });
+    for (const t of Object.values(this.textures)) t.destroy(true);
+  }
+}

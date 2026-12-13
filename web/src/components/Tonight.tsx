@@ -31,7 +31,7 @@ export function Tonight({ done, busy, rowRef, onCheck, onSlacker }: TonightProps
         </svg>
         <span className="slacker-text">
           <span className="slacker-name">Strike the Slacker</span>
-          <span className="slacker-hint">{done ? 'Unlocked: the fight arrives in the next update' : 'Locked until tonight’s check-in'}</span>
+          <span className="slacker-hint">{done ? 'Unlocked: fight him as often as you like tonight' : 'Locked until tonight’s check-in'}</span>
         </span>
       </button>
     </section>

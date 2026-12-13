@@ -1,9 +1,14 @@
 import { Application, Text } from 'pixi.js';
+// A renderer only takes the draw pipes registered before it starts. The
+// minigames' meshes load later, with their own code, so their pipe must be
+// registered here, ahead of the one shared application; without it a mesh
+// draws nothing.
+import 'pixi.js/mesh';
 
 /**
  * Pieces every effect on the dashboard shares: the one PixiJS application,
  * easing curves and the heavy anime lettering. The check-in seal slam
- * (stage.ts) draws with these, and so can any later effect.
+ * (stage.ts) and the minigames (fight/) both draw with these.
  */
 
 let pixi: Promise<Application> | null = null;

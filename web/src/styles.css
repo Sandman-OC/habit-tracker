@@ -532,6 +532,142 @@ input[type='checkbox'][switch] {
   height: 1px;
 }
 
+/* ---- Strike the Slacker ---- */
+
+.fight {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: #0d0814;
+  touch-action: none;
+}
+
+.fight-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.fight-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fight-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  text-align: center;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tier) 22%, #0d0814), #0d0814 70%);
+}
+
+.fight-result {
+  background: linear-gradient(to bottom, #0000 0%, #0d0814e6 38%, #0d0814f2);
+  justify-content: flex-end;
+}
+
+.fight-kicker {
+  margin: 0;
+  font-family: var(--heavy);
+  letter-spacing: 0.3em;
+  font-size: 13px;
+  color: var(--tier);
+}
+
+.fight-title {
+  margin: 0;
+  font-family: var(--heavy);
+  font-style: italic;
+  font-size: 34px;
+  line-height: 1.05;
+  color: #fff;
+  text-shadow:
+    3px 3px 0 #d7263d,
+    -1px -1px 0 #000;
+}
+
+.fight-blurb {
+  margin: 0;
+  max-width: 300px;
+  color: var(--fg-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.fight-power {
+  margin: 0;
+  font-family: var(--heavy);
+  font-style: italic;
+  color: var(--tier);
+  font-size: 15px;
+}
+
+.fight-best,
+.fight-stats {
+  margin: 0;
+  color: var(--fg);
+  font-size: 16px;
+}
+
+.fight-stats {
+  color: var(--fg-2);
+  font-size: 14px;
+}
+
+.fight-go {
+  margin-top: 10px;
+  min-width: 220px;
+  padding: 18px 28px;
+  border-radius: 16px;
+  font-family: var(--heavy);
+  font-style: italic;
+  font-size: 30px;
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: linear-gradient(180deg, #ff4a5e, #b0142a);
+  border: 3px solid #fff;
+  box-shadow:
+    0 6px 0 #5a0710,
+    0 0 40px color-mix(in srgb, var(--tier) 60%, transparent);
+  cursor: pointer;
+  position: relative;
+}
+
+.fight-go:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #5a0710;
+}
+
+.fight-back {
+  margin-top: 4px;
+  padding: 12px 18px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--fg-2);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.fight-quit {
+  position: absolute;
+  left: 12px;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #fff4;
+  background: #0008;
+  color: #fff;
+  font-size: 18px;
+}
+
 /* ---- Effect overlay and toast ---- */
 
 .effect-overlay {
