@@ -222,10 +222,11 @@ export async function startFight(o: FightOptions): Promise<Fight> {
   const combo = new Container();
   combo.addChild(comboNum, comboLabel);
   comboLabel.position.set(0, Math.min(W * 0.09, 36));
-  // Anchored at its right edge so a long count and its pop grow into the screen, never off it.
+  // Anchored at its right edge so a long count and its pop grow into the screen, never off it;
+  // at body height, below where damage numbers rise from his head.
   comboNum.anchor.set(1, 0.5);
   comboLabel.anchor.set(1, 0.5);
-  combo.position.set(W - 16, H * 0.3);
+  combo.position.set(W - 16, H * 0.47);
   combo.rotation = 0.12;
   combo.visible = false;
   hud.addChild(hpBack, hpLag, hpFront, nameText, timerText, powerText, combo);
