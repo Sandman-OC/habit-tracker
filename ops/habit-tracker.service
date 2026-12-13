@@ -1,0 +1,33 @@
+# The habit tracker server. Installed to /etc/systemd/system by ops/install.sh.
+# systemd starts it at boot and starts it again if it crashes.
+
+[Unit]
+Description=Habit tracker server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=habit
+Group=habit
+# /srv/habit/current is a link to the release deploy.sh switched to last.
+# systemd follows the link each time the service starts.
+WorkingDirectory=/srv/habit/current
+Environment=NODE_ENV=production
+# Only this machine can connect; tailscale serve forwards the tailnet's HTTPS to it.
+Environment=HOST=127.0.0.1
+Environment=PORT=8787
+Environment=HABIT_DB_PATH=/srv/habit/data/habit.db
+ExecStart=/usr/bin/node server/src/main.ts
+Restart=on-failure
+RestartSec=5
+
+# The server may write only its database folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/habit/data
+
+[Install]
+WantedBy=multi-user.target

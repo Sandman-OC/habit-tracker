@@ -8,6 +8,9 @@ your phone, keep a streak, and climb anime-style streak tiers.
 - `web/`: the phone dashboard: React screens and PixiJS effects
 - `docs/how-it-works.md`: how the server, API, database, migrations and MCP fit together
 - `docs/how-the-dashboard-works.md`: how the dashboard, its effects, the Strike the Slacker fight, sound and tests work
+- `docs/vps-setup.md`: setting up the VPS the app runs on, step by step
+- `ops/`: the VPS's service, nightly backup timer and install script
+- `scripts/deploy.sh`: deploys the checked-out commit to the VPS from Git Bash
 
 ```sh
 npm install

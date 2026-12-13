@@ -1,0 +1,12 @@
+# One database backup. habit-backup.timer starts it every night.
+# Installed to /etc/systemd/system by ops/install.sh.
+
+[Unit]
+Description=Back up the habit tracker database
+
+[Service]
+Type=oneshot
+User=habit
+Group=habit
+ExecStart=/usr/local/bin/habit-backup nightly
+NoNewPrivileges=true
