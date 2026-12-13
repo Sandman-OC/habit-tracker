@@ -1,0 +1,116 @@
+// Intent (captain + approved plan): the dashboard reads check-ins over the API
+// and can tick tonight with a tap; the chat writes through the MCP tools
+// check_in and streak_status. These drive the real routes in process.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { setup } from './helpers.ts';
+
+const SUNDAY_EVENING = '2026-12-13T09:00:00Z'; // 8:00 PM Sun 13 Dec AEDT
+
+async function post(app: ReturnType<typeof setup>['app'], path: string, body?: string) {
+  return app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+}
+
+test('health answers with the schema version', async () => {
+  const t = setup(SUNDAY_EVENING);
+  const res = await t.app.request('/api/health');
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.schemaVersion, 1);
+});
+
+test('today lists the seeded habit, unchecked, with no streak', async () => {
+  const t = setup(SUNDAY_EVENING);
+  const body = await (await t.app.request('/api/today')).json();
+  assert.equal(body.night, '2026-12-13');
+  assert.deepEqual(body.habits, [
+    {
+      id: 'check-in',
+      name: 'Evening check-in',
+      effect: 'seal-slam',
+      minigame: 'strike-the-slacker',
+      targetCount: 1,
+      period: 'day',
+      doneTonight: false,
+    },
+  ]);
+  assert.deepEqual(body.streak, { current: 0, best: 0, doneTonight: false });
+  assert.equal(body.tier, null);
+});
+
+test('a tap check-in is 201 the first time, 200 after, and keeps one row', async () => {
+  const t = setup(SUNDAY_EVENING);
+  const first = await post(t.app, '/api/checkins', '{"source":"tap"}');
+  assert.equal(first.status, 201);
+  const second = await post(t.app, '/api/checkins', '{"source":"tap"}');
+  assert.equal(second.status, 200);
+  assert.equal((await second.json()).alreadyCheckedIn, true);
+  assert.equal(t.rowCount(), 1);
+
+  const today = await (await t.app.request('/api/today')).json();
+  assert.equal(today.habits[0].doneTonight, true);
+  assert.deepEqual(today.streak, { current: 1, best: 1, doneTonight: true });
+  assert.equal(today.celebrations.length, 1);
+
+  const seen = await post(t.app, `/api/celebrations/${today.celebrations[0].id}/seen`);
+  assert.equal(seen.status, 200);
+  assert.deepEqual((await (await t.app.request('/api/today')).json()).celebrations, []);
+
+  const history = await (await t.app.request('/api/history')).json();
+  assert.equal(history.total, 1);
+  assert.equal(history.checkins[0].night, '2026-12-13');
+  assert.equal(history.checkins[0].source, 'tap');
+});
+
+test('bad requests are refused without writing', async () => {
+  const t = setup(SUNDAY_EVENING);
+  assert.equal((await post(t.app, '/api/checkins', '{"source":"email"}')).status, 400);
+  assert.equal((await post(t.app, '/api/checkins', 'not json')).status, 400);
+  assert.equal((await post(t.app, '/api/checkins', '{"source":"tap","habitId":"gym"}')).status, 404);
+  assert.equal((await post(t.app, '/api/celebrations/abc/seen')).status, 400);
+  assert.equal((await post(t.app, '/api/celebrations/42/seen')).status, 404);
+  assert.equal(t.rowCount(), 0);
+});
+
+test('chat-only mode refuses a tap with 403', async () => {
+  const t = setup(SUNDAY_EVENING, ['chat']);
+  const res = await post(t.app, '/api/checkins', '{"source":"tap"}');
+  assert.equal(res.status, 403);
+  assert.equal(t.rowCount(), 0);
+});
+
+test('MCP check_in records once and streak_status reads it', async (ctx) => {
+  const t = setup(SUNDAY_EVENING);
+  const client = new Client({ name: 'test-chat', version: '1.0.0' });
+  const transport = new StreamableHTTPClientTransport(new URL('http://localhost/mcp'), {
+    fetch: async (input, init) => t.app.fetch(new Request(input, init)),
+  });
+  await client.connect(transport);
+  // Closed even when an assertion fails; an open client keeps the test process alive.
+  ctx.after(() => client.close());
+
+  const tools = (await client.listTools()).tools.map((tool) => tool.name).sort();
+  assert.deepEqual(tools, ['check_in', 'streak_status']);
+
+  const first = await client.callTool({ name: 'check_in', arguments: {} });
+  const firstData = first.structuredContent as Record<string, any>;
+  assert.equal(firstData.alreadyCheckedIn, false);
+  assert.equal(firstData.nightNumber, 1);
+  assert.equal(firstData.tier.name, 'Spark');
+  assert.equal(firstData.milestone, true);
+  assert.equal(firstData.hype, 'Night 1. The spark is lit. Now feed it.');
+
+  const second = await client.callTool({ name: 'check_in', arguments: {} });
+  assert.equal((second.structuredContent as Record<string, any>).alreadyCheckedIn, true);
+  const secondText = (second.content as Array<{ text: string }>)[0]!.text;
+  assert.match(secondText, /^Already checked in tonight/);
+  assert.equal(t.rowCount(), 1);
+  assert.equal(t.db.prepare('SELECT source FROM checkins').get()!.source, 'chat');
+
+  const status = await client.callTool({ name: 'streak_status', arguments: {} });
+  assert.deepEqual((status.structuredContent as Record<string, any>).streak, { current: 1, best: 1, doneTonight: true });
+  assert.equal(t.rowCount(), 1);
+});
