@@ -11,6 +11,7 @@ import { createApp } from './app.ts';
  *   HOST                  default 127.0.0.1 (only this machine; Tailscale serve forwards to it)
  *   HABIT_DB_PATH         default server/data/habit.db
  *   HABIT_CHECKIN_SOURCES default "chat,tap"; "chat" turns phone taps off
+ *   HABIT_WEB_DIR         default web/dist (the dashboard "npm run build" makes)
  */
 function readSources(raw: string | undefined): Source[] {
   const list = (raw ?? 'chat,tap').split(',').map((s) => s.trim()).filter(Boolean);
@@ -25,10 +26,11 @@ const port = Number(process.env.PORT ?? 8787);
 const hostname = process.env.HOST ?? '127.0.0.1';
 const dbPath = resolve(process.env.HABIT_DB_PATH ?? join(import.meta.dirname, '..', 'data', 'habit.db'));
 const allowedSources = readSources(process.env.HABIT_CHECKIN_SOURCES);
+const webRoot = resolve(process.env.HABIT_WEB_DIR ?? join(import.meta.dirname, '..', '..', 'web', 'dist'));
 
 const db = openDatabase(dbPath);
 const service = createHabitService({ db, allowedSources });
-const app = createApp(service, db);
+const app = createApp(service, db, { webRoot });
 
 const server = serve({ fetch: app.fetch, port, hostname }, (info) => {
   console.log(`habit server listening on http://${info.address}:${info.port} (database ${dbPath}, check-ins by ${allowedSources.join(' or ')})`);
