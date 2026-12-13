@@ -187,7 +187,8 @@ VPS $ sudo whoami
 ```
 
 SSH logs you in without asking for a password (your key does it). `sudo` asks
-for the ops password once, then prints `root`. If either fails, fix it from the
+for the ops password with `[sudo] password for ops:` and shows nothing as you
+type, which is normal. Then it prints `root`. If either fails, fix it from the
 root window before going on.
 
 From now on, use the ops window. Close the root window with `exit`.
