@@ -72,7 +72,8 @@ main() {
     sleep 1
   done
   if [[ -z $health ]]; then
-    journalctl -u habit-tracker.service -n 30 --no-pager 2>/dev/null || true
+    # To stderr like the messages below, so ssh keeps them in this order.
+    journalctl -u habit-tracker.service -n 30 --no-pager >&2 2>/dev/null || true
     echo "deploy: the server did not answer /api/health within 20 seconds." >&2
     [[ -n $previous ]] && echo "deploy: the release before this one is $previous" >&2
     exit 1
