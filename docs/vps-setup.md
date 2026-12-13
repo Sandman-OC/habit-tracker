@@ -335,7 +335,7 @@ PC $ ssh -o ConnectTimeout=10 ops@YOUR_IP
 PC $ ssh ops@habit-vps
 ```
 
-The first gives up with `Connection timed out`: the public door is shut. The
+The first gives up after 10 seconds with a `timed out` message: the public door is shut. The
 second logs you in.
 
 **The way back in if you are ever locked out.** DigitalOcean's **Recovery
@@ -464,6 +464,7 @@ folder to the VPS and runs `ops/install.sh` there as root. It:
   14 days;
 - lets ops run commands as `habit` and restart the service without a password,
   so the deploy script can run unattended, and nothing else as root;
+- lets ops read the app's log without sudo;
 - runs `tailscale serve`, so `https://habit-vps.<your tailnet>.ts.net` on your
   tailnet reaches the app. Only your tailnet can open that address.
 

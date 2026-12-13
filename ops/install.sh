@@ -20,8 +20,9 @@ command -v node >/dev/null || fail "node is missing; do stage 7 of docs/vps-setu
 command -v sqlite3 >/dev/null || fail "sqlite3 is missing; do stage 7 of docs/vps-setup.md first"
 
 echo "== Deploy permissions for $admin"
-# The admin user is in the habit group so it can read backups to copy them to the PC.
-usermod -aG habit "$admin"
+# The admin user is in the habit group so it can read backups to copy them to the
+# PC, and in systemd-journal so it can read the server's log without sudo.
+usermod -aG habit,systemd-journal "$admin"
 # Lets deploy.sh run commands as habit and restart the service without a password,
 # and nothing else as root. visudo checks the file before it goes live, because a
 # broken sudoers file would stop sudo working at all.
