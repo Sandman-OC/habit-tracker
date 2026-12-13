@@ -5,14 +5,19 @@ your phone, keep a streak, and climb anime-style streak tiers.
 
 - `server/`: the Node server, SQLite database and MCP tools
 - `shared/`: code both server and dashboard use (tier ladder, night rule)
-- `web/`: the phone dashboard (built in a later step)
+- `web/`: the phone dashboard: React screens and PixiJS effects
 - `docs/how-it-works.md`: how the server, API, database, migrations and MCP fit together
+- `docs/how-the-dashboard-works.md`: how the dashboard, its effects, sound and tests work
 
 ```sh
 npm install
-npm start        # http://127.0.0.1:8787/api/health
-npm test
+npm run build    # builds the dashboard into web/dist
+npm start        # http://127.0.0.1:8787 (dashboard) and /api/health
+npm test         # server and dashboard unit tests
+npm run test:e2e # the dashboard in WebKit at iPhone size (about 6 minutes)
 npm run typecheck
 ```
+
+The end-to-end tests need Playwright's WebKit once: `npx playwright install webkit`.
 
 Needs Node.js 24 or later.

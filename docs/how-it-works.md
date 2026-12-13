@@ -110,6 +110,10 @@ something that does not exist.
 | `POST /api/celebrations/:id/seen` | The dashboard calls this after playing a check-in's reward, so it plays once |
 | `GET /api/history` | Every check-in so far, the total and the streak |
 
+Every other path answers with the dashboard: `/` serves `web/dist/index.html`,
+and `/assets/...` serves the built scripts and styles. `docs/how-the-dashboard-works.md`
+explains that side.
+
 Try them from a terminal while the server runs:
 
 ```sh
@@ -197,7 +201,7 @@ integration, and the first mate calls `check_in` when you say "checking in".
 shared/src/tiers.ts      the tier ladder (server and dashboard)
 shared/src/nights.ts     the 4 AM Sydney night rule
 server/src/main.ts       starts the server, reads settings
-server/src/app.ts        the HTTP routes
+server/src/app.ts        the HTTP routes, and the built dashboard at /
 server/src/service.ts    the habit rules: check in, today, history
 server/src/streak.ts     streak counting
 server/src/hype.ts       the hype lines
@@ -205,7 +209,7 @@ server/src/mcp.ts        the MCP tools
 server/src/db.ts         opening the database and running migrations
 server/migrations/       numbered SQL migrations
 server/test/             automated tests
-web/                     the dashboard, built in a later part
+web/                     the phone dashboard (see docs/how-the-dashboard-works.md)
 ```
 
 ## Tests
