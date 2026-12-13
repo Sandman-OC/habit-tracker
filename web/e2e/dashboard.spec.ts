@@ -10,6 +10,7 @@ import { breakSeal, openAt, runClock } from './helpers.ts';
 // Monday 14 December 2026, Sydney summer time (UTC+11).
 const FIVE_PM = '2026-12-14T06:00:00.000Z';
 const SEVEN_PM = '2026-12-14T08:00:00.000Z';
+const NINE_OH_FIVE_PM = '2026-12-14T10:05:00.000Z';
 const TEN_PM = '2026-12-14T11:00:00.000Z';
 const ONE_AM = '2026-12-14T14:00:00.000Z'; // 1 AM Tuesday still belongs to Monday's night
 
@@ -64,7 +65,7 @@ test('the check-in is a real switch; tapping it checks in, plays the seal slam a
 for (const c of [
   { at: FIVE_PM, label: '5 PM', state: 'calm', danger: false },
   { at: SEVEN_PM, label: '7 PM', state: 'flicker', danger: false },
-  { at: TEN_PM, label: '10 PM', state: 'danger', danger: true },
+  { at: NINE_OH_FIVE_PM, label: '9:05 PM', state: 'danger', danger: true },
   { at: ONE_AM, label: '1 AM', state: 'danger', danger: true },
 ]) {
   test(`at ${c.label} with tonight open the flame is ${c.state}`, async ({ page }, info) => {
@@ -75,7 +76,7 @@ for (const c of [
       await expect(page.getByTestId('danger')).toHaveCount(c.danger ? 1 : 0);
       await expect(page.getByTestId('tier-name')).toHaveText('FURY');
       await expect(page.getByTestId('countdown')).toHaveText('2 nights to RAMPAGE (14)');
-      await page.screenshot({ path: info.outputPath(`flame-${c.label.replace(' ', '').toLowerCase()}.png`) });
+      await page.screenshot({ path: info.outputPath(`flame-${c.label.replace(/[ :]/g, '').toLowerCase()}.png`) });
     } finally {
       await server.close();
     }

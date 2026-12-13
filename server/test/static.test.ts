@@ -44,6 +44,8 @@ test(
     const asset = await app.request('/assets/index-3f9a1c.js');
     assert.equal(asset.status, 200);
     assert.equal(asset.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    assert.match(asset.headers.get('content-type')!, /javascript/);
+    assert.equal(await asset.text(), 'console.log("dashboard")');
     const deep = await app.request('/some/old/link');
     assert.equal(deep.status, 200);
     assert.match(await deep.text(), /<div id="root">/);
