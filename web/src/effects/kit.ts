@@ -1,0 +1,66 @@
+import { Application, Text } from 'pixi.js';
+
+/**
+ * Pieces every effect on the dashboard shares: the one PixiJS application,
+ * easing curves and the heavy anime lettering. The check-in seal slam
+ * (stage.ts) draws with these, and so can any later effect.
+ */
+
+let pixi: Promise<Application> | null = null;
+
+/**
+ * One PixiJS application for the whole page. Its ticker never runs: each
+ * effect renders from its own requestAnimationFrame loop, so a test that
+ * controls the page clock can stop any effect on any frame.
+ */
+export function getPixi(): Promise<Application> {
+  pixi ??= (async () => {
+    const app = new Application();
+    await app.init({
+      backgroundAlpha: 0,
+      antialias: true,
+      autoStart: false,
+      resizeTo: window,
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      autoDensity: true,
+      preference: 'webgl',
+    });
+    return app;
+  })();
+  return pixi;
+}
+
+/** Starts PixiJS ahead of the first tap, so the first effect has no start-up delay. */
+export function prepareStage(): void {
+  void getPixi().then(() => (document.documentElement.dataset.effectsReady = 'true'));
+}
+
+export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+export const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
+export const easeOut = (p: number) => 1 - (1 - p) ** 3;
+export const easeIn = (p: number) => p * p * p;
+export function easeOutBack(p: number) {
+  const c = 2.2;
+  return 1 + (c + 1) * (p - 1) ** 3 + c * (p - 1) ** 2;
+}
+
+export const HEAVY = '"Arial Black", "Helvetica Neue", Helvetica, system-ui, sans-serif';
+export const JAPANESE = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif';
+
+export function bigText(text: string, size: number, fill: number, stroke = 0x000000, strokeWidth = size * 0.12, family = HEAVY) {
+  const t = new Text({
+    text,
+    style: {
+      fontFamily: family,
+      fontSize: size,
+      fontWeight: '900',
+      fontStyle: 'italic',
+      fill,
+      stroke: { color: stroke, width: strokeWidth, join: 'round' },
+      align: 'center',
+      letterSpacing: size * 0.02,
+    },
+  });
+  t.anchor.set(0.5);
+  return t;
+}

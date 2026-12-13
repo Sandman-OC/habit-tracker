@@ -1,8 +1,11 @@
-import { Application, Container, Graphics, Text, type Filter } from 'pixi.js';
+import { Container, Graphics, type Filter } from 'pixi.js';
 import { GlowFilter, RGBSplitFilter, ShockwaveFilter, ZoomBlurFilter } from 'pixi-filters';
 import { tierColour } from '../theme.ts';
+import { bigText, clamp, easeIn, easeOut, easeOutBack, getPixi, JAPANESE, lerp } from './kit.ts';
 import type { EffectPlan, Layer } from './plan.ts';
 import type { Cue, Sound } from './sound.ts';
+
+export { prepareStage } from './kit.ts';
 
 /**
  * The seal slam and its tier layers, drawn with PixiJS on a full-screen canvas
@@ -60,55 +63,6 @@ const MILESTONE_PREROLL_MS = 1800;
 /** With an impact frame, the layers after it wait until its three frames end. */
 const IMPACT_FRAME_MS = 150;
 
-let pixi: Promise<Application> | null = null;
-
-function getPixi(): Promise<Application> {
-  pixi ??= (async () => {
-    const app = new Application();
-    await app.init({
-      backgroundAlpha: 0,
-      antialias: true,
-      autoStart: false,
-      resizeTo: window,
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
-      autoDensity: true,
-      preference: 'webgl',
-    });
-    return app;
-  })();
-  return pixi;
-}
-
-const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
-const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
-const easeOut = (p: number) => 1 - (1 - p) ** 3;
-const easeIn = (p: number) => p * p * p;
-function easeOutBack(p: number) {
-  const c = 2.2;
-  return 1 + (c + 1) * (p - 1) ** 3 + c * (p - 1) ** 2;
-}
-
-const HEAVY = '"Arial Black", "Helvetica Neue", Helvetica, system-ui, sans-serif';
-const JAPANESE = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif';
-
-function bigText(text: string, size: number, fill: number, stroke = 0x000000, strokeWidth = size * 0.12, family = HEAVY) {
-  const t = new Text({
-    text,
-    style: {
-      fontFamily: family,
-      fontSize: size,
-      fontWeight: '900',
-      fontStyle: 'italic',
-      fill,
-      stroke: { color: stroke, width: strokeWidth, join: 'round' },
-      align: 'center',
-      letterSpacing: size * 0.02,
-    },
-  });
-  t.anchor.set(0.5);
-  return t;
-}
-
 function makeSeal(r: number, level: number, fill = 0xd7263d): Container {
   const seal = new Container();
   const body = new Graphics();
@@ -149,11 +103,6 @@ function bolt(g: Graphics, x0: number, y0: number, x1: number, y1: number, sprea
   }
   g.moveTo(pts[0]!.x, pts[0]!.y);
   for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
-}
-
-/** Starts PixiJS ahead of the first tap, so the first effect has no start-up delay. */
-export function prepareStage(): void {
-  void getPixi().then(() => (document.documentElement.dataset.effectsReady = 'true'));
 }
 
 export async function playEffect(o: PlayOptions): Promise<Playing> {
