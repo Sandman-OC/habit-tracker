@@ -1,0 +1,4 @@
+# Files that run or are read on the Linux VPS keep Linux line endings, even in a
+# Windows checkout: bash stops at a carriage return.
+*.sh text eol=lf
+ops/** text eol=lf
