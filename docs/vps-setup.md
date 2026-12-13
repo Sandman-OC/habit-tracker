@@ -1,7 +1,7 @@
 # Setting up your VPS
 
 This guide takes the server you rented (a DigitalOcean "droplet" in Sydney
-running Ubuntu 26.04 LTS) from brand new to ready for the habit tracker. You type
+running Ubuntu 24.04 LTS) from brand new to ready for the habit tracker. You type
 every command yourself, so you see what owning a server takes. Each command has
 one line saying what it does, and each stage ends with a check. Do not start a
 stage until the previous stage's check passes.
@@ -72,9 +72,9 @@ The droplet starts with one user, root, which accepts your SSH key.
    VPS # lsb_release -ds
    ```
 
-**Check:** `whoami` prints `root` and `lsb_release` prints `Ubuntu 26.04` and
-a point number, such as `Ubuntu 26.04.1 LTS`. This guide was rehearsed on
-26.04, and on 24.04, where every command and check is the same apart from
+**Check:** `whoami` prints `root` and `lsb_release` prints `Ubuntu 24.04` and
+a point number, such as `Ubuntu 24.04.3 LTS`. This guide was rehearsed on
+24.04, and on 26.04, where every command and check is the same apart from
 sudo's password prompt. If it prints any other version, stop and tell the crew.
 
 ---
@@ -188,9 +188,9 @@ VPS $ sudo whoami
 ```
 
 SSH logs you in without asking for a password (your key does it). `sudo` asks
-for the ops password with `[sudo: authenticate] Password:` and shows a star for
-each letter you type (on 24.04 it says `[sudo] password for ops:` and shows
-nothing). Then it prints `root`. If either fails, fix it from the
+for the ops password with `[sudo] password for ops:` and shows nothing as you
+type, which is normal (on 26.04 it says `[sudo: authenticate] Password:` and
+shows stars). Then it prints `root`. If either fails, fix it from the
 root window before going on.
 
 From now on, use the ops window. Close the root window with `exit`.
