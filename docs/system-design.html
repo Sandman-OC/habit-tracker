@@ -1,0 +1,623 @@
+<!doctype html>
+<!--
+  The source of docs/system-design.pdf. To rebuild the PDF after editing this
+  file, run from the repository root in Git Bash on Windows:
+
+    "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless \
+      --no-pdf-header-footer --print-to-pdf="$(pwd -W)/docs/system-design.pdf" \
+      "file:///$(pwd -W)/docs/system-design.html"
+
+  Any Chromium browser works the same way (Chrome: --headless too), or open
+  this file in a browser and print it to PDF on A4 with headers turned off.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How the habit tracker is built</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm 14mm 15mm; }
+  :root {
+    --ink: #111827; --ink-2: #374151; --ink-3: #6b7280; --line: #d1d5db; --soft: #f3f4f6;
+    --fe: #1d4ed8; --fe-bg: #dbeafe;      /* frontend: what you see */
+    --be: #c2410c; --be-bg: #ffedd5;      /* backend: the server */
+    --db: #15803d; --db-bg: #dcfce7;      /* database */
+    --net: #6d28d9; --net-bg: #ede9fe;    /* network and server box */
+    --bad: #b91c1c; --bad-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink);
+         font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 4pt; letter-spacing: -0.5pt; }
+  h2 { font-size: 17pt; margin: 0 0 6pt; }
+  h2 .num { color: var(--ink-3); font-weight: 400; margin-right: 6pt; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
+  p { margin: 0 0 7pt; }
+  .lede { font-size: 12pt; color: var(--ink-2); }
+  .page { break-after: page; }
+  .page:last-child { break-after: auto; }
+  figure { margin: 8pt 0 8pt; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 9pt; color: var(--ink-3); margin-top: 3pt; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9.2pt; }
+  code { background: var(--soft); padding: 0 3px; border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.6pt; margin: 4pt 0 8pt; }
+  th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); font-weight: 600; }
+  .key { display: flex; gap: 12pt; flex-wrap: wrap; font-size: 9pt; color: var(--ink-2); margin: 2pt 0 6pt; }
+  .key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+                      margin-right: 4px; vertical-align: -1px; border: 1px solid var(--c); background: var(--b); }
+  .tip { border-left: 3px solid var(--net); background: var(--net-bg); padding: 6pt 9pt; border-radius: 0 4px 4px 0;
+         margin: 8pt 0; font-size: 9.8pt; }
+  .tip b { color: var(--net); }
+  .warn { border-left-color: var(--bad); background: var(--bad-bg); }
+  .warn b { color: var(--bad); }
+  .tree { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9.2pt; line-height: 1.5; width: 100%;
+          border-collapse: collapse; margin: 4pt 0; }
+  .tree td { border: 0; padding: 0 12pt 0 0; white-space: pre; }
+  .tree td.what { font-family: "Segoe UI", system-ui, Arial, sans-serif; font-size: 9.2pt; color: var(--ink-2);
+                  white-space: normal; }
+  .tag { display: inline-block; font-family: "Segoe UI", system-ui, Arial, sans-serif; font-size: 7.5pt; font-weight: 600;
+         padding: 0 5px; border-radius: 8px; margin-right: 4px; vertical-align: 1px; }
+  .t-fe { color: var(--fe); background: var(--fe-bg); }
+  .t-be { color: var(--be); background: var(--be-bg); }
+  .t-db { color: var(--db); background: var(--db-bg); }
+  .t-net { color: var(--net); background: var(--net-bg); }
+  .t-sh { color: var(--ink-2); background: var(--soft); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; }
+  .toc { list-style: none; padding: 0; margin: 6pt 0; }
+  .toc li { padding: 3pt 0; border-bottom: 1px dotted var(--line); }
+  .toc li b { display: inline-block; width: 18pt; color: var(--ink-3); }
+  svg text { font-family: "Segoe UI", system-ui, Arial, sans-serif; }
+  svg .m, svg .m text { font-family: Consolas, "Cascadia Mono", monospace; }
+</style>
+</head>
+<body>
+
+<!-- ============================== Page 1: the big picture ============================== -->
+<section class="page">
+  <h1>How the habit tracker is built</h1>
+  <p class="lede">A picture guide to the whole system, from the tap on your phone to the file on the
+  server, written for someone learning frontend, backend, servers and deployment.</p>
+
+  <ol class="toc">
+    <li><b>1</b>The big picture: four parts and how they talk</li>
+    <li><b>2</b>A tick's journey: what happens when you tick a habit</li>
+    <li><b>3</b>The code, as a tree: which folder does what</li>
+    <li><b>4</b>Inside the database: the tables, and why the streak is never stored</li>
+    <li><b>5</b>How a change goes live: from a branch to the server</li>
+    <li><b>6</b>The server box: how it is set up and protected</li>
+    <li><b>7</b>Words to know, and where to read more</li>
+  </ol>
+
+  <h2><span class="num">1</span>The big picture</h2>
+  <p>The whole app is four parts in a row. Your phone shows the screen. A private network carries
+  your requests. One small server decides what they mean. One database file remembers everything.</p>
+
+  <figure aria-label="The four parts of the system">
+    <svg viewBox="0 0 680 300">
+      <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+      <g font-size="10" font-weight="700" letter-spacing="1">
+        <text x="80" y="18" text-anchor="middle" fill="#1d4ed8">FRONTEND</text>
+        <text x="255" y="18" text-anchor="middle" fill="#6d28d9">NETWORK</text>
+        <text x="435" y="18" text-anchor="middle" fill="#c2410c">BACKEND</text>
+        <text x="607" y="18" text-anchor="middle" fill="#15803d">STORAGE</text>
+      </g>
+      <rect x="10" y="40" width="140" height="80" rx="10" fill="#dbeafe" stroke="#1d4ed8"/>
+      <text x="80" y="68" text-anchor="middle" font-size="14" font-weight="600">Your iPhone</text>
+      <text x="80" y="88" text-anchor="middle" font-size="11" fill="#374151">the dashboard page,</text>
+      <text x="80" y="103" text-anchor="middle" font-size="11" fill="#374151">opened in Chrome</text>
+      <rect x="10" y="150" width="140" height="80" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-dasharray="4 3"/>
+      <text x="80" y="178" text-anchor="middle" font-size="14" font-weight="600">An AI chat</text>
+      <text x="80" y="198" text-anchor="middle" font-size="11" fill="#374151">you say</text>
+      <text x="80" y="213" text-anchor="middle" font-size="11" fill="#374151">"checking in"</text>
+
+      <rect x="185" y="40" width="140" height="190" rx="10" fill="#ede9fe" stroke="#6d28d9"/>
+      <text x="255" y="100" text-anchor="middle" font-size="14" font-weight="600">Tailscale</text>
+      <text x="255" y="122" text-anchor="middle" font-size="11" fill="#374151">your private network</text>
+      <text x="255" y="137" text-anchor="middle" font-size="11" fill="#374151">(a "tailnet"):</text>
+      <text x="255" y="152" text-anchor="middle" font-size="11" fill="#374151">only your own devices</text>
+      <text x="255" y="167" text-anchor="middle" font-size="11" fill="#374151">can reach the app,</text>
+      <text x="255" y="182" text-anchor="middle" font-size="11" fill="#374151">over HTTPS</text>
+
+      <rect x="360" y="40" width="150" height="190" rx="10" fill="#ffedd5" stroke="#c2410c"/>
+      <text x="435" y="90" text-anchor="middle" font-size="14" font-weight="600">The server</text>
+      <text x="435" y="112" text-anchor="middle" font-size="11" fill="#374151">a rented computer</text>
+      <text x="435" y="127" text-anchor="middle" font-size="11" fill="#374151">called habit-vps,</text>
+      <text x="435" y="142" text-anchor="middle" font-size="11" fill="#374151">running one Node.js</text>
+      <text x="435" y="157" text-anchor="middle" font-size="11" fill="#374151">program built with</text>
+      <text x="435" y="172" text-anchor="middle" font-size="11" fill="#374151">the Hono web library</text>
+
+      <rect x="545" y="85" width="125" height="100" rx="10" fill="#dcfce7" stroke="#15803d"/>
+      <text x="607" y="120" text-anchor="middle" font-size="14" font-weight="600">SQLite</text>
+      <text x="607" y="140" text-anchor="middle" font-size="11" fill="#374151">one file:</text>
+      <text x="607" y="157" text-anchor="middle" font-size="10" class="m" fill="#374151">habit.db</text>
+
+      <line x1="150" y1="80" x2="183" y2="80" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a1)"/>
+      <line x1="150" y1="190" x2="183" y2="190" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a1)"/>
+      <line x1="325" y1="135" x2="358" y2="135" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a1)"/>
+      <line x1="510" y1="135" x2="543" y2="135" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a1)"/>
+
+      <g font-size="10.5" fill="#374151">
+        <text x="80" y="256" text-anchor="middle">Shows things.</text>
+        <text x="80" y="271" text-anchor="middle">Folder: web/</text>
+        <text x="255" y="256" text-anchor="middle">Carries messages.</text>
+        <text x="255" y="271" text-anchor="middle">Set up on the server</text>
+        <text x="435" y="256" text-anchor="middle">Decides what they mean.</text>
+        <text x="435" y="271" text-anchor="middle">Folder: server/</text>
+        <text x="607" y="256" text-anchor="middle">Remembers.</text>
+        <text x="607" y="271" text-anchor="middle">server/migrations/</text>
+      </g>
+    </svg>
+    <figcaption>The phone and the chat are two doors into the same server. Both end up writing to the same database file.</figcaption>
+  </figure>
+
+  <h3>The four words this guide keeps using</h3>
+  <table>
+    <tr><th style="width:22%">Word</th><th>What it means here</th></tr>
+    <tr><td><span class="tag t-fe">Frontend</span></td><td>The part you see and touch: the dashboard page your phone downloads from the server and runs. Built with React (screens) and PixiJS (animations).</td></tr>
+    <tr><td><span class="tag t-be">Backend</span></td><td>The program on the server. It receives requests, applies the habit rules and reads or writes the database. Your phone never touches the database directly.</td></tr>
+    <tr><td><span class="tag t-be">API</span></td><td>The list of requests the backend accepts, such as <code>GET /api/today</code> ("what does tonight look like?") or <code>POST /api/checkins</code> ("tick this habit").</td></tr>
+    <tr><td><span class="tag t-db">Database</span></td><td>Where records live so they survive a restart. Here it is SQLite, which keeps the whole database in one file.</td></tr>
+  </table>
+</section>
+
+<!-- ============================== Page 2: a tick's journey ============================== -->
+<section class="page">
+  <h2><span class="num">2</span>A tick's journey</h2>
+  <p>Follow one tick from your thumb to the database and back. Read the flowchart top to bottom. The two
+  starting boxes are the two doors; from the purple box down, both doors run exactly the same code.</p>
+
+  <figure aria-label="Flowchart of one tick from the phone or chat to the database">
+    <svg viewBox="0 0 680 640">
+      <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+      <g stroke="#6b7280" stroke-width="1.5" fill="none">
+        <line x1="165" y1="58" x2="165" y2="83" marker-end="url(#a2)"/>
+        <line x1="515" y1="58" x2="515" y2="83" marker-end="url(#a2)"/>
+        <path d="M165,143 L165,160 L300,160 L300,175" marker-end="url(#a2)"/>
+        <path d="M515,143 L515,160 L380,160 L380,175" marker-end="url(#a2)"/>
+        <line x1="340" y1="227" x2="340" y2="249" marker-end="url(#a2)"/>
+        <line x1="340" y1="297" x2="340" y2="319" marker-end="url(#a2)"/>
+        <line x1="340" y1="377" x2="340" y2="394" marker-end="url(#a2)"/>
+        <line x1="400" y1="434" x2="468" y2="434" marker-end="url(#a2)"/>
+        <line x1="340" y1="474" x2="340" y2="497" marker-end="url(#a2)"/>
+        <line x1="340" y1="547" x2="340" y2="569" marker-end="url(#a2)"/>
+      </g>
+
+      <!-- starts -->
+      <rect x="40" y="8" width="250" height="50" rx="25" fill="#dbeafe" stroke="#1d4ed8"/>
+      <text x="165" y="30" text-anchor="middle" font-size="13" font-weight="600">You tap a habit row</text>
+      <text x="165" y="47" text-anchor="middle" font-size="10.5" fill="#374151">on the phone dashboard</text>
+      <rect x="390" y="8" width="250" height="50" rx="25" fill="#dbeafe" stroke="#1d4ed8" stroke-dasharray="4 3"/>
+      <text x="515" y="30" text-anchor="middle" font-size="13" font-weight="600">You say "checking in"</text>
+      <text x="515" y="47" text-anchor="middle" font-size="10.5" fill="#374151">to an AI chat</text>
+
+      <rect x="40" y="85" width="250" height="58" rx="8" fill="#fff" stroke="#1d4ed8"/>
+      <text x="165" y="104" text-anchor="middle" font-size="11">The page plays the habit's effect at once</text>
+      <text x="165" y="120" text-anchor="middle" font-size="11">and sends <tspan class="m" font-size="10">POST /api/checkins</tspan></text>
+      <text x="165" y="135" text-anchor="middle" font-size="9.5" class="m" fill="#6b7280">web/src/App.tsx, web/src/api.ts</text>
+      <rect x="390" y="85" width="250" height="58" rx="8" fill="#fff" stroke="#1d4ed8" stroke-dasharray="4 3"/>
+      <text x="515" y="104" text-anchor="middle" font-size="11">The chat calls the server's tool</text>
+      <text x="515" y="120" text-anchor="middle" font-size="11"><tspan class="m" font-size="10">check_in</tspan> or <tspan class="m" font-size="10">log_habit</tspan> at <tspan class="m" font-size="10">/mcp</tspan></text>
+      <text x="515" y="135" text-anchor="middle" font-size="9.5" class="m" fill="#6b7280">server/src/mcp.ts (MCP)</text>
+
+      <rect x="120" y="177" width="440" height="50" rx="8" fill="#ede9fe" stroke="#6d28d9"/>
+      <text x="340" y="198" text-anchor="middle" font-size="11">Tailscale carries the request, encrypted, to habit-vps.</text>
+      <text x="340" y="215" text-anchor="middle" font-size="11"><tspan class="m" font-size="10">tailscale serve</tspan> hands it to the app on <tspan class="m" font-size="10">127.0.0.1:8787</tspan></text>
+
+      <rect x="120" y="251" width="440" height="46" rx="8" fill="#ffedd5" stroke="#c2410c"/>
+      <text x="340" y="271" text-anchor="middle" font-size="11">Hono matches the address to a route and calls the habit rules</text>
+      <text x="340" y="287" text-anchor="middle" font-size="9.5" class="m" fill="#6b7280">server/src/app.ts</text>
+
+      <rect x="120" y="321" width="440" height="56" rx="8" fill="#ffedd5" stroke="#c2410c"/>
+      <text x="340" y="340" text-anchor="middle" font-size="11">checkIn() works out which night and week it is (nights end at 4 AM</text>
+      <text x="340" y="355" text-anchor="middle" font-size="11">Sydney time) and opens a transaction: nothing else can write meanwhile</text>
+      <text x="340" y="370" text-anchor="middle" font-size="9.5" class="m" fill="#6b7280">server/src/service.ts, shared/src/nights.ts</text>
+
+      <!-- decision -->
+      <polygon points="340,396 400,434 340,472 280,434" fill="#fff" stroke="#c2410c" stroke-width="1.5"/>
+      <text x="340" y="431" text-anchor="middle" font-size="10">Tonight's</text>
+      <text x="340" y="444" text-anchor="middle" font-size="10">limit hit?</text>
+      <text x="420" y="427" font-size="10" font-weight="700" fill="#374151">yes</text>
+      <text x="350" y="490" font-size="10" font-weight="700" fill="#374151">no</text>
+
+      <rect x="470" y="409" width="200" height="50" rx="25" fill="#f3f4f6" stroke="#6b7280"/>
+      <text x="570" y="429" text-anchor="middle" font-size="10.5">Save nothing. Answer 200,</text>
+      <text x="570" y="445" text-anchor="middle" font-size="10.5">"already checked in"</text>
+
+      <rect x="120" y="499" width="440" height="48" rx="8" fill="#dcfce7" stroke="#15803d"/>
+      <text x="340" y="519" text-anchor="middle" font-size="11">Write one new row into the <tspan class="m" font-size="10">checkins</tspan> table.</text>
+      <text x="340" y="535" text-anchor="middle" font-size="11">Already past its target? It is saved anyway, marked <tspan class="m" font-size="10">extra</tspan></text>
+
+      <rect x="190" y="571" width="300" height="48" rx="24" fill="#ffedd5" stroke="#c2410c"/>
+      <text x="340" y="591" text-anchor="middle" font-size="11">Save for good, answer 201 with the habit,</text>
+      <text x="340" y="607" text-anchor="middle" font-size="11">streak, tier and what is left tonight</text>
+    </svg>
+    <figcaption>Most boxes name the file that does that step, so you can open it and read the real code.</figcaption>
+  </figure>
+
+  <div class="tip"><b>Why the "limit hit?" check matters.</b> Phones retry, people double-tap and an AI may call a
+  tool twice. Because a second tick past tonight's limit saves nothing, doing it again changes nothing.
+  Programmers call this <i>idempotence</i>.</div>
+  <div class="tip"><b>And the reward for a chat tick?</b> Your phone was not involved, so it could not animate.
+  Every new tick starts "not yet celebrated". The next time you open the dashboard, <code>GET /api/today</code>
+  lists it, the screen shows a seal to tap, and after it plays the page sends
+  <code>POST /api/celebrations/:id/seen</code> so it plays only once.</div>
+</section>
+
+<!-- ============================== Page 3: the code tree ============================== -->
+<section class="page">
+  <h2><span class="num">3</span>The code, as a tree</h2>
+  <p>The project is one repository with three code folders, called <i>workspaces</i>, plus folders for the
+  server setup and the guides. Each folder has one job.</p>
+  <div class="key">
+    <span style="--c:#1d4ed8;--b:#dbeafe">frontend</span>
+    <span style="--c:#c2410c;--b:#ffedd5">backend</span>
+    <span style="--c:#15803d;--b:#dcfce7">database</span>
+    <span style="--c:#374151;--b:#f3f4f6">shared by both</span>
+    <span style="--c:#6d28d9;--b:#ede9fe">server setup and deploying</span>
+  </div>
+
+  <table class="tree">
+    <tr><td>habit-tracker/</td><td class="what"></td></tr>
+    <tr><td>├─ web/</td><td class="what"><span class="tag t-fe">frontend</span>What you see. Built by Vite into <code>web/dist/</code>, which the server hands to your phone.</td></tr>
+    <tr><td>│  ├─ src/App.tsx</td><td class="what">Loads tonight's data, handles taps, starts effects</td></tr>
+    <tr><td>│  ├─ src/api.ts</td><td class="what">Every call the page makes to the server, in one place</td></tr>
+    <tr><td>│  ├─ src/components/</td><td class="what">The screen's parts (React): checklist, calendar, data page, game screens</td></tr>
+    <tr><td>│  ├─ src/effects/</td><td class="what">The animations and mini-games, drawn with PixiJS</td></tr>
+    <tr><td>│  ├─ test/</td><td class="what">Fast unit tests of the page's rules</td></tr>
+    <tr><td>│  └─ e2e/</td><td class="what">End-to-end tests: a real browser engine (WebKit) at iPhone size</td></tr>
+    <tr><td>├─ server/</td><td class="what"><span class="tag t-be">backend</span>The brain. Node.js 24 runs these TypeScript files directly.</td></tr>
+    <tr><td>│  ├─ src/main.ts</td><td class="what">Starts everything and reads settings (port, database path)</td></tr>
+    <tr><td>│  ├─ src/app.ts</td><td class="what">The routes: <code>/api/...</code>, <code>/mcp</code>, and the dashboard page for every other address</td></tr>
+    <tr><td>│  ├─ src/service.ts</td><td class="what">The habit rules: tick, limits, take back, tonight's checklist, history</td></tr>
+    <tr><td>│  ├─ src/streak.ts</td><td class="what">Counts the streak and best streak from the ticks</td></tr>
+    <tr><td>│  ├─ src/mcp.ts</td><td class="what">The three chat tools: <code>check_in</code>, <code>log_habit</code>, <code>streak_status</code></td></tr>
+    <tr><td>│  ├─ src/db.ts</td><td class="what">Opens the database file and runs new migrations</td></tr>
+    <tr><td>│  ├─ src/data.ts</td><td class="what">A second, read-only connection for the data page</td></tr>
+    <tr><td>│  ├─ migrations/</td><td class="what"><span class="tag t-db">database</span>Numbered SQL files (0001 to 0004) that build the tables</td></tr>
+    <tr><td>│  └─ test/</td><td class="what">Tests with real Sydney dates and a fresh in-memory database</td></tr>
+    <tr><td>├─ shared/</td><td class="what"><span class="tag t-sh">shared</span>Rules both sides import, so phone and server always agree</td></tr>
+    <tr><td>│  ├─ src/nights.ts</td><td class="what">A night runs 4 AM to 4 AM Sydney time; a week starts Monday 4 AM</td></tr>
+    <tr><td>│  └─ src/tiers.ts</td><td class="what">The tier ladder: Spark at 1 night, Ignite at 3, ... Transcend at 365</td></tr>
+    <tr><td>├─ ops/</td><td class="what"><span class="tag t-net">setup</span>Files installed on the server, not run on your PC</td></tr>
+    <tr><td>│  ├─ habit-tracker.service</td><td class="what">Tells systemd how to run the app and restart it if it crashes</td></tr>
+    <tr><td>│  ├─ habit-backup.timer</td><td class="what">Starts a database backup every night at 4:30 AM</td></tr>
+    <tr><td>│  ├─ backup.sh</td><td class="what">Makes one safe, checked copy of the database</td></tr>
+    <tr><td>│  ├─ install.sh</td><td class="what">One-time setup of the above on the server</td></tr>
+    <tr><td>│  └─ remote-deploy.sh</td><td class="what">The server's half of a deploy (see section 5)</td></tr>
+    <tr><td>├─ scripts/deploy.sh</td><td class="what"><span class="tag t-net">deploy</span>The one command that ships your checked-out commit to the server</td></tr>
+    <tr><td>├─ docs/</td><td class="what">Guides in plain words, this one included</td></tr>
+    <tr><td>└─ package.json</td><td class="what">Lists the three workspaces and the commands: <code>npm start</code>, <code>npm test</code>, <code>npm run build</code></td></tr>
+  </table>
+
+  <div class="tip"><b>Why a <code>shared</code> folder?</b> The phone shows "streak in danger" and the server decides
+  which night a tick belongs to. If each had its own copy of the 4 AM rule, one could change without the
+  other and they would disagree. One copy, imported by both, makes that impossible.</div>
+</section>
+
+<!-- ============================== Page 4: the database ============================== -->
+<section class="page">
+  <h2><span class="num">4</span>Inside the database</h2>
+  <p>The database file holds three tables and one view. A <i>table</i> is a grid of rows, like a spreadsheet tab.
+  A <i>view</i> is a saved question that reads like a table but stores nothing of its own.</p>
+
+  <figure aria-label="The database's tables and how they connect">
+    <svg viewBox="0 0 680 330">
+      <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+      <!-- habits -->
+      <rect x="10" y="10" width="200" height="250" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.5"/>
+      <rect x="10" y="10" width="200" height="30" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+      <text x="110" y="30" text-anchor="middle" font-size="13" font-weight="700">habits</text>
+      <text x="110" y="56" text-anchor="middle" font-size="10" fill="#374151">one row per habit</text>
+      <g class="m" font-size="10.5" fill="#111827">
+        <text x="22" y="80">id <tspan fill="#6b7280">e.g. gym</tspan></text>
+        <text x="22" y="98">name</text>
+        <text x="22" y="116">effect, minigame</text>
+        <text x="22" y="134">target_count</text>
+        <text x="22" y="152">period <tspan fill="#6b7280">day | week</tspan></text>
+        <text x="22" y="170">per_night</text>
+        <text x="22" y="188">sort_order</text>
+        <text x="22" y="206">created_at</text>
+        <text x="22" y="224">archived_at</text>
+      </g>
+      <text x="110" y="248" text-anchor="middle" font-size="9.5" fill="#6b7280">11 in use; retired ones stay, archived</text>
+
+      <!-- checkins -->
+      <rect x="250" y="10" width="200" height="250" rx="8" fill="#fff" stroke="#15803d" stroke-width="2.5"/>
+      <rect x="250" y="10" width="200" height="30" rx="8" fill="#15803d"/>
+      <text x="350" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">checkins</text>
+      <text x="350" y="56" text-anchor="middle" font-size="10" fill="#374151">one row per tick: the facts</text>
+      <g class="m" font-size="10.5" fill="#111827">
+        <text x="262" y="80">id</text>
+        <text x="262" y="98">habit_id <tspan fill="#6b7280">→ habits.id</tspan></text>
+        <text x="262" y="116">day <tspan fill="#6b7280">the night</tspan></text>
+        <text x="262" y="134">seq, week, week_seq</text>
+        <text x="262" y="152">target_count, period</text>
+        <text x="262" y="170">extra <tspan fill="#6b7280">0 or 1</tspan></text>
+        <text x="262" y="188">checked_at <tspan fill="#6b7280">UTC</tspan></text>
+        <text x="262" y="206">source <tspan fill="#6b7280">tap | chat</tspan></text>
+        <text x="262" y="224">celebrated_at</text>
+      </g>
+      <text x="350" y="248" text-anchor="middle" font-size="9.5" fill="#6b7280">never two ticks with one number a night</text>
+
+      <!-- relation -->
+      <line x1="210" y1="98" x2="248" y2="98" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a4)"/>
+      <text x="229" y="90" text-anchor="middle" font-size="9" fill="#6b7280">1 : many</text>
+
+      <!-- view -->
+      <rect x="490" y="10" width="180" height="140" rx="8" fill="#fff" stroke="#15803d" stroke-dasharray="5 3"/>
+      <text x="580" y="32" text-anchor="middle" font-size="13" font-weight="700">weekly_progress</text>
+      <text x="580" y="50" text-anchor="middle" font-size="10" fill="#374151">a view: counted on demand</text>
+      <g class="m" font-size="10.5">
+        <text x="502" y="74">habit_id, week</text>
+        <text x="502" y="92">target_count, done</text>
+        <text x="502" y="110">met, extras</text>
+      </g>
+      <text x="580" y="136" text-anchor="middle" font-size="9.5" fill="#6b7280">weekly habits only</text>
+      <path d="M450,130 L470,130 L470,80 L488,80" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a4)"/>
+      <text x="453" y="148" font-size="9" fill="#6b7280">reads</text>
+
+      <!-- schema_migrations -->
+      <rect x="490" y="170" width="180" height="90" rx="8" fill="#fff" stroke="#15803d"/>
+      <text x="580" y="192" text-anchor="middle" font-size="13" font-weight="700">schema_migrations</text>
+      <text x="580" y="210" text-anchor="middle" font-size="10" fill="#374151">which migrations have run</text>
+      <text x="502" y="234" class="m" font-size="10.5">version, name, applied_at</text>
+
+      <!-- example row -->
+      <rect x="10" y="280" width="660" height="44" rx="6" fill="#f3f4f6" stroke="#d1d5db"/>
+      <text x="20" y="298" font-size="10" font-weight="700" fill="#374151">One tick, as a checkins row:</text>
+      <text x="20" y="315" class="m" font-size="10" fill="#111827">gym · night 2026-12-14 · seq 1 · week 2026-12-14 · week_seq 3 · target 2 · extra 1 · source tap</text>
+    </svg>
+    <figcaption>The third gym session of a week whose target is two: saved, and marked extra.</figcaption>
+  </figure>
+
+  <h3>The streak is never stored. It is counted every time.</h3>
+  <figure aria-label="How the streak is worked out from the checkins rows">
+    <svg viewBox="0 0 680 120">
+      <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+      <rect x="10" y="20" width="150" height="70" rx="8" fill="#dcfce7" stroke="#15803d"/>
+      <text x="85" y="46" text-anchor="middle" font-size="11.5" font-weight="600">checkins rows</text>
+      <text x="85" y="63" text-anchor="middle" font-size="10" fill="#374151">of the evening</text>
+      <text x="85" y="78" text-anchor="middle" font-size="10" fill="#374151">check-in habit</text>
+      <rect x="185" y="20" width="150" height="70" rx="8" fill="#ffedd5" stroke="#c2410c"/>
+      <text x="260" y="46" text-anchor="middle" font-size="11.5" font-weight="600">count back</text>
+      <text x="260" y="63" text-anchor="middle" font-size="10" fill="#374151">night by night from</text>
+      <text x="260" y="78" text-anchor="middle" font-size="10" fill="#374151">tonight (or last night)</text>
+      <rect x="360" y="20" width="140" height="70" rx="8" fill="#ffedd5" stroke="#c2410c"/>
+      <text x="430" y="46" text-anchor="middle" font-size="11.5" font-weight="600">streak, best</text>
+      <text x="430" y="63" text-anchor="middle" font-size="10" fill="#374151">best = longest run</text>
+      <text x="430" y="78" text-anchor="middle" font-size="10" fill="#374151">ever, also counted</text>
+      <rect x="525" y="20" width="145" height="70" rx="8" fill="#f3f4f6" stroke="#374151"/>
+      <text x="597" y="46" text-anchor="middle" font-size="11.5" font-weight="600">tier</text>
+      <text x="597" y="63" text-anchor="middle" font-size="10" fill="#374151">looked up on the</text>
+      <text x="597" y="78" text-anchor="middle" font-size="10" fill="#374151">ladder in shared/</text>
+      <g stroke="#6b7280" stroke-width="1.5"><line x1="160" y1="55" x2="183" y2="55" marker-end="url(#a5)"/><line x1="335" y1="55" x2="358" y2="55" marker-end="url(#a5)"/><line x1="500" y1="55" x2="523" y2="55" marker-end="url(#a5)"/></g>
+      <text x="260" y="112" text-anchor="middle" font-size="9.5" class="m" fill="#6b7280">server/src/streak.ts</text>
+      <text x="597" y="112" text-anchor="middle" font-size="9.5" class="m" fill="#6b7280">shared/src/tiers.ts</text>
+    </svg>
+  </figure>
+  <p>Because nothing about the streak is saved, taking a tick back can never leave a wrong streak behind:
+  the next request simply counts again. Tonight not being checked in yet does not break it; a whole missed
+  night does.</p>
+
+  <h3>Migrations: how the tables get built and changed</h3>
+  <p>A <i>migration</i> is a numbered SQL file. Each time the server starts, <code>db.ts</code> runs every file
+  the database has not seen yet, in number order, each inside a transaction, and notes it in
+  <code>schema_migrations</code>. If one fails, none of it is kept and the server refuses to start. A file that
+  has run is never edited again; a change of shape is always a new number.</p>
+</section>
+
+<!-- ============================== Page 5: deploy ============================== -->
+<section class="page">
+  <h2><span class="num">5</span>How a change goes live</h2>
+  <p>A change is made and tested on your PC first. Only a commit on <code>main</code> is deployed, by one
+  command, <code>scripts/deploy.sh</code>, which runs on your PC and drives the server over SSH.</p>
+
+  <figure aria-label="From a branch to main">
+    <svg viewBox="0 0 680 70">
+      <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+      <rect x="5" y="8" width="150" height="54" rx="8" fill="#f3f4f6" stroke="#374151"/>
+      <text x="80" y="31" text-anchor="middle" font-size="11.5" font-weight="600">Change on a branch</text>
+      <text x="80" y="48" text-anchor="middle" font-size="10" fill="#374151">a separate copy of the code</text>
+      <rect x="180" y="8" width="160" height="54" rx="8" fill="#f3f4f6" stroke="#374151"/>
+      <text x="260" y="31" text-anchor="middle" font-size="11.5" font-weight="600">Tests pass</text>
+      <text x="260" y="48" text-anchor="middle" font-size="10" fill="#374151">unit, and WebKit at iPhone size</text>
+      <rect x="365" y="8" width="140" height="54" rx="8" fill="#f3f4f6" stroke="#374151"/>
+      <text x="435" y="31" text-anchor="middle" font-size="11.5" font-weight="600">Merge to main</text>
+      <text x="435" y="48" text-anchor="middle" font-size="10" fill="#374151">on your PC</text>
+      <rect x="530" y="8" width="145" height="54" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
+      <text x="602" y="31" text-anchor="middle" font-size="11.5" font-weight="600">scripts/deploy.sh</text>
+      <text x="602" y="48" text-anchor="middle" font-size="10" fill="#374151">steps below</text>
+      <g stroke="#6b7280" stroke-width="1.5"><line x1="155" y1="35" x2="178" y2="35" marker-end="url(#a6)"/><line x1="340" y1="35" x2="363" y2="35" marker-end="url(#a6)"/><line x1="505" y1="35" x2="528" y2="35" marker-end="url(#a6)"/></g>
+    </svg>
+  </figure>
+
+  <figure aria-label="The deploy's eleven steps, split between your PC and the server">
+    <svg viewBox="0 0 680 520">
+      <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+      <!-- lanes -->
+      <rect x="5" y="5" width="300" height="510" rx="10" fill="#f9fafb" stroke="#d1d5db"/>
+      <text x="155" y="27" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">YOUR PC</text>
+      <rect x="375" y="5" width="300" height="510" rx="10" fill="#faf5ff" stroke="#d1d5db"/>
+      <text x="525" y="27" text-anchor="middle" font-size="12" font-weight="700" fill="#6d28d9">THE SERVER (habit-vps)</text>
+
+      <g font-size="10.5">
+      <!-- PC steps -->
+      <rect x="20" y="42" width="270" height="40" rx="6" fill="#fff" stroke="#374151"/>
+      <text x="32" y="60" font-weight="700">1</text><text x="48" y="60">Stop if anything is uncommitted</text>
+      <text x="48" y="74" font-size="9.5" fill="#6b7280">so the server runs exactly one commit</text>
+      <rect x="20" y="94" width="270" height="40" rx="6" fill="#fff" stroke="#374151"/>
+      <text x="32" y="112" font-weight="700">2</text><text x="48" y="112">Type check, lint and unit tests</text>
+      <text x="48" y="126" font-size="9.5" fill="#6b7280">any failure stops here; server untouched</text>
+      <rect x="20" y="146" width="270" height="40" rx="6" fill="#fff" stroke="#374151"/>
+      <text x="32" y="164" font-weight="700">3</text><text x="48" y="164">git push the commit to the server</text>
+      <text x="48" y="178" font-size="9.5" class="m" fill="#6b7280">→ ~/habit-tracker.git</text>
+
+      <!-- VPS steps -->
+      <rect x="390" y="146" width="270" height="40" rx="6" fill="#fff" stroke="#6d28d9"/>
+      <text x="402" y="164" font-weight="700">4</text><text x="418" y="164">Build it in its own folder</text>
+      <text x="418" y="178" font-size="9.5" class="m" fill="#6b7280">releases/&lt;commit&gt;: npm ci, build</text>
+      <rect x="390" y="198" width="270" height="40" rx="6" fill="#dcfce7" stroke="#15803d"/>
+      <text x="402" y="216" font-weight="700">5</text><text x="418" y="216">Back up the database</text>
+      <text x="418" y="230" font-size="9.5" class="m" fill="#6b7280">backups/habit-&lt;time&gt;-predeploy.db</text>
+      <rect x="390" y="250" width="270" height="40" rx="6" fill="#dcfce7" stroke="#15803d"/>
+      <text x="402" y="268" font-weight="700">6</text><text x="418" y="268">Apply any new migrations</text>
+      <text x="418" y="282" font-size="9.5" fill="#6b7280">prints the schema version before and after</text>
+      <rect x="390" y="302" width="270" height="40" rx="6" fill="#fff" stroke="#6d28d9"/>
+      <text x="402" y="320" font-weight="700">7</text><text x="418" y="320">Point <tspan class="m" font-size="10">current</tspan> at the new folder</text>
+      <text x="418" y="334" font-size="9.5" fill="#6b7280">and restart the service</text>
+      <rect x="390" y="354" width="270" height="40" rx="6" fill="#fff" stroke="#6d28d9"/>
+      <text x="402" y="372" font-weight="700">8</text><text x="418" y="372">Health check on the server</text>
+      <text x="418" y="386" font-size="9.5" fill="#6b7280">/api/health must answer within 20 s</text>
+      <rect x="390" y="406" width="270" height="40" rx="6" fill="#fff" stroke="#6d28d9"/>
+      <text x="402" y="424" font-weight="700">9</text><text x="418" y="424">Delete old release folders</text>
+      <text x="418" y="438" font-size="9.5" fill="#6b7280">keeps this one and the one before</text>
+
+      <!-- back to PC -->
+      <rect x="20" y="406" width="270" height="40" rx="6" fill="#dcfce7" stroke="#15803d"/>
+      <text x="28" y="424" font-weight="700">10</text><text x="48" y="424">Copy that backup to your PC</text>
+      <text x="48" y="438" font-size="9.5" class="m" fill="#6b7280">~/habit-backups</text>
+      <rect x="20" y="458" width="270" height="44" rx="22" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+      <text x="28" y="477" font-weight="700">11</text><text x="48" y="477">Health check over the tailnet</text>
+      <text x="48" y="492" font-size="9.5" fill="#15803d" font-weight="600">"Deployed &lt;commit&gt; ... in N s."</text>
+      </g>
+
+      <g stroke="#6b7280" stroke-width="1.5" fill="none">
+        <line x1="155" y1="82" x2="155" y2="92" marker-end="url(#a7)"/>
+        <line x1="155" y1="134" x2="155" y2="144" marker-end="url(#a7)"/>
+        <line x1="290" y1="166" x2="388" y2="166" marker-end="url(#a7)"/>
+        <line x1="525" y1="186" x2="525" y2="196" marker-end="url(#a7)"/>
+        <line x1="525" y1="238" x2="525" y2="248" marker-end="url(#a7)"/>
+        <line x1="525" y1="290" x2="525" y2="300" marker-end="url(#a7)"/>
+        <line x1="525" y1="342" x2="525" y2="352" marker-end="url(#a7)"/>
+        <line x1="525" y1="394" x2="525" y2="404" marker-end="url(#a7)"/>
+        <line x1="390" y1="426" x2="292" y2="426" marker-end="url(#a7)"/>
+        <line x1="155" y1="446" x2="155" y2="456" marker-end="url(#a7)"/>
+      </g>
+      <text x="340" y="158" text-anchor="middle" font-size="9" fill="#6b7280">over SSH</text>
+    </svg>
+    <figcaption>Green steps protect your data. While steps 4 to 6 run, the old version keeps serving.</figcaption>
+  </figure>
+
+  <div class="tip warn"><b>If a step fails,</b> the deploy stops at once and prints a line starting
+  <code>deploy:</code> saying what failed. A failure in steps 1 or 2 never reaches the server. Later on, the
+  release before is still on the server and the database backup is on both machines. To go back, check out
+  the last good commit and run <code>scripts/deploy.sh</code> again.</div>
+  <p>The deploy updates the app, not the server's own settings. After changing a file in <code>ops/</code>,
+  run <code>scripts/deploy.sh --install</code> once so the server picks it up.</p>
+</section>
+
+<!-- ============================== Page 6: the server ============================== -->
+<section class="page">
+  <h2><span class="num">6</span>The server box</h2>
+  <p><b>habit-vps</b> is a rented virtual computer (a "droplet") at DigitalOcean's Sydney data centre,
+  running Ubuntu 24.04 Linux. Think of it as layers, like an onion: a request has to get through every
+  layer to reach the app.</p>
+
+  <figure aria-label="The layers protecting the app on habit-vps">
+    <svg viewBox="0 0 680 330">
+      <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+      <rect x="150" y="10" width="525" height="310" rx="12" fill="#f3f4f6" stroke="#374151"/>
+      <text x="164" y="30" font-size="11.5" font-weight="700">habit-vps: DigitalOcean droplet, Sydney, Ubuntu 24.04</text>
+      <rect x="165" y="40" width="495" height="270" rx="10" fill="#fee2e2" stroke="#b91c1c"/>
+      <text x="179" y="59" font-size="11" font-weight="700" fill="#b91c1c">Firewall (ufw): blocks everything from the internet</text>
+      <text x="179" y="74" font-size="10" fill="#374151">except what arrives through Tailscale's network card</text>
+      <rect x="180" y="84" width="465" height="214" rx="10" fill="#ede9fe" stroke="#6d28d9"/>
+      <text x="194" y="103" font-size="11" font-weight="700" fill="#6d28d9">Tailscale: tailscale serve</text>
+      <text x="194" y="118" font-size="10" fill="#374151"><tspan class="m">https://habit-vps.&lt;tailnet&gt;.ts.net</tspan> → <tspan class="m">127.0.0.1:8787</tspan></text>
+      <rect x="195" y="128" width="435" height="158" rx="10" fill="#ffedd5" stroke="#c2410c"/>
+      <text x="209" y="147" font-size="11" font-weight="700" fill="#c2410c">systemd: habit-tracker.service</text>
+      <text x="209" y="162" font-size="10" fill="#374151">starts the app at boot, restarts it 5 s after a crash, runs it as</text>
+      <text x="209" y="176" font-size="10" fill="#374151">the user "habit", which may write only the database folder</text>
+      <rect x="210" y="186" width="200" height="88" rx="8" fill="#fff" stroke="#c2410c"/>
+      <text x="310" y="210" text-anchor="middle" font-size="11.5" font-weight="700">Node.js 24 app</text>
+      <text x="310" y="228" text-anchor="middle" font-size="10" class="m" fill="#374151">server/src/main.ts</text>
+      <text x="310" y="246" text-anchor="middle" font-size="10" fill="#374151">listens only on</text>
+      <text x="310" y="261" text-anchor="middle" font-size="10" class="m" fill="#374151">127.0.0.1:8787</text>
+      <rect x="440" y="186" width="175" height="88" rx="8" fill="#dcfce7" stroke="#15803d"/>
+      <text x="527" y="210" text-anchor="middle" font-size="11.5" font-weight="700">The database</text>
+      <text x="527" y="230" text-anchor="middle" font-size="9.5" class="m" fill="#374151">/srv/habit/data/</text>
+      <text x="527" y="244" text-anchor="middle" font-size="9.5" class="m" fill="#374151">habit.db</text>
+      <line x1="410" y1="230" x2="438" y2="230" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a8)"/>
+
+      <!-- outside actors -->
+      <text x="70" y="52" text-anchor="middle" font-size="11" font-weight="600">A stranger</text>
+      <text x="70" y="67" text-anchor="middle" font-size="10" fill="#374151">on the internet</text>
+      <line x1="120" y1="60" x2="163" y2="60" stroke="#b91c1c" stroke-width="1.5" marker-end="url(#a8)"/>
+      <text x="142" y="88" text-anchor="middle" font-size="16" font-weight="700" fill="#b91c1c">✕</text>
+      <text x="70" y="186" text-anchor="middle" font-size="11" font-weight="600">Your phone or PC</text>
+      <text x="70" y="201" text-anchor="middle" font-size="10" fill="#374151">on your tailnet</text>
+      <path d="M128,193 L150,193 L150,230 L208,230" fill="none" stroke="#15803d" stroke-width="1.5" marker-end="url(#a8)"/>
+      <text x="70" y="226" text-anchor="middle" font-size="16" font-weight="700" fill="#15803d">✓</text>
+    </svg>
+    <figcaption>The app itself never faces the internet. Even SSH, the remote terminal, only works over Tailscale, and only with your key.</figcaption>
+  </figure>
+
+  <div class="two">
+    <div>
+      <h3>The folders on the server</h3>
+      <table class="tree">
+        <tr><td>/srv/habit/</td></tr>
+        <tr><td>├─ releases/&lt;commit&gt;/</td><td class="what">each deployed version</td></tr>
+        <tr><td>├─ current →</td><td class="what">a link to the one running</td></tr>
+        <tr><td>├─ data/habit.db</td><td class="what">the database</td></tr>
+        <tr><td>└─ backups/</td><td class="what">copies, kept 14 days</td></tr>
+        <tr><td>/home/ops/habit-tracker.git</td><td class="what">code you pushed</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>What happens on its own each night</h3>
+      <table>
+        <tr><td style="width:24%"><b>4:00 AM</b></td><td>The night ends; new ticks count for the next one.</td></tr>
+        <tr><td><b>4:30 AM</b></td><td>A timer backs the database up and deletes backups older than 14 days.</td></tr>
+        <tr><td><b>Daily</b></td><td>Ubuntu installs security updates by itself.</td></tr>
+        <tr><td><b>5:00 AM</b></td><td>Restarts only if an update needs it; the app starts again by itself.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="tip warn"><b>Not there yet:</b> nothing warns you when the app stops working. The health check runs
+  only during a deploy, and systemd restarts a crashed app silently. You would find out by opening the app.</div>
+</section>
+
+<!-- ============================== Page 7: words ============================== -->
+<section class="page">
+  <h2><span class="num">7</span>Words to know</h2>
+  <table>
+    <tr><th style="width:22%">Word</th><th>Meaning, and where it shows up here</th></tr>
+    <tr><td>HTTP / HTTPS</td><td>The language browsers and servers speak: a request ("GET /api/today") and an answer. HTTPS is the encrypted kind.</td></tr>
+    <tr><td>JSON</td><td>The text format every API answer uses, such as <code>{"ok": true}</code>.</td></tr>
+    <tr><td>Route</td><td>One address the server answers, such as <code>POST /api/checkins</code>. All are in <code>server/src/app.ts</code>.</td></tr>
+    <tr><td>Hono</td><td>A small library for writing routes in TypeScript.</td></tr>
+    <tr><td>Node.js</td><td>The program that runs JavaScript and TypeScript outside a browser. Version 24 runs <code>.ts</code> files directly.</td></tr>
+    <tr><td>React</td><td>A library that draws a screen from data and redraws only what changed.</td></tr>
+    <tr><td>Vite</td><td>Turns the frontend's source into plain files a browser can load (<code>npm run build</code>).</td></tr>
+    <tr><td>PixiJS</td><td>Draws the animations with the phone's graphics chip (WebGL).</td></tr>
+    <tr><td>SQLite</td><td>A database kept in one file, with no separate database server to run.</td></tr>
+    <tr><td>Transaction</td><td>A group of database changes that happen all together or not at all.</td></tr>
+    <tr><td>Migration</td><td>A numbered SQL file that changes the database's shape, run once.</td></tr>
+    <tr><td>MCP</td><td>Model Context Protocol: a standard way for an AI assistant to call a program's tools.</td></tr>
+    <tr><td>VPS / droplet</td><td>A computer in a data centre that you rent by the month.</td></tr>
+    <tr><td>SSH</td><td>A secure remote terminal: what you type runs on the server.</td></tr>
+    <tr><td>Tailscale / tailnet</td><td>A private network joining your own devices, wherever they are.</td></tr>
+    <tr><td>systemd</td><td>Ubuntu's service manager: starts programs at boot and restarts them if they crash.</td></tr>
+    <tr><td>Firewall (ufw)</td><td>Decides which incoming connections are allowed at all.</td></tr>
+    <tr><td>Deploy</td><td>Putting a new version of the code onto the server and switching to it.</td></tr>
+    <tr><td>Unit / end-to-end test</td><td>A unit test checks one rule quickly. An end-to-end test drives the real page in a browser engine.</td></tr>
+  </table>
+
+  <h3>Where to read more</h3>
+  <table>
+    <tr><td style="width:40%"><code>docs/how-it-works.md</code></td><td>The backend in depth: every API route, the database columns, migrations, MCP.</td></tr>
+    <tr><td><code>docs/how-the-dashboard-works.md</code></td><td>The frontend in depth: the screen, each effect and game, sound, tests.</td></tr>
+    <tr><td><code>docs/vps-setup.md</code></td><td>Setting the server up from nothing, step by step, and looking after it.</td></tr>
+    <tr><td><code>scripts/deploy.sh</code><br><code>ops/remote-deploy.sh</code></td><td>The deploy itself; each step is commented.</td></tr>
+  </table>
+  <p class="lede" style="margin-top:12pt">A good first exercise: run <code>npm start</code>, open
+  <code>http://127.0.0.1:8787/api/today</code> in a browser, then find the line in <code>server/src/app.ts</code>
+  that answered you.</p>
+</section>
+
+</body>
+</html>
