@@ -61,12 +61,13 @@ export function createApp(service: HabitService, db: DatabaseSync, { webRoot, da
 
   app.get('/api/history', (c) => c.json(service.history(c.req.query('habit') ?? STREAK_HABIT)));
 
-  // The data page only reads: these are its only routes, both GET, and both
+  // The data page only reads: these are its only routes, all GET, and all
   // read through the read-only connection.
   const dataReader = () => {
     if (!data) throw new HabitError(503, 'The data page has no read-only connection.');
     return data;
   };
+  app.get('/api/data/ticks', (c) => c.json(dataReader().ticks()));
   app.get('/api/data/tables', (c) => c.json({ tables: dataReader().list() }));
   app.get('/api/data/tables/:name', (c) => {
     const raw = c.req.query('page');
