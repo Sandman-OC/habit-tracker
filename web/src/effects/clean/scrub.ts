@@ -39,6 +39,8 @@ const SQUEAK_EVERY_PX = 70;
 const MAX_DT = 0.05;
 /** Each smudge's strength at full grime: overlapping, they hide the room but let the Tyrant's outline show through. */
 const GRIME_ALPHA = 0.55;
+/** At least this long between two ポイッ words, a little under one word's 0.8 s life. */
+const POI_GAP_S = 0.6;
 const TAUNTS = ['Mess is a lifestyle.', 'Laundry can wait. Forever.', 'I am the floordrobe.', 'Tomorrow. Always tomorrow.'];
 
 interface Bit {
@@ -170,6 +172,7 @@ export async function startScrub(o: ScrubOptions): Promise<ScrubGame> {
   let hitStopUntil = 0;
   let polishes = 0;
   let knocked = 0;
+  let lastPoiAt = -Infinity;
   let cleanNow = 0;
   let patchesClean = cleanPatches(grime).filter(Boolean).length;
   let wasClean = cleanPatches(grime);
@@ -234,6 +237,9 @@ export async function startScrub(o: ScrubOptions): Promise<ScrubGame> {
     // The polish throws off whatever is left at once, under its own words and sound.
     if (quiet) return;
     spawn(at.x, at.y, 8, 'sparkle', 260);
+    // One toss word at a time: a fast scrub cleaning several patches in a row would pile them on top of each other.
+    if (world - lastPoiAt < POI_GAP_S) return play('knock');
+    lastPoiAt = world;
     floatText('ポイッ', Math.min(W * 0.08, 30), SPARKLE_WHITE, 0x2a6bd0, at.x, at.y - 30 * u, 0.8, { jp: true });
     shake = Math.max(shake, 4);
     play('knock');
