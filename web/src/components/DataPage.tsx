@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { nightOf, weekOf } from '@habit/shared';
 import { api, type DataObject, type DataPage as Page } from '../api.ts';
+import { ChartsPanel, isView, type ViewId } from './charts/ChartsPanel.tsx';
 
 // The tables a person reads most come first; any other table or view a later
 // migration adds follows by name.
@@ -16,9 +17,20 @@ function initialTab(): string | null {
   return new URLSearchParams(location.search).get('table');
 }
 
-/** The read-only data page at /data: one tab per table and view, 100 rows a page, newest first. */
+function initialView(): ViewId {
+  const view = new URLSearchParams(location.search).get('view');
+  return isView(view) ? view : 'bars';
+}
+
+/**
+ * The read-only data page at /data: a Charts tab of fun ways to view the
+ * ticks, which it opens on, then one tab per table and view, 100 rows a page,
+ * newest first.
+ */
 export function DataPage() {
   const [tables, setTables] = useState<DataObject[] | null>(null);
+  const [charts, setCharts] = useState(() => initialTab() === null);
+  const [view, setView] = useState<ViewId>(initialView);
   const [active, setActive] = useState<string | null>(initialTab);
   const [pageNo, setPageNo] = useState(1);
   const [page, setPage] = useState<Page | null>(null);
@@ -36,7 +48,7 @@ export function DataPage() {
   }, []);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || charts) return;
     let stale = false;
     api
       .dataTable(active, pageNo)
@@ -45,13 +57,20 @@ export function DataPage() {
     return () => {
       stale = true;
     };
-  }, [active, pageNo]);
+  }, [active, pageNo, charts]);
 
   const choose = (name: string) => {
+    setCharts(false);
     setActive(name);
     setPageNo(1);
     setPage(null);
     history.replaceState(null, '', `/data?table=${encodeURIComponent(name)}`);
+  };
+
+  const chooseView = (v: ViewId) => {
+    setCharts(true);
+    setView(v);
+    history.replaceState(null, '', `/data?view=${v}`);
   };
 
   // Rows of tonight's night (or, in a table with only weeks, this week) are shaded.
@@ -74,14 +93,24 @@ export function DataPage() {
       </header>
       {error ? <div className="banner">{error}</div> : null}
       {tables ? (
-        <nav className="data-tabs" role="tablist" aria-label="Tables and views">
+        <nav className="data-tabs" role="tablist" aria-label="Charts, tables and views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={charts}
+            className={`data-tab charts-tab${charts ? ' active' : ''}`}
+            onClick={() => chooseView(view)}
+            data-testid="charts-tab"
+          >
+            Charts
+          </button>
           {tables.map((t) => (
             <button
               key={t.name}
               type="button"
               role="tab"
-              aria-selected={t.name === active}
-              className={`data-tab${t.name === active ? ' active' : ''}`}
+              aria-selected={!charts && t.name === active}
+              className={`data-tab${!charts && t.name === active ? ' active' : ''}`}
               onClick={() => choose(t.name)}
               data-testid={`tab-${t.name}`}
             >
@@ -92,7 +121,9 @@ export function DataPage() {
           ))}
         </nav>
       ) : null}
-      {page && page.name === active ? (
+      {charts ? (
+        <ChartsPanel view={view} onView={chooseView} />
+      ) : page && page.name === active ? (
         <section className="card data-card" aria-label={page.name}>
           <p className="data-summary" data-testid="data-summary">
             {page.total === 0 ? 'No rows yet' : `Rows ${first}–${first + page.rows.length - 1} of ${page.total}, newest first`}

@@ -1,7 +1,8 @@
 // Intent (captain, HAT-20 plan piece 3): a read-only data page at /data,
 // linked from the dashboard footer, with a tab per table and view, NULL shown
 // muted, weekly_progress showing met and extras, and no edit, delete or
-// export controls.
+// export controls. Since the charts were added (charts.spec.ts) the page opens
+// on its Charts tab, and the tables follow it.
 import { expect, test } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { openAt } from './helpers.ts';
@@ -34,6 +35,7 @@ test('the footer’s Data link opens a read-only tab per table and view', async 
     await page.getByTestId('data-link').tap();
     await expect(page).toHaveURL(/\/data$/);
     await expect(page.getByRole('tab')).toHaveText([
+      /^Charts$/,
       /^habits11$/,
       /^checkins8$/,
       /^weekly_progress3view$/,
@@ -41,6 +43,8 @@ test('the footer’s Data link opens a read-only tab per table and view', async 
     ]);
 
     // habits: its per_night is NULL for job applications, shown as a muted NULL.
+    await page.getByTestId('tab-habits').tap();
+    await expect(page).toHaveURL(/\/data\?table=habits$/);
     await expect(page.getByTestId('tab-habits')).toHaveAttribute('aria-selected', 'true');
     const nullCell = page.getByTestId('data-table').locator('td.null').first();
     await expect(nullCell).toHaveText('NULL');
@@ -71,9 +75,9 @@ test('the footer’s Data link opens a read-only tab per table and view', async 
     await expect(table.locator('tbody tr').first()).toContainText('gym2026-12-14');
     await page.screenshot({ path: info.outputPath('data-checkins.png') });
 
-    // Read-only: nothing to type in, and no buttons beyond the tabs.
+    // Read-only: nothing to type in, and no buttons beyond the Charts tab and the four table tabs.
     await expect(page.locator('input, textarea, select, [contenteditable], a[download]')).toHaveCount(0);
-    await expect(page.locator('button')).toHaveCount(4);
+    await expect(page.locator('button')).toHaveCount(5);
   } finally {
     await server.close();
   }

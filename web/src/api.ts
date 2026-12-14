@@ -1,8 +1,8 @@
 import type { Celebration, Checkin, HabitToday, TakeBackResult, TickResult } from '../../server/src/service.ts';
-import type { DataObject, DataPage } from '../../server/src/data.ts';
+import type { DataHabit, DataObject, DataPage, DataTick, DataTicks } from '../../server/src/data.ts';
 import type { NextMilestone, TierStatus } from '@habit/shared';
 
-export type { Celebration, Checkin, DataObject, DataPage, HabitToday, TakeBackResult, TickResult };
+export type { Celebration, Checkin, DataHabit, DataObject, DataPage, DataTick, DataTicks, HabitToday, TakeBackResult, TickResult };
 
 export interface Today {
   now: string;
@@ -45,6 +45,7 @@ export const api = {
   tick: (habitId: string) => call<TickResult>('/api/checkins', { method: 'POST', body: JSON.stringify({ source: 'tap', habitId }) }),
   takeBack: (id: number) => call<TakeBackResult>(`/api/checkins/${id}`, { method: 'DELETE' }),
   markSeen: (id: number) => call<Checkin>(`/api/celebrations/${id}/seen`, { method: 'POST' }),
+  dataTicks: () => call<DataTicks>('/api/data/ticks'),
   dataTables: () => call<{ tables: DataObject[] }>('/api/data/tables'),
   dataTable: (name: string, page: number) => call<DataPage>(`/api/data/tables/${encodeURIComponent(name)}?page=${page}`),
 };

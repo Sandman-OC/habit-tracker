@@ -50,8 +50,10 @@ test('the data page’s connection cannot write, and the page has no write route
   assert.throws(() => s.dataDb.exec(`UPDATE habits SET name = 'x'`), /readonly/);
   assert.throws(() => s.dataDb.exec('CREATE TABLE notes (id INTEGER)'), /readonly/);
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
-    const res = await s.app.request('/api/data/tables/checkins', { method });
-    assert.equal(res.status, 404, method);
+    for (const path of ['/api/data/tables/checkins', '/api/data/ticks']) {
+      const res = await s.app.request(path, { method });
+      assert.equal(res.status, 404, `${method} ${path}`);
+    }
   }
   assert.equal(Number(s.db.prepare('SELECT COUNT(*) AS n FROM checkins').get()!.n), 1);
 });
@@ -100,4 +102,35 @@ test('a table shows 100 rows a page, newest first, with NULL kept as null', asyn
   const second = await (await s.app.request('/api/data/tables/checkins?page=2')).json();
   assert.deepEqual(second.rows.map((r: unknown[]) => r[id]), [5, 4, 3, 2, 1]);
   assert.equal((await s.app.request('/api/data/tables/checkins?page=0')).status, 400);
+});
+
+// Intent (captain, this task): fun charts on the data page, filtered by range,
+// habit and source. They count on the phone, so they need every habit with
+// its target and every tick with its night, week, extra flag, source and time.
+test('the charts read every habit and every tick, oldest tick first', async (t) => {
+  const s = setupOnDisk(MON_7_DEC_8PM);
+  t.after(() => s.close());
+  s.service.checkIn('chat');
+  s.service.checkIn('tap', 'gym');
+  s.at(TUE_8_DEC_8PM);
+  s.service.checkIn('tap', 'gym');
+  s.at(WED_9_DEC_8PM);
+  s.service.checkIn('tap', 'gym');
+
+  const res = await s.app.request('/api/data/ticks');
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(
+    body.habits.map((h: { id: string }) => h.id),
+    ['check-in', 'diet', 'water', 'walk', 'softdev', 'sleep', 'food-prep', 'gym', 'friends', 'clean', 'job-applications'],
+  );
+  const jobs = body.habits.find((h: { id: string }) => h.id === 'job-applications');
+  assert.deepEqual([jobs.period, jobs.targetCount, jobs.perNight, jobs.archivedAt], ['week', 5, null, null]);
+  assert.deepEqual(body.ticks, [
+    ['check-in', '2026-12-07', '2026-12-07', 1, 0, 'chat', '2026-12-07T09:00:00.000Z'],
+    ['gym', '2026-12-07', '2026-12-07', 2, 0, 'tap', '2026-12-07T09:00:00.000Z'],
+    ['gym', '2026-12-08', '2026-12-07', 2, 0, 'tap', '2026-12-08T09:00:00.000Z'],
+    // Gym's third session of the week is past its target of 2.
+    ['gym', '2026-12-09', '2026-12-07', 2, 1, 'tap', '2026-12-09T09:00:00.000Z'],
+  ]);
 });
