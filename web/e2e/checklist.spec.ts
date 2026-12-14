@@ -9,16 +9,15 @@
 // habit, preferably by clicking the check box again. It can repeat the
 // animation/sounds etc as well when checked again. Obviously not skewing the
 // data": tapping a ticked switch takes back tonight's last tick and removes
-// its row; rows where a tap adds another tick get a separate minus. A habit
-// without its own effect yet plays a burst in its colour and shows no Play
-// button, while water plays its own Tidal Burst and unlocks Tidal Cannon,
-// 30 minutes walking plays its own Stride Dash and unlocks Couch Escape,
-// gym plays its own Iron Drop, friends plays its own Squad Up and unlocks
-// Tag Team, sleep plays its own Full Recharge and unlocks Lights Out,
-// clean spaces plays its own Sparkle Sweep and unlocks Scrub Down, eat
-// within diet plays its own Clean Plate and unlocks Craving Cutter, and
-// softdev plays its own Let Him Cook and unlocks Bug Fry; ticking all six
-// daily habits plays FULL CLEAR.
+// its row; rows where a tap adds another tick get a separate minus. Each
+// habit plays its own effect and unlocks its own activity: water plays Tidal
+// Burst and unlocks Tidal Cannon, 30 minutes walking plays Stride Dash and
+// unlocks Couch Escape, gym plays Iron Drop, friends plays Squad Up and
+// unlocks Tag Team, sleep plays Full Recharge and unlocks Lights Out, clean
+// spaces plays Sparkle Sweep and unlocks Scrub Down, eat within diet plays
+// Clean Plate and unlocks Craving Cutter, softdev plays Let Him Cook and
+// unlocks Bug Fry, and food prep plays Knife Rush and unlocks Prep Rhythm;
+// ticking all six daily habits plays FULL CLEAR.
 import { expect, test, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
@@ -29,9 +28,9 @@ const MON_9PM = '2026-12-14T10:00:00.000Z';
 const TUE_9PM = '2026-12-15T10:00:00.000Z';
 const WED_9PM = '2026-12-16T10:00:00.000Z';
 
-const BURST_RUN_MS = 1400;
 const TIDAL_RUN_MS = 2200;
 const IRON_DROP_RUN_MS = 2200;
+const KNIFE_RUSH_RUN_MS = 2200;
 const SEAL_SLAM_RUN_MS = 2600;
 const RESUME_STRIKE_RUN_MS = 2400;
 const SQUAD_UP_RUN_MS = 2200;
@@ -42,7 +41,6 @@ const CLEAN_PLATE_RUN_MS = 2200;
 const LET_HIM_COOK_RUN_MS = 2100;
 /** How long to run each effect past its end, by its data-effect name. */
 const RUN_MS: Record<string, number> = {
-  burst: BURST_RUN_MS,
   'tidal-burst': TIDAL_RUN_MS,
   'seal-slam': SEAL_SLAM_RUN_MS,
   'resume-strike': RESUME_STRIKE_RUN_MS,
@@ -53,6 +51,7 @@ const RUN_MS: Record<string, number> = {
   'sparkle-sweep': SPARKLE_SWEEP_RUN_MS,
   'clean-plate': CLEAN_PLATE_RUN_MS,
   'let-him-cook': LET_HIM_COOK_RUN_MS,
+  'knife-rush': KNIFE_RUSH_RUN_MS,
 };
 const FULL_CLEAR_RUN_MS = 2500;
 
@@ -97,10 +96,8 @@ async function tickAndPlay(page: Page, id: string, effect: keyof typeof RUN_MS) 
 
 const DAILY = ['check-in', 'diet', 'water', 'walk', 'softdev', 'sleep'];
 const WEEKLY = ['food-prep', 'gym', 'friends', 'clean', 'job-applications'];
-/** The habit whose own effect and activity are still to be built: a colour burst, and no Play. */
-const BURST_ONLY = ['food-prep'];
 
-test('every row ticks: six daily habits play FULL CLEAR, new habits burst with no Play, a met gym quota takes an optional extra, job applications count each tap', async ({ page }, info) => {
+test('every row ticks: six daily habits play FULL CLEAR, each habit plays its own effect, a met gym quota takes an optional extra, job applications count each tap', async ({ page }, info) => {
   test.slow();
   const server = await weekServer();
   try {
@@ -162,8 +159,8 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     await expect(page.getByTestId('play-diet')).toBeVisible();
     await expect(page.getByTestId('play-softdev')).toBeVisible();
 
-    // The new weekly habits: food prep meets 2, friends and clean spaces meet 1; clean spaces sweeps and unlocks Scrub Down.
-    await tickAndPlay(page, 'food-prep', 'burst');
+    // The new weekly habits: food prep meets 2 with its own Knife Rush, friends meets 1 with Squad Up, clean spaces meets 1 with Sparkle Sweep and unlocks Scrub Down.
+    await tickAndPlay(page, 'food-prep', 'knife-rush');
     await tickAndPlay(page, 'friends', 'squad-up');
     await tickAndPlay(page, 'clean', 'sparkle-sweep');
     await expect(page.getByTestId('play-clean')).toBeVisible();
@@ -173,8 +170,8 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     }
     await expect(page.getByTestId('hint-food-prep')).toHaveText('2 / 2 this week');
     await expect(page.getByTestId('weekly-count')).toHaveText('4 / 5 MET');
-    for (const id of BURST_ONLY) await expect(page.getByTestId(`play-${id}`)).toHaveCount(0);
     await expect(page.getByTestId('play-friends')).toBeVisible();
+    await expect(page.getByTestId('play-food-prep')).toBeVisible();
 
     // Gym past its quota: the tick plays and is saved as an extra.
     await page.getByTestId('switch-gym').tap();

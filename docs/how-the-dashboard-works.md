@@ -145,7 +145,8 @@ the first time it plays.
   Bug Fry below).
 - `knife-rush`, food prep's, is Knife Rush (see Knife Rush and Prep Rhythm
   below).
-- A habit whose effect is not built yet plays the **colour burst**
+- Every habit now has its own effect. A habit added later without one plays
+  the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
   seconds.
