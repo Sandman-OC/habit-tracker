@@ -128,7 +128,8 @@ export async function startSlam(o: SlamOptions): Promise<Slam> {
   const bubbleText = new Text({ text: '', style: { fontFamily: HEAVY, fontSize: Math.min(W * 0.04, 16), fill: 0x111111, fontWeight: '900' } });
   bubbleText.anchor.set(0.5);
   bubble.addChild(bubbleBg, bubbleText);
-  fx.addChild(bubble);
+  // Above the bar and arms so a raised arm never hides the line, under the impact frame.
+  scene.addChildAt(bubble, scene.getChildIndex(impact));
   let tauntIndex = 0;
   const say = (text: string) => {
     bubbleText.text = text;
@@ -346,6 +347,8 @@ export async function startSlam(o: SlamOptions): Promise<Slam> {
         setPhase('ready');
         barY = topY;
         swipe.visible = true;
+        // Overhead, LOCKED OUT and SWIPE DOWN take the Excuse's place.
+        bubble.visible = false;
         pop('LOCKED OUT', W / 2, H * 0.36, Math.min(W * 0.07, 28), GOLD, 0x000000, 1, HEAVY, 1.5, -0.06, -20);
         sound.layer([{ cue: 'fanfare', at: 0 }]);
       }
@@ -383,7 +386,7 @@ export async function startSlam(o: SlamOptions): Promise<Slam> {
     }
 
     // The Excuse's lines while you lift.
-    if ((phase === 'lift' || phase === 'ready') && world >= nextTauntAt) {
+    if (phase === 'lift' && world >= nextTauntAt) {
       say(fighter.taunts[++tauntIndex % fighter.taunts.length]!);
       bubble.visible = true;
       nextTauntAt = world + TAUNT_EVERY_S;
