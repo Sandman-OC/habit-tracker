@@ -12,9 +12,11 @@ export async function openAt(page: Page, url: string, nowUtc: string) {
   await expect(page.getByTestId('dashboard')).toBeVisible({ timeout: 20_000 });
   // The effects module and PixiJS load behind the screen; wait for them before pausing time.
   await expect(page.locator('html')).toHaveAttribute('data-effects-ready', 'true', { timeout: 20_000 });
-  // Pause just ahead of the page's own clock, however long the load took.
+  // Pause a second ahead of the page's own clock, however long the load took: on a
+  // busy PC this call can take over 50 ms to reach the page, and a clock cannot be
+  // paused in its past.
   const pageNow = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(new Date(pageNow + 50));
+  await page.clock.pauseAt(new Date(pageNow + 1000));
 }
 
 export async function breakSeal(page: Page) {
