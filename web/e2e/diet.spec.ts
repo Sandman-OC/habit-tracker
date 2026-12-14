@@ -116,7 +116,8 @@ test('Craving Cutter plays by touch: a swipe cuts a piece in two, ten cuts defla
     await page.getByTestId('play-diet').tap();
     await expect(page.getByTestId('activity')).toHaveAttribute('data-activity', 'craving-cutter');
     const stage = page.getByTestId('cutter-stage');
-    await expect(stage).toHaveAttribute('data-state', 'alive');
+    // The game's module loads on first Play and compiles cold in WebKit, as openAt allows for the page itself.
+    await expect(stage).toHaveAttribute('data-state', 'alive', { timeout: 20_000 });
     await expect(stage).toHaveAttribute('data-cuts', '0');
     // It opens straight into play: the first touch is on the stage itself, and it cuts nothing.
     await page.touchscreen.tap(200, 700);
