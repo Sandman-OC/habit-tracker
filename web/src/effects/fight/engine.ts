@@ -1,7 +1,7 @@
 import { ColorMatrixFilter, Container, Graphics, Text, type Filter } from 'pixi.js';
 import { ShockwaveFilter, ZoomBlurFilter } from 'pixi-filters';
 import { tierColour } from '../../theme.ts';
-import { bigText, clamp, easeIn, easeOut, easeOutBack, getPixi, HEAVY, JAPANESE, lerp } from '../kit.ts';
+import { bigText, clamp, easeIn, easeOut, easeOutBack, getPixi, HEAVY, inkMatrix, JAPANESE, lerp } from '../kit.ts';
 import type { Cue, Sound } from '../sound.ts';
 import { DeformBody } from './body.ts';
 import type { FighterDef } from './fighter.ts';
@@ -66,14 +66,6 @@ const TIME_END_MS = 2200;
 const RECOIL_MS = 170;
 const TAUNT_EVERY_MS = 4500;
 const TAUNT_SHOW_MS = 2300;
-
-/** Grey scale pushed to pure black and white; the impact frame's look. */
-const INK_MATRIX = (invert: boolean): ColorMatrixFilter['matrix'] => {
-  const k = invert ? -9 : 9;
-  const o = invert ? 4.5 : -3.5;
-  const row = [0.3 * k, 0.59 * k, 0.11 * k, 0, o];
-  return [...row, ...row, ...row, 0, 0, 0, 1, 0] as unknown as ColorMatrixFilter["matrix"];
-};
 
 interface Floater {
   view: Container;
@@ -690,7 +682,7 @@ export async function startFight(o: FightOptions): Promise<Fight> {
     if (impactFrames > 0) {
       const k = 3 - impactFrames;
       const invert = (k % 2 === 0) === impactInvertFirst;
-      ink.matrix = INK_MATRIX(invert);
+      ink.matrix = inkMatrix(invert);
       filters.push(ink);
       const cx = shockwaves.at(-1)?.x ?? W / 2;
       const cy = shockwaves.at(-1)?.y ?? H / 2;

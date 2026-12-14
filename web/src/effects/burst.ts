@@ -15,7 +15,8 @@ function fitWidth(t: { width: number }, W: number, share = 0.9): number {
   return Math.min(1, (W * share) / Math.max(1, t.width));
 }
 
-function rays(g: Graphics, x: number, y: number, colour: number, count: number, inner: number, outer: number) {
+/** Spokes from (x, y) out to outer: the anime focus lines behind an impact. */
+export function rays(g: Graphics, x: number, y: number, colour: number, count: number, inner: number, outer: number) {
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + (i % 2) * 0.07;
     const w = 0.025 + (i % 3) * 0.012;

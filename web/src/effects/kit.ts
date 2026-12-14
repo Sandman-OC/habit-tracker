@@ -1,4 +1,4 @@
-import { Application, Text } from 'pixi.js';
+import { Application, Text, type ColorMatrixFilter } from 'pixi.js';
 // A renderer only takes the draw pipes registered before it starts. The
 // minigames' meshes load later, with their own code, so their pipe must be
 // registered here, ahead of the one shared application; without it a mesh
@@ -68,4 +68,12 @@ export function bigText(text: string, size: number, fill: number, stroke = 0x000
   });
   t.anchor.set(0.5);
   return t;
+}
+
+/** Grey scale pushed to pure black and white, or its negative: the impact frame's look. */
+export function inkMatrix(invert: boolean): ColorMatrixFilter['matrix'] {
+  const k = invert ? -9 : 9;
+  const o = invert ? 4.5 : -3.5;
+  const row = [0.3 * k, 0.59 * k, 0.11 * k, 0, o];
+  return [...row, ...row, ...row, 0, 0, 0, 1, 0] as unknown as ColorMatrixFilter['matrix'];
 }
