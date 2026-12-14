@@ -81,6 +81,10 @@ export const EFFECTS: Record<string, EffectEntry> = {
     name: 'Squad Up',
     load: async () => (await import('./friends/squad.ts')).playSquadUp,
   },
+  'full-recharge': {
+    name: 'Full Recharge',
+    load: async () => (await import('./sleep/recharge.ts')).playFullRecharge,
+  },
 };
 
 export async function loadTickEffect(slug: string): Promise<TickEffect> {

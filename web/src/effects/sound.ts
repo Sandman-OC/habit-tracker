@@ -39,7 +39,15 @@ export type Cue =
   | 'bubbles'
   | 'glug'
   | 'clap'
-  | 'cheer';
+  | 'cheer'
+  | 'hush'
+  | 'moon'
+  | 'charge'
+  | 'power-up'
+  | 'ping'
+  | 'pillow'
+  | 'flop'
+  | 'poof';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -369,6 +377,42 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
   cheer(k, t) {
     for (const [i, f] of [392, 493.88, 587.33, 783.99].entries()) k.osc('triangle', f, f * 1.01, t + i * 0.07, 0.7, 0.12);
     k.noise('bandpass', 5000, 9000, t + 0.2, 0.7, 0.18, 4);
+  },
+  // Full Recharge and Lights Out: a hushed room, a moon, a battery, phone pings and a pillow.
+  hush(k, t) {
+    for (const f of [110, 164.81, 220]) k.osc('sine', f, f * 0.99, t, 1.2, 0.12);
+    k.noise('lowpass', 600, 200, t, 0.9, 0.15);
+  },
+  moon(k, t) {
+    for (const [i, f] of [783.99, 1174.66, 1567.98].entries()) k.osc('sine', f, f, t + i * 0.05, 0.9, 0.12);
+    k.osc('sine', 130, 60, t, 0.3, 0.5);
+  },
+  charge(k, t) {
+    k.osc('sawtooth', 110, 880, t, 0.7, 0.1);
+    k.osc('sine', 220, 1760, t, 0.7, 0.18);
+    for (let i = 0; i < 5; i++) k.osc('square', 660 + i * 165, 660 + i * 165, t + i * 0.13, 0.05, 0.06);
+  },
+  'power-up'(k, t) {
+    k.osc('sine', 140, 40, t, 0.6, 0.8);
+    for (const [i, f] of [523.25, 659.25, 783.99, 1046.5, 1318.5].entries()) k.osc('triangle', f, f, t + i * 0.04, 0.9, 0.12);
+    k.noise('bandpass', 5000, 11000, t, 0.8, 0.25, 4);
+  },
+  ping(k, t) {
+    k.osc('sine', 1318.5, 1318.5, t, 0.12, 0.18);
+    k.osc('sine', 1760, 1760, t + 0.09, 0.18, 0.16);
+  },
+  pillow(k, t) {
+    // Soft and heavy: low thump and muffled air, no crack on top.
+    k.osc('sine', 120, 40, t, 0.4, 1);
+    k.noise('lowpass', 1400, 120, t, 0.35, 1, 0.7);
+  },
+  flop(k, t) {
+    k.noise('lowpass', 800, 200, t, 0.15, 0.4);
+  },
+  poof(k, t) {
+    k.noise('lowpass', 3000, 150, t, 0.8, 1, 0.7);
+    k.osc('sine', 90, 30, t, 0.9, 0.9);
+    for (let i = 0; i < 8; i++) k.noise('bandpass', 3000 + Math.random() * 3000, 2000, t + 0.15 + i * 0.07, 0.12, 0.15, 3);
   },
   fanfare(k, t) {
     const chords = [

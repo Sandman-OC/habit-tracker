@@ -6,6 +6,7 @@ import { FightScreen } from './components/FightScreen.tsx';
 import { ShurikenScreen } from './components/ShurikenScreen.tsx';
 import { IronSlamScreen } from './components/IronSlamScreen.tsx';
 import { TagTeamScreen } from './components/TagTeamScreen.tsx';
+import { LightsOutScreen } from './components/LightsOutScreen.tsx';
 import type { Sound } from './effects/sound.ts';
 
 /**
@@ -32,6 +33,7 @@ export const ACTIVITIES: Record<string, ActivityEntry> = {
   'iron-slam': { name: 'Iron Slam', Screen: IronSlamScreen },
   'tidal-cannon': { name: 'Tidal Cannon', Screen: CannonScreen },
   'tag-team': { name: 'Tag Team', Screen: TagTeamScreen },
+  'lights-out': { name: 'Lights Out', Screen: LightsOutScreen },
 };
 
 export const activityOf = (h: HabitToday): ActivityEntry | null => (h.minigame ? (ACTIVITIES[h.minigame] ?? null) : null);

@@ -93,7 +93,8 @@ Play button once its activity is unlocked, and a real switch.
 - **Play** appears once a habit has a tick tonight and its activity is built.
   It opens the activity, which stays playable until the night ends at 4 AM.
   So far the evening check-in's Strike the Slacker, job applications'
-  Résumé Shuriken, gym's Iron Slam and drink water's Tidal Cannon are built.
+  Résumé Shuriken, gym's Iron Slam, drink water's Tidal Cannon, friends
+  hang out's Tag Team and slept 7.5 hours' Lights Out are built.
 - The DAILY heading counts the daily habits done, such as `2 / 6`.
 
 The rules for what a row shows and what a tap does are pure functions in
@@ -130,6 +131,8 @@ the first time it plays.
   Cannon below).
 - `squad-up`, friends hang out's, is Squad Up (see Squad Up and Tag Team
   below).
+- `full-recharge`, slept 7.5 hours', is Full Recharge (see Full Recharge
+  and Lights Out below).
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -399,6 +402,51 @@ has no score or timer.
 
 The numbers live in `effects/friends/rules.ts`, the drawings of the
 friends, hands and shade in `figures.ts`, and the game in `tag.ts`.
+## Full Recharge and Lights Out
+
+Slept 7.5 hours' tick plays **Full Recharge** (`effects/sleep/recharge.ts`),
+about 2 seconds:
+
+1. The screen dims to night blue and stars twinkle in (0 to 0.3 s).
+2. A crescent moon drops onto the sleep row and squashes softly as it
+   lands (0.62 s). Z's drift up from it.
+3. A battery appears above the moon and fills from 0% to 100%, its cells
+   turning from red through amber to green (0.7 to 1.3 s).
+4. At 1.3 s it powers up: a white flash, rays and white sparks from the
+   battery, and a small shake.
+5. **FULLY RESTED** slams in over the tick's line, `DONE TONIGHT`.
+
+Its sounds are a hush, a soft chime as the moon lands, a rising charge and
+a bright power-up chord.
+
+Once sleep is ticked, its Play button opens **Lights Out** against the
+Doomscroller, a cloaked phantom whose face is a glowing phone with a badge
+that never clears (`components/LightsOutScreen.tsx`,
+`effects/sleep/lights-out.ts`). It opens straight into play, and the first
+tap unlocks sound. There is no score and no timer.
+
+1. The Doomscroller hovers over a sleeper in bed and throws glowing
+   notification bubbles ("12 unread", "Just one more") that arc down to the
+   sleeper's head. Swipe across a bubble to send it flying off with white
+   sparks and シュッ ("shu", a swish). A finger resting on a bubble, or
+   moving slower than a swipe, does nothing. A bubble that gets through
+   pings and wakes the sleeper for a moment; nothing is lost.
+2. Once the wave is gone, a pillow appears: HOLD TO WIND UP. Hold anywhere
+   and it winds back under your finger, a ring filling round it; at full
+   (0.9 s) it trembles and says LET GO!. A quick tap only flops it.
+3. Let go to slam: the pillow flies into the Doomscroller's face, the game
+   freezes for a moment (hit-stop) with a black-and-white impact frame,
+   ボフッ ("bofu", a pillow thump), a shake and a puff of feathers, and one
+   of the three pips under the title fills. Each slam makes the next wave
+   bigger: 3, then 5, then 7 bubbles.
+4. The third slam bursts it into white feathers that drift down, with
+   ボフンッ and LIGHTS OUT, and the room goes dark. As chosen for every
+   activity, there is no blood.
+5. About 2.8 seconds later a new Doomscroller drifts in and the first wave
+   starts again. Leave with the ✕.
+
+The numbers (wind-up, what counts as a swipe, three slams, wave sizes) live
+in `effects/sleep/rules.ts`; the crescent both share is `effects/sleep/moon.ts`.
 
 ## Sound and vibration
 
@@ -424,6 +472,8 @@ friends, hands and shade in `figures.ts`, and the game in `tag.ts`.
   only: a hiss that rises in pitch as the pressure builds.
 - Tag Team's TEAM UP is a switch; its high-fives are taps on the canvas, so
   they have sound only: a clap, or a whiff on a miss.
+- Lights Out has no start switch; its swipes and slams are touches, not
+  switch toggles, so they have sound only.
 
 ## Add to Home Screen
 
@@ -453,8 +503,12 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   best K.O. time, a water target above one glass on the checklist and in
   Tidal Burst's GLASS line, Résumé Shuriken's flick, gold and damage rules,
   Iron Slam's pace: fast taps get the bar overhead, one a second never does,
-  where Tidal Cannon's stream meets the ghoul, and Tag Team's timing grades
-  and how many high-fives fill the meter for one, three and five friends.
+  where Tidal Cannon's stream meets the ghoul, Tag Team's timing grades
+  and how many high-fives fill the meter for one, three and five friends,
+  and Lights Out's rules: a
+  tap flops and a held pillow slams, a quick swipe through a bubble sends it
+  away while one beside it or a resting finger does not, and the third
+  slam bursts the Doomscroller.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -489,6 +543,14 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   then plays Tag Team with touch taps: a mistimed tap misses, on-time taps
   land PERFECT and bring the colour back, six fill the meter for three
   friends, the team blast scatters the shade, and it re-forms.
+  `sleep.spec.ts` ticks sleep and steps Full Recharge through the dusk,
+  the moon, the battery charging, the flash and FULLY RESTED, then ticks it
+  again and taps to skip. It then plays Lights Out: it swipes each wave's
+  bubbles away, sees a tap only flop the pillow, holds and lets go three
+  times for three slams with impact frames, sees the Doomscroller burst
+  into feathers and a new one start the first wave again. Playwright's
+  touchscreen can only tap, so the swipes and holds are pointer drags, as
+  in `resume.spec.ts`.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -522,6 +584,8 @@ web/src/effects/water/        Tidal Burst and Tidal Cannon: rules, ghoul, cannon
 web/src/components/CannonScreen.tsx  Tidal Cannon's start screen
 web/src/effects/friends/      Squad Up and Tag Team
 web/src/components/TagTeamScreen.tsx  Tag Team's start screen
+web/src/effects/sleep/        Full Recharge and Lights Out: rules, moon, game
+web/src/components/LightsOutScreen.tsx  Lights Out's screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests
