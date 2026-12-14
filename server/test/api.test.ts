@@ -181,8 +181,10 @@ test('a tap ticks a habit by id and DELETE takes back tonight’s last tick once
 });
 
 // Intent (captain's answer to HAT-20 question 3, tap or chat, and to the
-// review's question: the tool takes one of the five habits): saying "gym done"
+// review's question: the tool takes one of the listed habits): saying "gym done"
 // logs gym through log_habit; check_in and streak_status say what is left.
+// The captain calls one habit "1 hour of softdev practice (aka. Cooking)", so
+// the tool tells chat that cooking means softdev practice, not food prep.
 test('MCP log_habit logs a habit by name and the tools say what is left tonight', async (ctx) => {
   const t = setup(SUNDAY_EVENING);
   const client = new Client({ name: 'test-chat', version: '1.0.0' });
@@ -211,6 +213,7 @@ test('MCP log_habit logs a habit by name and the tools say what is left tonight'
   assert.deepEqual((listed.inputSchema.properties as Record<string, { enum: string[] }>).habit!.enum, [
     'check-in', 'diet', 'water', 'walk', 'softdev', 'sleep', 'food-prep', 'gym', 'friends', 'clean', 'job-applications',
   ]);
+  assert.match(listed.description!, /The person calls softdev practice "cooking": "did my cooking" means softdev, not food-prep/);
   const missing = await client.callTool({ name: 'log_habit', arguments: { habit: 'swimming' } });
   assert.equal(missing.isError, true);
 

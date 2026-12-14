@@ -294,7 +294,7 @@ test('migration 0004 deletes stretches where it was never ticked, lists the elev
     const streakBefore = createHabitService({ db: old, now: () => new Date(MON_14_10PM) }).today().streak;
     old.close();
 
-    const db = openDatabase(path);
+    const db = openDatabase(path, migrationsUpTo(dir, 4));
     assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((r) => Number(r.version)), [1, 2, 3, 4]);
     assert.deepEqual(db.prepare("SELECT id FROM habits WHERE id = 'stretches'").all(), []);
     assert.deepEqual(habitRows(db), ELEVEN_HABITS);
@@ -320,7 +320,7 @@ test('migration 0004 archives stretches where it was ticked, and keeps every tic
     const streakBefore = createHabitService({ db: old, now: () => new Date(MON_14_10PM) }).today().streak;
     old.close();
 
-    const db = openDatabase(path);
+    const db = openDatabase(path, migrationsUpTo(dir, 4));
     assert.deepEqual(snapshot(db), was);
     assert.deepEqual(habitRows(db), ELEVEN_HABITS);
     const stretches = db.prepare("SELECT name, archived_at FROM habits WHERE id = 'stretches'").get()!;

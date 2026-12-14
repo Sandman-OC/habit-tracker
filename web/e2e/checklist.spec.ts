@@ -88,7 +88,7 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     expect(await rowIds('daily')).toEqual(DAILY);
     expect(await rowIds('weekly')).toEqual(WEEKLY);
     await expect(page.getByTestId('group-daily')).toHaveText('DAILY0 / 6');
-    await expect(page.getByTestId('group-weekly')).toHaveText('THIS WEEK');
+    await expect(page.getByTestId('group-weekly')).toHaveText('THIS WEEK1 / 5 MET');
     for (const id of [...DAILY, ...WEEKLY]) {
       const sw = page.getByTestId(`switch-${id}`);
       expect(await sw.evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.hasAttribute('switch')])).toEqual(['INPUT', 'checkbox', true]);
@@ -146,6 +146,7 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
       await expect(page.getByTestId(`badge-${id}`)).toHaveText('QUOTA MET');
     }
     await expect(page.getByTestId('hint-food-prep')).toHaveText('2 / 2 this week');
+    await expect(page.getByTestId('weekly-count')).toHaveText('4 / 5 MET');
     for (const id of BURST_ONLY) await expect(page.getByTestId(`play-${id}`)).toHaveCount(0);
 
     // Gym past its quota: the tick plays and is saved as an extra.
@@ -170,6 +171,7 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     await expect(page.getByTestId('badge-job-applications')).toHaveText('OPTIONAL EXTRA');
     await expect(page.getByTestId('row-job-applications')).toHaveClass(/extra/);
     await expect(page.getByTestId('switch-job-applications')).toBeEnabled();
+    await expect(page.getByTestId('weekly-count')).toHaveText('5 / 5 MET');
     await page.screenshot({ path: info.outputPath('checklist-all-ticked.png'), fullPage: true });
 
     const today = await (await page.request.get(`${server.url}/api/today`)).json();

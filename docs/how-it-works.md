@@ -267,8 +267,9 @@ carrying JSON-RPC messages. It offers three tools:
   left tonight.
 - **`log_habit`** ticks one habit with source `chat`. Its input is one of the
   listed habit ids, such as `gym` or `water`; the assistant picks which one you
-  meant. Each call records one tick, so two job
-  applications are two calls; a once-a-night habit says it is already logged.
+  meant, told that "cooking" means softdev practice, not food prep. Each call
+  records one tick, so two job applications are two calls; a once-a-night
+  habit says it is already logged.
 - **`streak_status`** only reads: tonight's state, the streak, best, tier,
   next milestone and what is left tonight.
 

@@ -70,9 +70,10 @@ whenever you switch back to it, so a chat check-in appears without a reload.
 The Tonight card lists every habit the server has, in its order, under two
 headings. DAILY, with a count such as `2 / 6`, holds evening check-in, eat
 within diet, drink water (2L), 30 minutes walking, softdev practice (1 hour)
-and slept 7.5 hours. THIS WEEK holds food prep, gym, friends hang out, clean
-spaces and job applications. Each row has the habit's icon and colour, its name, a hint, a Play button
-once its activity is unlocked, and a real switch.
+and slept 7.5 hours. THIS WEEK, with a count of quotas met such as
+`1 / 5 MET`, holds food prep, gym, friends hang out, clean spaces and job
+applications. Each row has the habit's icon and colour, its name, a hint, a
+Play button once its activity is unlocked, and a real switch.
 
 | Kind | Rows | What the row shows | What a tap on the switch does |
 | --- | --- | --- | --- |

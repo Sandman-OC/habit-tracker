@@ -97,6 +97,9 @@ export function Checklist({ habits, busy, onToggle, onMinus, onPlay }: Checklist
         <>
           <h3 className="checklist-group" data-testid="group-weekly">
             <span>THIS WEEK</span>
+            <span data-testid="weekly-count">
+              {weekly.filter((h) => h.met).length} / {weekly.length} MET
+            </span>
           </h3>
           <div className="checklist" data-testid="rows-weekly">
             {rows(weekly)}
