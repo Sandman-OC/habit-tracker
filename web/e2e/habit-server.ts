@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import { mkdtempSync, rmSync } from 'node:fs';
+import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -59,7 +60,13 @@ export async function startHabitServer(f: Fixture) {
 
   const service = createHabitService({ db, now: () => current });
   const app = createApp(service, db, { webRoot: join(import.meta.dirname, '..', 'dist'), dataDb });
-  const server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' });
+  // Only the clients close idle connections here. By default Node closes one
+  // after about 6 idle seconds, and it runs that timer before it reads a
+  // request that arrived meanwhile. This server shares the test worker's event
+  // loop, which is often busy while WebKit draws in software, so a request sent
+  // just then would be reset: "Load failed" for a tap in the page, ECONNRESET in
+  // page.request.
+  const server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1', serverOptions: { keepAliveTimeout: 0 } }) as Server;
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const { port } = server.address() as AddressInfo;
   return {
@@ -69,7 +76,11 @@ export async function startHabitServer(f: Fixture) {
       current = new Date(utc);
     },
     async close() {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+      // With no idle timeout, a connection whose request was still in flight
+      // when close() began would stay open, and close() would wait forever.
+      server.closeAllConnections();
+      await closed;
       dataDb?.close();
       db.close();
       if (dir) rmSync(dir, { recursive: true, force: true });
