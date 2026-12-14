@@ -57,6 +57,7 @@ test('ticking 30 minutes walking plays Stride Dash: speed lines, the sneaker sta
     await expect(page.getByTestId('switch-walk')).toBeChecked();
     await expect(page.getByTestId('hint-walk')).toHaveText('Couch Escape unlocked');
     await expect(page.getByTestId('play-walk')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('walk-unlocked.png') });
 
     // Taken back and ticked again, it plays again, and a tap past the first moments skips it.
     await page.getByTestId('switch-walk').tap();
