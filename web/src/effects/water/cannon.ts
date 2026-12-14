@@ -378,7 +378,8 @@ export async function startCannon(o: CannonOptions): Promise<Cannon> {
 
     // The body: soaked skin fades in, it swells (wider than taller) and bends from the glugs.
     body.update(dt, now, phase === 'standing' ? 0.012 * Math.sin(world * 2.2) : 0);
-    skin.alpha = pressure;
+    // Tan clay under half-strength blue reads as grey, so the blue skin is whole by 40% pressure and the rest is swelling.
+    skin.alpha = clamp(pressure / 0.4);
     body.view.scale.set(scale * swell, scale * (1 + (swell - 1) * 0.6));
     body.view.position.set(ghoulX + (phase === 'standing' && pressure > 0.66 ? (Math.random() - 0.5) * 6 * pressure : 0), feetY + (1 - rise) * H * 0.3);
     body.view.alpha = phase === 'rising' ? rise : 1;
