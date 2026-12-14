@@ -128,6 +128,8 @@ the first time it plays.
 - `iron-drop`, gym's, is **Iron Drop**: see Iron Slam below.
 - `tidal-burst`, drink water's, is Tidal Burst (see Tidal Burst and Tidal
   Cannon below).
+- `squad-up`, friends hang out's, is Squad Up (see Squad Up and Tag Team
+  below).
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -350,6 +352,54 @@ timer.
 The numbers live in `effects/water/rules.ts`, the ghoul's drawing in
 `ghoul.ts` and the game in `cannon.ts`.
 
+## Squad Up and Tag Team
+
+Friends hang out counts once a week, one tick a night. Its tick plays
+**Squad Up** (`effects/friends/squad.ts`), about 2.1 seconds:
+
+1. Two friend silhouettes, one rimmed pink and one blue, leap in from both
+   sides of the screen in an arc toward the friends row, speed lines behind.
+2. At 420 ms their raised hands meet over the row in a high-five: a white
+   flash with white impact lines, then a white shockwave ring that ripples
+   the screen, a shake, white sparks and confetti.
+3. パァン ("paan", the slap) pops at the hands, SQUAD UP slams in under the
+   friends, and under it the week's line from `tickLine()`: `QUOTA MET · 1 /
+   1 THIS WEEK` on the tick that meets the week, `OPTIONAL EXTRA · 2 / 1
+   THIS WEEK` past it.
+4. Its sounds are a whoosh, the clap (two quick slaps of filtered noise), a
+   shockwave rumble and a rising cheer, with the sting on QUOTA MET. A tap
+   skips it.
+
+Once friends is ticked tonight, its Play button opens **Tag Team** against
+the Loner Shade, a hooded shadow with pale eyes that drains the colour out
+of a park strung with party lights (`components/TagTeamScreen.tsx`,
+`effects/friends/`). It stays playable until 4 AM, like every activity, and
+has no score or timer.
+
+1. Tap **TEAM UP**, a real switch, so the tap gives the haptic tick and
+   unlocks sound. The team is one friend per hang-out this week, at least
+   one and at most five; they stand along the bottom.
+2. Friends' hands slide in from the left and right in turn, one reaching
+   the centre ring every second. Tap anywhere as a hand reaches the ring:
+   within 70 ms of its arrival is PERFECT, within 160 ms GOOD, and further
+   off is a MISS. A hand left past the ring is a miss too. A tap nowhere
+   near a hand does nothing.
+3. Each high-five charges the TEAM meter and brings colour back to the
+   grey scene. With one friend eight PERFECT high-fives fill it; each friend
+   past the first adds a quarter to every high-five, so three friends need
+   six and five friends four. GOOD counts half, and a miss drains a
+   little back.
+4. A full meter fires the team blast: a beam in every friend's colour
+   climbs to the shade, a white flash, a shockwave, ドンッ ("don", a blast)
+   and TEAM BLAST, and the shade scatters into confetti and white sparks.
+   As chosen for every activity, there is no blood.
+5. About two seconds later the shade gathers itself again, the meter is
+   empty, the colour drains, and the hands come back. Play as long as you
+   like; ✕ goes back to tonight's list.
+
+The numbers live in `effects/friends/rules.ts`, the drawings of the
+friends, hands and shade in `figures.ts`, and the game in `tag.ts`.
+
 ## Sound and vibration
 
 - **Sound** is made in code with the Web Audio API (`sound.ts`): oscillators
@@ -372,6 +422,8 @@ The numbers live in `effects/water/rules.ts`, the ghoul's drawing in
   sound only.
 - Tidal Cannon's SPRAY button is a switch too; the spray itself has sound
   only: a hiss that rises in pitch as the pressure builds.
+- Tag Team's TEAM UP is a switch; its high-fives are taps on the canvas, so
+  they have sound only: a clap, or a whiff on a miss.
 
 ## Add to Home Screen
 
@@ -401,7 +453,8 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   best K.O. time, a water target above one glass on the checklist and in
   Tidal Burst's GLASS line, Résumé Shuriken's flick, gold and damage rules,
   Iron Slam's pace: fast taps get the bar overhead, one a second never does,
-  and where Tidal Cannon's stream meets the ghoul.
+  where Tidal Cannon's stream meets the ghoul, and Tag Team's timing grades
+  and how many high-fives fill the meter for one, three and five friends.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -431,6 +484,11 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   frame and splash, then plays Tidal Cannon. It sprays beside the ghoul with
   no effect, then follows it with the stream until the gauge builds, it
   swells and bends, and it bursts and a new ghoul rises.
+  `friends.spec.ts` ticks friends to meet the week and past it (Squad Up's
+  leap, clap, SQUAD UP, QUOTA MET and OPTIONAL EXTRA, and a tap to skip),
+  then plays Tag Team with touch taps: a mistimed tap misses, on-time taps
+  land PERFECT and bring the colour back, six fill the meter for three
+  friends, the team blast scatters the shade, and it re-forms.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -462,6 +520,8 @@ web/src/effects/iron/         gym's Iron Drop and Iron Slam
 web/src/components/IronSlamScreen.tsx  Iron Slam's start screen
 web/src/effects/water/        Tidal Burst and Tidal Cannon: rules, ghoul, cannon
 web/src/components/CannonScreen.tsx  Tidal Cannon's start screen
+web/src/effects/friends/      Squad Up and Tag Team
+web/src/components/TagTeamScreen.tsx  Tag Team's start screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests

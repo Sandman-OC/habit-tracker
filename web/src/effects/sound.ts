@@ -37,7 +37,9 @@ export type Cue =
   | 'surge'
   | 'splash'
   | 'bubbles'
-  | 'glug';
+  | 'glug'
+  | 'clap'
+  | 'cheer';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -356,6 +358,17 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
   },
   glug(k, t) {
     k.osc('sine', 340, 110, t, 0.13, 0.35);
+  },
+  // Squad Up and Tag Team: a high-five's slap and the squad's cheer.
+  clap(k, t) {
+    // Two bursts a few milliseconds apart: two palms rarely meet flat at once.
+    k.noise('bandpass', 2400, 1400, t, 0.07, 1, 1.4);
+    k.noise('bandpass', 1500, 900, t + 0.012, 0.09, 0.8, 1.2);
+    k.osc('sine', 260, 120, t, 0.08, 0.4);
+  },
+  cheer(k, t) {
+    for (const [i, f] of [392, 493.88, 587.33, 783.99].entries()) k.osc('triangle', f, f * 1.01, t + i * 0.07, 0.7, 0.12);
+    k.noise('bandpass', 5000, 9000, t + 0.2, 0.7, 0.18, 4);
   },
   fanfare(k, t) {
     const chords = [
