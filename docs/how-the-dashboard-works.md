@@ -671,7 +671,8 @@ chomps to the beat. There is no score and no timer.
    seven). A gold box hits three times as hard as a plain one: the goblin
    has six hit points, so two gold boxes take it down.
 5. At its last hit point it is sealed in the box and bursts into confetti
-   with ORDER CANCELLED. About 2.6 seconds later a new goblin drops in with
+   with ORDER CANCELLED. Vegetables still on the board slide past without
+   counting as misses. About 2.6 seconds later a new goblin drops in with
    full hit points and the gold boxes back. Leave with the ✕.
 
 `rules.ts` holds the numbers (beat, pattern, timing window, chops per box,
