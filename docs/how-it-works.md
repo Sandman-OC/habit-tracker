@@ -144,9 +144,15 @@ Each habit has a **target** per period and a **per-night limit**:
 | Habit | Period | Target | Per night |
 | --- | --- | --- | --- |
 | Evening check-in | day | 1 | 1 |
-| Drink water | day | 1 | 1 |
-| Daily stretches | day | 1 | 1 |
-| Gym workout | week | 2 | 1 |
+| Eat within diet | day | 1 | 1 |
+| Drink water (2L) | day | 1 | 1 |
+| 30 minutes walking | day | 1 | 1 |
+| Softdev practice (1 hour) | day | 1 | 1 |
+| Slept 7.5 hours | day | 1 | 1 |
+| Food prep | week | 2 | 1 |
+| Gym | week | 2 | 1 |
+| Friends hang out | week | 1 | 1 |
+| Clean spaces | week | 1 | 1 |
 | Job applications | week | 5 | no limit |
 
 A tick past the per-night limit records nothing, like a repeat check-in. A
@@ -184,17 +190,21 @@ it seen.
 
 Two tables and a view. `server/migrations/0001_create_habits_and_checkins.sql`
 created `habits` and the first `checkins`; `0002_checklist_and_weekly_quotas.sql`
-added five more habits, rebuilt `checkins` and added `weekly_progress`; and
-`0003_retire_journaling.sql` took journaling, one of those five, back off:
+added five more habits, rebuilt `checkins` and added `weekly_progress`;
+`0003_retire_journaling.sql` took journaling, one of those five, back off; and
+`0004_nine_habits.sql` added seven habits, renamed water and gym, and retired
+stretches:
 
-**habits**: one row per habit, in checklist order (`sort_order`): `check-in`,
-`water`, `stretches`, `gym` and `job-applications`. Each names its
+**habits**: one row per habit, in checklist order (`sort_order`), daily
+first, then weekly: `check-in`, `diet`, `water`, `walk`, `softdev`, `sleep`,
+`food-prep`, `gym`, `friends`, `clean` and `job-applications`. Each names its
 check-off `effect`, the `minigame` its tick unlocks, its `target_count` per
 `period` (`day` or `week`) and `per_night`, the most ticks one night may
 record (empty means no limit). A habit with an `archived_at` time is retired:
 the checklist, the chat tools and what is left tonight leave it out, and its
-ticks stay in `checkins`. Migration 0003 deletes the `journal` row outright
-where it has no ticks and archives it where it has some.
+ticks stay in `checkins`. Migrations 0003 and 0004 delete the `journal` and
+`stretches` rows outright where they have no ticks and archive them where they
+have some.
 
 **checkins**: one row per tick.
 
@@ -238,7 +248,8 @@ in the `schema_migrations` table. So:
   shape, add the next number. `0002_checklist_and_weekly_quotas.sql` is one:
   it added five habits, rebuilt `checkins` to one row per tick and kept
   every earlier check-in as its night's first tick. Retiring journaling
-  later did not edit 0002's seed; `0003_retire_journaling.sql` removes it.
+  later did not edit 0002's seed; `0003_retire_journaling.sql` removes it,
+  and `0004_nine_habits.sql` does the same for stretches.
 
 Each migration runs inside a transaction: if any statement fails, none of it
 is kept and the server refuses to start, rather than running on a half-changed
@@ -255,7 +266,7 @@ carrying JSON-RPC messages. It offers three tools:
   "Already checked in tonight" and records nothing. It ends by naming what is
   left tonight.
 - **`log_habit`** ticks one habit with source `chat`. Its input is one of the
-  five habit ids, such as `gym` or `water`; the assistant picks which one you
+  listed habit ids, such as `gym` or `water`; the assistant picks which one you
   meant. Each call records one tick, so two job
   applications are two calls; a once-a-night habit says it is already logged.
 - **`streak_status`** only reads: tonight's state, the streak, best, tier,
