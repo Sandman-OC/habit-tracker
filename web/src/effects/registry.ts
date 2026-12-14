@@ -101,6 +101,10 @@ export const EFFECTS: Record<string, EffectEntry> = {
     name: 'Let Him Cook',
     load: async () => (await import('./cook/cook.ts')).playLetHimCook,
   },
+  'knife-rush': {
+    name: 'Knife Rush',
+    load: async () => (await import('./prep/knife.ts')).playKnifeRush,
+  },
 };
 
 export async function loadTickEffect(slug: string): Promise<TickEffect> {

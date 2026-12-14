@@ -71,7 +71,10 @@ export type Cue =
   | 'flare'
   | 'flick'
   | 'fry'
-  | 'untangle';
+  | 'untangle'
+  | 'chop'
+  | 'shing'
+  | 'lid';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -552,6 +555,20 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.osc('sawtooth', 220, 880, t, 0.12, 0.25);
     k.noise('highpass', 6000, 3000, t, 0.05, 0.9);
     for (const f of [523.25, 659.25, 783.99, 1046.5]) k.osc('triangle', f, f, t + 0.1, 0.9, 0.11);
+  },
+  // Knife Rush and Prep Rhythm: a blade on a board, the blade's ring, a box lid.
+  chop(k, t) {
+    k.osc('sine', 260, 90, t, 0.09, 0.9);
+    k.noise('bandpass', 2200, 900, t, 0.05, 0.8, 2);
+  },
+  shing(k, t) {
+    k.noise('highpass', 5000, 8000, t, 0.16, 0.5);
+    for (const f of [2637, 3951]) k.osc('sine', f, f * 0.99, t, 0.3, 0.07);
+  },
+  lid(k, t) {
+    k.osc('square', 150, 60, t, 0.12, 0.35);
+    k.osc('sine', 110, 45, t, 0.3, 0.9);
+    k.noise('lowpass', 2500, 200, t, 0.1, 0.8);
   },
   fanfare(k, t) {
     const chords = [
