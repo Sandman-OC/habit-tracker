@@ -26,6 +26,9 @@ test('the footer’s Data link opens a read-only tab per table and view', async 
     server.service.checkIn('tap', 'job-applications');
     server.setNow(MON_14_DEC_10PM);
     server.service.checkIn('tap', 'gym');
+    // Taps play their reward as they are made; left unseen, each habit's
+    // sealed reward would cover the dashboard and its Data link.
+    for (const c of server.service.today().celebrations) server.service.markSeen(c.id);
 
     await openAt(page, server.url, MON_14_DEC_10PM);
     await page.getByTestId('data-link').tap();
