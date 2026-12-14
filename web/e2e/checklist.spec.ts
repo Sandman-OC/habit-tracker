@@ -11,7 +11,7 @@
 // data": tapping a ticked switch takes back tonight's last tick and removes
 // its row; rows where a tap adds another tick get a separate minus. A habit
 // without its own effect yet plays a burst in its colour and shows no Play
-// button, while water plays its own Tidal Burst and unlocks Tidal Cannon
+// button, while water plays its own Tidal Burst and unlocks Tidal Cannon,
 // gym plays its own Iron Drop, friends plays its own Squad Up and unlocks
 // Tag Team, and sleep plays its own Full Recharge and unlocks Lights Out;
 // ticking all six daily habits plays FULL CLEAR.
