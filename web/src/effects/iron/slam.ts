@@ -227,7 +227,10 @@ export async function startSlam(o: SlamOptions): Promise<Slam> {
     view.rotation = rot;
     words.addChild(view);
     floaters.push({ view, born: world, life, vy, pop: popScale });
+    return view;
   };
+  // Fast taps would stack REP counts on top of each other; each new one replaces the last.
+  let lastRep: Container | null = null;
 
   const setPhase = (p: Phase) => {
     phase = p;
@@ -307,7 +310,12 @@ export async function startSlam(o: SlamOptions): Promise<Slam> {
       shake = Math.max(shake, 3);
       prompt.visible = false;
       const p = toLocal(e);
-      pop(`REP ${reps}`, p.x, barY - 50, Math.min(W * 0.06, 22), 0xffffff, ORANGE, 0.6, HEAVY, 1.4);
+      if (lastRep && !lastRep.destroyed) {
+        const i = floaters.findIndex((f) => f.view === lastRep);
+        if (i >= 0) floaters.splice(i, 1);
+        lastRep.destroy({ children: true });
+      }
+      lastRep = pop(`REP ${reps}`, p.x, barY - 50, Math.min(W * 0.06, 22), 0xffffff, ORANGE, 0.6, HEAVY, 1.4);
       sound.layer([{ cue: 'clank', at: 0 }]);
     } else if (phase === 'ready') {
       swipeFrom = { id: e.pointerId, y: toLocal(e).y };
