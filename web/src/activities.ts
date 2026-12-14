@@ -11,6 +11,7 @@ import { IronSlamScreen } from './components/IronSlamScreen.tsx';
 import { TagTeamScreen } from './components/TagTeamScreen.tsx';
 import { LightsOutScreen } from './components/LightsOutScreen.tsx';
 import { ScrubScreen } from './components/ScrubScreen.tsx';
+import { PrepRhythmScreen } from './components/PrepRhythmScreen.tsx';
 import type { Sound } from './effects/sound.ts';
 
 /**
@@ -42,6 +43,7 @@ export const ACTIVITIES: Record<string, ActivityEntry> = {
   'scrub-down': { name: 'Scrub Down', Screen: ScrubScreen },
   'craving-cutter': { name: 'Craving Cutter', Screen: CutterScreen },
   'bug-fry': { name: 'Bug Fry', Screen: BugFryScreen },
+  'prep-rhythm': { name: 'Prep Rhythm', Screen: PrepRhythmScreen },
 };
 
 export const activityOf = (h: HabitToday): ActivityEntry | null => (h.minigame ? (ACTIVITIES[h.minigame] ?? null) : null);
