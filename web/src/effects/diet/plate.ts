@@ -118,7 +118,6 @@ export const playCleanPlate: TickEffect = (o) => {
       return [
         { start: 0, end: 160, update: (p) => (dim.alpha = 0.62 * easeOut(p)) },
         {
-          // The plate spins down from above, shrinking as it drops onto the row.
           start: 0,
           end: LAND_AT,
           enter: () => mark('spin'),

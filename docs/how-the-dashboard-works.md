@@ -568,7 +568,8 @@ against the Craving, a grinning burger-bun imp with horns and a toothy grin
 and no timer, and it opens straight into play: the first touch unlocks sound.
 
 1. The Craving bobs over a night kitchen and lobs burgers, fries and
-   doughnuts, in turn, down at the plate on the counter, about one a second.
+   doughnuts, in turn, down at the plate on the counter: two at a time,
+   about every second, and three at a time once it has taken four cuts.
 2. Swipe through a piece to cut it. A cut needs a moving finger, at least
    450 phone units a second; a resting or slow-dragging thumb cuts nothing.
    The cut follows the swipe's whole line, so a fast swipe cannot skip over
