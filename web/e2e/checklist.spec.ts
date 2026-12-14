@@ -15,9 +15,10 @@
 // 30 minutes walking plays its own Stride Dash and unlocks Couch Escape,
 // gym plays its own Iron Drop, friends plays its own Squad Up and unlocks
 // Tag Team, sleep plays its own Full Recharge and unlocks Lights Out,
-// clean spaces plays its own Sparkle Sweep and unlocks Scrub Down, and eat
-// within diet plays its own Clean Plate and unlocks Craving Cutter; ticking
-// all six daily habits plays FULL CLEAR.
+// clean spaces plays its own Sparkle Sweep and unlocks Scrub Down, eat
+// within diet plays its own Clean Plate and unlocks Craving Cutter, and
+// softdev plays its own Let Him Cook and unlocks Bug Fry; ticking all six
+// daily habits plays FULL CLEAR.
 import { expect, test, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
@@ -38,6 +39,7 @@ const FULL_RECHARGE_RUN_MS = 2100;
 const STRIDE_DASH_RUN_MS = 2200;
 const SPARKLE_SWEEP_RUN_MS = 2100;
 const CLEAN_PLATE_RUN_MS = 2200;
+const LET_HIM_COOK_RUN_MS = 2100;
 /** How long to run each effect past its end, by its data-effect name. */
 const RUN_MS: Record<string, number> = {
   burst: BURST_RUN_MS,
@@ -50,6 +52,7 @@ const RUN_MS: Record<string, number> = {
   'stride-dash': STRIDE_DASH_RUN_MS,
   'sparkle-sweep': SPARKLE_SWEEP_RUN_MS,
   'clean-plate': CLEAN_PLATE_RUN_MS,
+  'let-him-cook': LET_HIM_COOK_RUN_MS,
 };
 const FULL_CLEAR_RUN_MS = 2500;
 
@@ -94,8 +97,8 @@ async function tickAndPlay(page: Page, id: string, effect: keyof typeof RUN_MS) 
 
 const DAILY = ['check-in', 'diet', 'water', 'walk', 'softdev', 'sleep'];
 const WEEKLY = ['food-prep', 'gym', 'friends', 'clean', 'job-applications'];
-/** The two habits whose own effect and activity are still to be built: a colour burst, and no Play. */
-const BURST_ONLY = ['softdev', 'food-prep'];
+/** The habit whose own effect and activity are still to be built: a colour burst, and no Play. */
+const BURST_ONLY = ['food-prep'];
 
 test('every row ticks: six daily habits play FULL CLEAR, new habits burst with no Play, a met gym quota takes an optional extra, job applications count each tap', async ({ page }, info) => {
   test.slow();
@@ -134,17 +137,12 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     await expect(page.getByTestId('switch-check-in')).toBeChecked();
     await expect(page.getByTestId('play-check-in')).toBeVisible();
 
-    // Water, diet and walking play their own effects; softdev, without one of its own yet, plays a burst.
+    // Water, diet, walking and softdev play their own effects.
     await tickAndPlay(page, 'water', 'tidal-burst');
     await tickAndPlay(page, 'diet', 'clean-plate');
     await tickAndPlay(page, 'walk', 'stride-dash');
-    await page.getByTestId('switch-softdev').tap();
+    await tickAndPlay(page, 'softdev', 'let-him-cook');
     const fx = page.getByTestId('effect');
-    await expect(fx).toHaveAttribute('data-effect', 'burst');
-    await runClock(page, 500);
-    await page.screenshot({ path: info.outputPath('burst-softdev.png') });
-    await page.clock.fastForward(BURST_RUN_MS - 500);
-    await expect(fx).toHaveCount(0);
     await expect(page.getByTestId('daily-count')).toHaveText('5 / 6');
 
     // The sixth daily habit, sleep, plays its own Full Recharge, then FULL CLEAR.
@@ -162,6 +160,7 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     await expect(page.getByTestId('play-walk')).toBeVisible();
     await expect(page.getByTestId('play-sleep')).toBeVisible();
     await expect(page.getByTestId('play-diet')).toBeVisible();
+    await expect(page.getByTestId('play-softdev')).toBeVisible();
 
     // The new weekly habits: food prep meets 2, friends and clean spaces meet 1; clean spaces sweeps and unlocks Scrub Down.
     await tickAndPlay(page, 'food-prep', 'burst');
