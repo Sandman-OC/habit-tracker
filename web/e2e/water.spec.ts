@@ -40,7 +40,8 @@ test('ticking Drink water plays Tidal Burst: the wave, a black-and-white impact 
 
     await page.getByTestId('switch-water').tap();
     const fx = page.getByTestId('effect');
-    await expect(fx).toHaveAttribute('data-effect', 'tidal-burst');
+    // Tidal Burst's code loads on the tap; a loaded machine has taken over 5 seconds, so it gets openAt's cold-load allowance.
+    await expect(fx).toHaveAttribute('data-effect', 'tidal-burst', { timeout: 20_000 });
     await expect(fx).toHaveAttribute('aria-label', 'Drink water: Tidal Burst, HYDRATED. Tap to skip.');
     await runClock(page, 300);
     await expect(fx).toHaveAttribute('data-beat', 'wave');
@@ -82,6 +83,8 @@ test('Tidal Cannon: holding on the Drought Ghoul builds the PSI gauge until it s
     await page.screenshot({ path: info.outputPath('cannon-ready.png') });
     await page.getByTestId('cannon-start').tap();
     const stage = page.getByTestId('cannon-stage');
+    // The game loads its code after the tap, over 5 seconds on a loaded machine; step the clock only once it has started.
+    await expect(stage).toHaveAttribute('data-state', 'rising', { timeout: 20_000 });
     await runClock(page, 800);
     await expect(stage).toHaveAttribute('data-state', 'standing');
     await expect(stage).toHaveAttribute('data-psi', '0');

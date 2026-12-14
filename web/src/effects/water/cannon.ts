@@ -497,6 +497,8 @@ export async function startCannon(o: CannonOptions): Promise<Cannon> {
     if (!stopped) raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
+  // Written before the first frame, so a test whose page clock is paused can see the game has started.
+  host.dataset.state = phase;
   host.dataset.bursts = '0';
 
   return {
