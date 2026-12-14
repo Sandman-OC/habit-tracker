@@ -155,9 +155,13 @@ test('Prep Rhythm by touch: four clean chops slam a gold box onto the Takeout Go
     await expect(stage).toHaveAttribute('data-kos', '1');
     await runClock(page, 300);
     await page.screenshot({ path: info.outputPath('rhythm-order-cancelled.png') });
+    // Vegetables still on the board slide past while the goblin is down; they
+    // are not misses, so no MISS lands on ORDER CANCELLED.
+    await runClock(page, 1500);
+    await expect(stage).toHaveAttribute('data-misses', '2');
 
     // A new goblin drops in, with full hit points and the gold box back.
-    await runClock(page, 2600);
+    await runClock(page, 1100);
     await expect(stage).toHaveAttribute('data-state', 'play');
     await expect(stage).toHaveAttribute('data-hp', '6');
     await expect(stage).toHaveAttribute('data-box-gold', '1');

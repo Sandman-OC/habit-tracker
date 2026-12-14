@@ -266,7 +266,7 @@ export async function startRhythm(o: RhythmOptions): Promise<Rhythm> {
     misses++;
     pop(why, KX, laneY - vegSize * 1.6, Math.min(W * 0.06, 22), 0xb9aecb, 0x000000, 0.7, HEAVY, 1.3);
     if (spilled > 0) burstBits(boxPos.x, boxPos.y - boxW * 0.4, spilled * 4, 1.6, [0xff8a1f, 0xf6ecf8, 0x7ad86a], true);
-    if (phase === 'play') say(GOBLIN_TAUNTS[++tauntIndex % GOBLIN_TAUNTS.length]!);
+    say(GOBLIN_TAUNTS[++tauntIndex % GOBLIN_TAUNTS.length]!);
     sound.layer([{ cue: 'whiff', at: 0 }]);
   };
 
@@ -331,7 +331,9 @@ export async function startRhythm(o: RhythmOptions): Promise<Rhythm> {
       tapMs,
       coming.map((it) => it.cross),
     );
-    if (hit === null) breakRun('OFF BEAT');
+    if (hit === null) {
+      if (phase === 'play') breakRun('OFF BEAT');
+    }
     else chop(coming[hit]!);
   };
   host.addEventListener('pointerdown', onDown);
@@ -358,12 +360,14 @@ export async function startRhythm(o: RhythmOptions): Promise<Rhythm> {
       sound.layer([{ cue: 'tick', at: Math.max(0, beatTime(nextClick) - world) }]);
       nextClick++;
     }
-    // A vegetable past the knife line uncut is a miss.
+    // A vegetable past the knife line uncut is a miss, except while the
+    // goblin is down: its MISS would land on ORDER CANCELLED and empty a
+    // box the next goblin has not earned.
     for (const it of items) {
       if (it.state === 'coming' && world - it.cross > CLEAN_MS) {
         it.state = 'missed';
         it.at = world;
-        breakRun('MISS');
+        if (phase === 'play') breakRun('MISS');
       }
     }
     for (let i = items.length - 1; i >= 0; i--) if (items[i]!.state !== 'coming' && world - items[i]!.at > 900) items.splice(i, 1);
