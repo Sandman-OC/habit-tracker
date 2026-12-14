@@ -35,8 +35,6 @@ export interface HabitToday {
   canTick: boolean;
   /** True once the habit has a tick tonight; its activity stays playable until 4 AM. */
   unlocked: boolean;
-  /** Same as unlocked; the dashboard built before the checklist reads this name. */
-  doneTonight: boolean;
   /** Tonight's last tick, the one DELETE /api/checkins/:id may take back. */
   lastTickId: number | null;
 }
@@ -158,11 +156,6 @@ function toCheckin(r: CheckinRow): Checkin {
   };
 }
 
-/** Lowercase words of a habit's id or name, for matching what a person typed. */
-function words(text: string): string[] {
-  return text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
-}
-
 export function createHabitService({ db, now = () => new Date(), allowedSources = SOURCES }: ServiceOptions) {
   const q = {
     habits: db.prepare(
@@ -218,7 +211,6 @@ export function createHabitService({ db, now = () => new Date(), allowedSources 
       remaining: Math.max(0, target - inPeriod),
       canTick: perNight === null || tonight < perNight,
       unlocked: tonight > 0,
-      doneTonight: tonight > 0,
       lastTickId: last ? Number(last.id) : null,
     };
   }
@@ -362,36 +354,9 @@ export function createHabitService({ db, now = () => new Date(), allowedSources 
       };
     },
 
-    /**
-     * Finds a habit from what a person called it, such as "gym", "water" or
-     * "job applications". Each word of three letters or more matches a word of
-     * the habit's id or name that starts with it, or that it starts with; the
-     * habit with the most matching words wins, and a tie is refused.
-     */
-    findHabit(name: string): { id: string; name: string } {
-      const habits = q.habits.all() as unknown as HabitRow[];
-      const wanted = name.trim().toLowerCase();
-      const exact = habits.find((h) => h.id === wanted || h.name.toLowerCase() === wanted);
-      if (exact) return { id: exact.id, name: exact.name };
-      const asked = words(wanted);
-      const scored = habits
-        .map((h) => {
-          const own = words(`${h.id} ${h.name}`);
-          const score = asked.filter((a) => own.some((w) => w.startsWith(a) || a.startsWith(w))).length;
-          return { h, score };
-        })
-        .filter((s) => s.score > 0)
-        .sort((a, b) => b.score - a.score);
-      const names = habits.map((h) => h.name).join(', ');
-      if (scored.length === 0) throw new HabitError(404, `No habit matches '${name}'. Habits: ${names}.`);
-      if (scored.length > 1 && scored[0]!.score === scored[1]!.score) {
-        throw new HabitError(400, `'${name}' could be ${scored[0]!.h.name} or ${scored[1]!.h.name}. Habits: ${names}.`);
-      }
-      return { id: scored[0]!.h.id, name: scored[0]!.h.name };
-    },
-
-    habitNames(): string[] {
-      return (q.habits.all() as unknown as HabitRow[]).map((h) => h.name);
+    /** The habits in checklist order, for the chat tool's list of choices. */
+    habitList(): Array<{ id: string; name: string }> {
+      return (q.habits.all() as unknown as HabitRow[]).map((h) => ({ id: h.id, name: h.name }));
     },
 
     /** Marks a tick's reward as played; repeating it keeps the first time. */

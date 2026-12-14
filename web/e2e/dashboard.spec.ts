@@ -144,6 +144,24 @@ test('any tap skips the effect and still marks the reward seen', async ({ page }
   }
 });
 
+// Intent (HAT-20 plan): until the checklist screen gives each habit its own
+// effect, a habit logged by chat must not play the check-in's seal slam.
+test('water logged by chat beside a seen check-in shows no sealed reward and stays unseen', async ({ page }) => {
+  const server = await startHabitServer({ now: TEN_PM, streak: 4, checkedTonight: true, tonightSource: 'tap' });
+  try {
+    for (const c of server.service.today().celebrations) server.service.markSeen(c.id);
+    server.service.checkIn('chat', 'water');
+    await openAt(page, server.url, TEN_PM);
+    await expect(page.getByTestId('streak-number')).toHaveText('4');
+    await expect(page.getByTestId('sealed-reward')).toHaveCount(0);
+    await expect(page.getByTestId('effect')).toHaveCount(0);
+    const today = await (await page.request.get(`${server.url}/api/today`)).json();
+    expect(today.celebrations.map((c: { habitId: string }) => c.habitId)).toEqual(['water']);
+  } finally {
+    await server.close();
+  }
+});
+
 test('the sound switch stays off after a reload', async ({ page }) => {
   const server = await startHabitServer({ now: FIVE_PM, streak: 3, checkedTonight: false });
   try {

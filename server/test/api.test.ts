@@ -30,7 +30,7 @@ test('today lists the six habits in checklist order, unticked, with no streak', 
   const body = await (await t.app.request('/api/today')).json();
   assert.equal(body.night, '2026-12-13');
   assert.equal(body.week, '2026-12-07');
-  const open = { tonight: 0, week: 0, met: false, extras: 0, canTick: true, unlocked: false, doneTonight: false, lastTickId: null };
+  const open = { tonight: 0, week: 0, met: false, extras: 0, canTick: true, unlocked: false, lastTickId: null };
   assert.deepEqual(body.habits, [
     { id: 'check-in', name: 'Evening check-in', effect: 'seal-slam', minigame: 'strike-the-slacker', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
     { id: 'water', name: 'Drink water', effect: 'tidal-burst', minigame: 'tidal-cannon', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
@@ -57,7 +57,7 @@ test('a tap check-in is 201 the first time, 200 after, and keeps one row', async
   assert.equal(t.rowCount(), 1);
 
   const today = await (await t.app.request('/api/today')).json();
-  assert.equal(today.habits[0].doneTonight, true);
+  assert.equal(today.habits[0].unlocked, true);
   assert.deepEqual(today.streak, { current: 1, best: 1, doneTonight: true });
   assert.equal(today.celebrations.length, 1);
 
@@ -170,8 +170,9 @@ test('a tap ticks a habit by id and DELETE takes back tonight’s last tick once
   assert.equal(t.rowCount(), 1);
 });
 
-// Intent (captain's answer to HAT-20 question 3, tap or chat): saying "gym
-// done" logs gym through log_habit; check_in and streak_status say what is left.
+// Intent (captain's answer to HAT-20 question 3, tap or chat, and to the
+// review's question: the tool takes one of the six habits): saying "gym done"
+// logs gym through log_habit; check_in and streak_status say what is left.
 test('MCP log_habit logs a habit by name and the tools say what is left tonight', async (ctx) => {
   const t = setup(SUNDAY_EVENING);
   const client = new Client({ name: 'test-chat', version: '1.0.0' });
@@ -189,16 +190,19 @@ test('MCP log_habit logs a habit by name and the tools say what is left tonight'
     'Logged Gym workout: 1 of 2 this week.\n' +
       'Left tonight: Evening check-in, Drink water, Daily stretches, Journaling, Job applications (5 more this week).',
   );
-  const gymAgain = await client.callTool({ name: 'log_habit', arguments: { habit: 'gym workout' } });
+  const gymAgain = await client.callTool({ name: 'log_habit', arguments: { habit: 'gym' } });
   assert.match(text(gymAgain), /^Gym workout is already logged tonight \(1 of 2 this week\); it counts at most 1 a night\. Nothing new was recorded\./);
   assert.equal(t.db.prepare("SELECT source FROM checkins WHERE habit_id = 'gym'").get()!.source, 'chat');
 
   const checkIn = await client.callTool({ name: 'check_in', arguments: {} });
   assert.match(text(checkIn), /\nLeft tonight: Drink water, Daily stretches, Journaling, Job applications \(5 more this week\)\.$/);
 
+  const listed = (await client.listTools()).tools.find((tool) => tool.name === 'log_habit')!;
+  assert.deepEqual((listed.inputSchema.properties as Record<string, { enum: string[] }>).habit!.enum, [
+    'check-in', 'water', 'stretches', 'journal', 'gym', 'job-applications',
+  ]);
   const missing = await client.callTool({ name: 'log_habit', arguments: { habit: 'swimming' } });
   assert.equal(missing.isError, true);
-  assert.match(text(missing), /^No habit matches 'swimming'\. Habits: Evening check-in, Drink water/);
 
   const status = await client.callTool({ name: 'streak_status', arguments: {} });
   assert.match(text(status), /\nLeft tonight: Drink water, Daily stretches, Journaling, Job applications \(5 more this week\)\.$/);

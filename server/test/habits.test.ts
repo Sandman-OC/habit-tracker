@@ -142,7 +142,7 @@ test('taking back tonight’s check-in reopens the night and the streak follows'
   t.service.takeBack(r.checkin.id);
   const today = t.service.today();
   assert.deepEqual(today.streak, { current: 2, best: 2, doneTonight: false });
-  assert.equal(today.habits[0]!.doneTonight, false);
+  assert.equal(today.habits[0]!.unlocked, false);
 });
 
 test('chat-only mode refuses a take-back', () => {
@@ -176,19 +176,4 @@ test('celebrations carry their habit, and only the check-in carries a night numb
   const [checkIn, water] = t.service.today().celebrations;
   assert.deepEqual([checkIn!.habitId, checkIn!.nightNumber, checkIn!.tier?.name, checkIn!.milestone], ['check-in', 1, 'Spark', true]);
   assert.deepEqual([water!.habitId, water!.nightNumber, water!.tier, water!.milestone, water!.seq], ['water', null, null, false, 1]);
-});
-
-test('a habit is found by what a person calls it', () => {
-  const t = setup(MON_14_9PM);
-  const find = (name: string) => t.service.findHabit(name).id;
-  assert.equal(find('gym'), 'gym');
-  assert.equal(find('gym done'), 'gym');
-  assert.equal(find('Drink water'), 'water');
-  assert.equal(find('stretch'), 'stretches');
-  assert.equal(find('journaling'), 'journal');
-  assert.equal(find('jobs'), 'job-applications');
-  assert.equal(find('job application'), 'job-applications');
-  assert.equal(find('evening check-in'), 'check-in');
-  assert.throws(() => find('swimming'), (e: HabitError) => e.status === 404);
-  assert.throws(() => find('water and gym'), (e: HabitError) => e.status === 400);
 });

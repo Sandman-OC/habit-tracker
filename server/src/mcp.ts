@@ -65,6 +65,8 @@ function tickData(r: TickResult) {
 /** The AI-facing side of the app: the tools a chat assistant may call. */
 export function createMcpServer(service: HabitService): McpServer {
   const server = new McpServer({ name: 'habit-tracker', version: '0.1.0' });
+  const habits = service.habitList();
+  const habitIds = habits.map((h) => h.id) as [string, ...string[]];
 
   server.registerTool(
     'check_in',
@@ -92,18 +94,17 @@ export function createMcpServer(service: HabitService): McpServer {
       title: 'Log a habit for tonight',
       description:
         'Ticks off one habit when the person says they did it, such as "gym done" or "sent a job application". ' +
-        `Pass the habit's name as they said it. Habits: ${service.habitNames().join(', ')}. ` +
+        `Pick the habit they mean from: ${habits.map((h) => `${h.id} (${h.name})`).join(', ')}. ` +
         'Each call records one tick. Habits limited to once a night record nothing on a repeat and say so; ' +
         'job applications record every call, so call it once per application. ' +
         'For the evening check-in, use check_in instead. Relay the returned line to the person.',
-      inputSchema: { habit: z.string().min(1).describe('The habit, as the person named it, such as "gym" or "water"') },
+      inputSchema: { habit: z.enum(habitIds).describe('The habit the person did') },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async ({ habit }) => {
       try {
-        const found = service.findHabit(habit);
-        const r = service.checkIn('chat', found.id);
-        const text = found.id === STREAK_HABIT ? checkInText(r) : logText(r);
+        const r = service.checkIn('chat', habit);
+        const text = habit === STREAK_HABIT ? checkInText(r) : logText(r);
         return { content: [{ type: 'text' as const, text }], structuredContent: tickData(r) };
       } catch (err) {
         return failure(err);

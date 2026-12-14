@@ -122,7 +122,7 @@ export function App() {
         await refresh();
         return;
       }
-      setToday({ ...today, habits: today.habits.map((h) => ({ ...h, doneTonight: true })), streak: { ...today.streak, doneTonight: true } });
+      setToday({ ...today, streak: { ...today.streak, doneTonight: true } });
       if (r.nightNumber === null || r.next === null) throw new Error('The server answered without the check-in’s night number.');
       await celebrate({ checkinId: r.checkin.id, nightNumber: r.nightNumber, tier: r.tier, milestone: r.milestone }, r.next, [...unseen], false);
     } catch (err) {

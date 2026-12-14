@@ -157,15 +157,18 @@ activity stays playable until 4 AM.
 
 ### Celebrations
 
-Every check-in starts with no `celebrated_at` time. `GET /api/today` lists
-those as `celebrations`, each with the night number it reached and whether it
-hit a milestone. That is how a check-in you said in chat still plays its
+Every tick starts with no `celebrated_at` time. `GET /api/today` lists
+those as `celebrations`, each with its habit. An evening check-in's also
+carries the night number it reached and whether it hit a milestone; other
+habits' carry `null` there. That is how a check-in you said in chat still plays its
 animation the next time you open the phone. Once played, the dashboard marks
 it seen.
 
 ## The database
 
-Two tables, created by `server/migrations/0001_create_habits_and_checkins.sql`:
+Two tables and a view. `server/migrations/0001_create_habits_and_checkins.sql`
+created `habits` and the first `checkins`; `0002_checklist_and_weekly_quotas.sql`
+added the five habits, rebuilt `checkins` and added `weekly_progress`:
 
 **habits**: one row per habit, in checklist order (`sort_order`): `check-in`,
 `water`, `stretches`, `journal`, `gym` and `job-applications`. Each names its
@@ -230,8 +233,9 @@ carrying JSON-RPC messages. It offers three tools:
   for the assistant to say back to you. A second call the same night says
   "Already checked in tonight" and records nothing. It ends by naming what is
   left tonight.
-- **`log_habit`** ticks any habit by the name you used, such as "gym" or
-  "water", with source `chat`. Each call records one tick, so two job
+- **`log_habit`** ticks one habit with source `chat`. Its input is one of the
+  six habit ids, such as `gym` or `water`; the assistant picks which one you
+  meant. Each call records one tick, so two job
   applications are two calls; a once-a-night habit says it is already logged.
 - **`streak_status`** only reads: tonight's state, the streak, best, tier,
   next milestone and what is left tonight.
