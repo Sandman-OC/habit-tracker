@@ -77,6 +77,8 @@ test('job applications count every tick, and the sixth of the week is an extra',
   assert.deepEqual(ticks.map((r) => r.habit.met), [false, false, false, false, true, true]);
   const jobs = habitOf(t, 'job-applications');
   assert.deepEqual([jobs.tonight, jobs.week, jobs.extras, jobs.remaining, jobs.canTick, jobs.unlocked], [6, 6, 1, 0, true, true]);
+  // Met and still tickable, it is an optional extra, not something left tonight.
+  assert.equal(t.service.status().left.some((h) => h.id === 'job-applications'), false);
 
   t.at(TUE_15_9PM);
   const nextNight = t.service.checkIn('chat', 'job-applications');
