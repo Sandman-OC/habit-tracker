@@ -12,9 +12,9 @@
 // its row; rows where a tap adds another tick get a separate minus. A habit
 // without its own effect yet plays a burst in its colour and shows no Play
 // button, while water plays its own Tidal Burst and unlocks Tidal Cannon
-// gym plays its own Iron Drop, and friends plays its own Squad Up and
-// unlocks Tag Team; ticking all six daily habits plays
-// FULL CLEAR.
+// gym plays its own Iron Drop, friends plays its own Squad Up and unlocks
+// Tag Team, and sleep plays its own Full Recharge and unlocks Lights Out;
+// ticking all six daily habits plays FULL CLEAR.
 import { expect, test, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
@@ -31,8 +31,9 @@ const IRON_DROP_RUN_MS = 2200;
 const SEAL_SLAM_RUN_MS = 2600;
 const RESUME_STRIKE_RUN_MS = 2400;
 const SQUAD_UP_RUN_MS = 2200;
+const FULL_RECHARGE_RUN_MS = 2100;
 /** How long to run each effect past its end, by its data-effect name. */
-const RUN_MS: Record<string, number> = { burst: BURST_RUN_MS, 'tidal-burst': TIDAL_RUN_MS, 'seal-slam': SEAL_SLAM_RUN_MS, 'resume-strike': RESUME_STRIKE_RUN_MS, 'iron-drop': IRON_DROP_RUN_MS, 'squad-up': SQUAD_UP_RUN_MS };
+const RUN_MS: Record<string, number> = { burst: BURST_RUN_MS, 'tidal-burst': TIDAL_RUN_MS, 'seal-slam': SEAL_SLAM_RUN_MS, 'resume-strike': RESUME_STRIKE_RUN_MS, 'iron-drop': IRON_DROP_RUN_MS, 'squad-up': SQUAD_UP_RUN_MS, 'full-recharge': FULL_RECHARGE_RUN_MS };
 const FULL_CLEAR_RUN_MS = 2500;
 
 /**
@@ -76,8 +77,8 @@ async function tickAndPlay(page: Page, id: string, effect: keyof typeof RUN_MS) 
 
 const DAILY = ['check-in', 'diet', 'water', 'walk', 'softdev', 'sleep'];
 const WEEKLY = ['food-prep', 'gym', 'friends', 'clean', 'job-applications'];
-/** The six habits whose own effect and activity are still to be built: a colour burst, and no Play. */
-const BURST_ONLY = ['diet', 'walk', 'softdev', 'sleep', 'food-prep', 'clean'];
+/** The five habits whose own effect and activity are still to be built: a colour burst, and no Play. */
+const BURST_ONLY = ['diet', 'walk', 'softdev', 'food-prep', 'clean'];
 
 test('every row ticks: six daily habits play FULL CLEAR, new habits burst with no Play, a met gym quota takes an optional extra, job applications count each tap', async ({ page }, info) => {
   test.slow();
@@ -128,10 +129,10 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     for (const id of ['walk', 'softdev']) await tickAndPlay(page, id, 'burst');
     await expect(page.getByTestId('daily-count')).toHaveText('5 / 6');
 
-    // The sixth daily habit plays its burst, then FULL CLEAR.
+    // The sixth daily habit, sleep, plays its own Full Recharge, then FULL CLEAR.
     await page.getByTestId('switch-sleep').tap();
-    await expect(fx).toHaveAttribute('data-effect', 'burst');
-    await page.clock.fastForward(BURST_RUN_MS);
+    await expect(fx).toHaveAttribute('data-effect', 'full-recharge');
+    await page.clock.fastForward(FULL_RECHARGE_RUN_MS);
     await expect(fx).toHaveAttribute('data-effect', 'full-clear');
     await runClock(page, 1000);
     await page.screenshot({ path: info.outputPath('full-clear.png') });
@@ -140,6 +141,7 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     await expect(page.getByTestId('daily-count')).toHaveText('6 / 6');
     for (const id of DAILY) await expect(page.getByTestId(`switch-${id}`)).toBeChecked();
     await expect(page.getByTestId('play-water')).toBeVisible();
+    await expect(page.getByTestId('play-sleep')).toBeVisible();
 
     // The new weekly habits: food prep meets 2, friends and clean spaces meet 1.
     for (const id of ['food-prep', 'clean']) await tickAndPlay(page, id, 'burst');
@@ -219,7 +221,7 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
     expect(await habit(page, server.url, 'water')).toMatchObject({ tonight: 1, met: true });
 
     // A new habit takes back the same way, and the daily count follows.
-    await tickAndPlay(page, 'sleep', 'burst');
+    await tickAndPlay(page, 'sleep', 'full-recharge');
     await expect(page.getByTestId('daily-count')).toHaveText('2 / 6');
     await page.getByTestId('switch-sleep').tap();
     await expect(page.getByTestId('switch-sleep')).not.toBeChecked();
