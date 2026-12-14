@@ -47,6 +47,11 @@ export type Cue =
   | 'ping'
   | 'pillow'
   | 'flop'
+  | 'dash'
+  | 'stomp'
+  | 'step'
+  | 'kick'
+  | 'stuffing'
   | 'poof';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
@@ -413,6 +418,29 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.noise('lowpass', 3000, 150, t, 0.8, 1, 0.7);
     k.osc('sine', 90, 30, t, 0.9, 0.9);
     for (let i = 0; i < 8; i++) k.noise('bandpass', 3000 + Math.random() * 3000, 2000, t + 0.15 + i * 0.07, 0.12, 0.15, 3);
+  },
+  // Stride Dash and Couch Escape: rushing air, a sneaker stamping down, footfalls, a kick and bursting stuffing.
+  dash(k, t) {
+    k.noise('bandpass', 4000, 600, t, 0.35, 0.6, 1.5);
+    k.noise('highpass', 6000, 3000, t, 0.2, 0.25);
+  },
+  stomp(k, t) {
+    k.osc('sine', 130, 40, t, 0.4, 1);
+    k.noise('lowpass', 1800, 120, t, 0.3, 0.9);
+    k.osc('square', 700, 90, t, 0.03, 0.2);
+  },
+  step(k, t) {
+    k.osc('sine', 150 + Math.random() * 30, 60, t, 0.08, 0.5);
+    k.noise('lowpass', 1200, 300, t, 0.05, 0.35);
+  },
+  kick(k, t) {
+    k.noise('bandpass', 500, 3500, t, 0.3, 0.6, 2);
+    k.osc('sawtooth', 220, 880, t, 0.25, 0.06);
+  },
+  stuffing(k, t) {
+    // Soft, airy bursts: a pillow splitting rather than anything breaking.
+    k.noise('lowpass', 2500, 200, t, 0.5, 0.9, 0.7);
+    for (let i = 0; i < 5; i++) k.noise('bandpass', 1500 + Math.random() * 2000, 800, t + 0.05 + i * 0.06, 0.12, 0.3, 1.5);
   },
   fanfare(k, t) {
     const chords = [

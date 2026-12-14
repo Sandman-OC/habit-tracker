@@ -85,6 +85,10 @@ export const EFFECTS: Record<string, EffectEntry> = {
     name: 'Full Recharge',
     load: async () => (await import('./sleep/recharge.ts')).playFullRecharge,
   },
+  'stride-dash': {
+    name: 'Stride Dash',
+    load: async () => (await import('./walk/stride.ts')).playStrideDash,
+  },
 };
 
 export async function loadTickEffect(slug: string): Promise<TickEffect> {

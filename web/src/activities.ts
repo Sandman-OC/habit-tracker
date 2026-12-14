@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { TierStatus } from '@habit/shared';
 import type { HabitToday } from './api.ts';
 import { CannonScreen } from './components/CannonScreen.tsx';
+import { CouchScreen } from './components/CouchScreen.tsx';
 import { FightScreen } from './components/FightScreen.tsx';
 import { ShurikenScreen } from './components/ShurikenScreen.tsx';
 import { IronSlamScreen } from './components/IronSlamScreen.tsx';
@@ -34,6 +35,7 @@ export const ACTIVITIES: Record<string, ActivityEntry> = {
   'tidal-cannon': { name: 'Tidal Cannon', Screen: CannonScreen },
   'tag-team': { name: 'Tag Team', Screen: TagTeamScreen },
   'lights-out': { name: 'Lights Out', Screen: LightsOutScreen },
+  'couch-escape': { name: 'Couch Escape', Screen: CouchScreen },
 };
 
 export const activityOf = (h: HabitToday): ActivityEntry | null => (h.minigame ? (ACTIVITIES[h.minigame] ?? null) : null);

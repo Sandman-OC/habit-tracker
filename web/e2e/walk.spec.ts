@@ -1,0 +1,147 @@
+// Intent (HAT-41 plan, walk piece): ticking 30 minutes walking plays Stride
+// Dash: speed lines rush past the row, a sneaker stamps down with a dust ring
+// and a white shockwave, ダッ, 30 MIN, then DONE TONIGHT, and a tap skips it.
+// The tick unlocks Couch Escape against the Couch Wraith: tap left and right
+// thumbs in turn to run; slow down and its hands close in; hold top speed for
+// about 5 seconds and you leap into a flying kick that bursts it into white
+// stuffing; it comes back to play again, and the game closes at 4 AM. The
+// captain chose clean for every activity: stuffing and white sparks, no blood.
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { startHabitServer } from './habit-server.ts';
+import { openAt, runClock } from './helpers.ts';
+
+// Thursday 17 December 2026, 10 PM Sydney summer time.
+const TEN_PM = '2026-12-17T11:00:00.000Z';
+// 4:05 AM Friday in Sydney: Thursday's night is over.
+const AFTER_4AM = '2026-12-17T17:05:00.000Z';
+
+const num = async (stage: Locator, name: string) => Number(await stage.getAttribute(`data-${name}`));
+
+/** Taps `n` times, every `everyMs`, on alternating thumbs (or one side), stepping the paused clock between taps. */
+async function run(page: Page, n: number, everyMs: number, sides: 'alternate' | 'left' = 'alternate', until?: () => Promise<boolean>) {
+  const { width, height } = page.viewportSize()!;
+  for (let i = 0; i < n; i++) {
+    const left = sides === 'left' || i % 2 === 0;
+    await page.touchscreen.tap(left ? width * 0.2 : width * 0.8, height * 0.5);
+    await runClock(page, everyMs);
+    if (until && (await until())) return;
+  }
+}
+
+test('ticking 30 minutes walking plays Stride Dash: speed lines, the sneaker stamps with a shockwave, ダッ, 30 MIN, DONE TONIGHT; a tap skips it', async ({ page }, info) => {
+  const server = await startHabitServer({ now: TEN_PM, streak: 4, checkedTonight: true, tonightSource: 'tap' });
+  try {
+    for (const c of server.service.today().celebrations) server.service.markSeen(c.id);
+    await openAt(page, server.url, TEN_PM);
+    await expect(page.getByTestId('hint-walk')).toHaveText('Daily · tick for Stride Dash');
+    await expect(page.getByTestId('play-walk')).toHaveCount(0);
+
+    await page.getByTestId('switch-walk').tap();
+    const fx = page.getByTestId('effect');
+    await expect(fx).toHaveAttribute('data-effect', 'stride-dash');
+    await expect(fx).toHaveAttribute('aria-label', '30 minutes walking: Stride Dash, 30 MIN, DONE TONIGHT. Tap to skip.');
+    await runClock(page, 200);
+    await expect(fx).toHaveAttribute('data-beat', 'dash');
+    await page.screenshot({ path: info.outputPath('stride-dash.png') });
+    await runClock(page, 180);
+    await expect(fx).toHaveAttribute('data-beat', 'stamp');
+    await page.screenshot({ path: info.outputPath('stride-stamp.png') });
+    await runClock(page, 320);
+    await expect(fx).toHaveAttribute('data-beat', 'title');
+    await runClock(page, 300);
+    await expect(fx).toHaveAttribute('data-beat', 'line');
+    await page.screenshot({ path: info.outputPath('stride-line.png') });
+    await page.clock.fastForward(1100);
+    await expect(fx).toHaveCount(0);
+
+    await expect(page.getByTestId('switch-walk')).toBeChecked();
+    await expect(page.getByTestId('hint-walk')).toHaveText('Couch Escape unlocked');
+    await expect(page.getByTestId('play-walk')).toBeVisible();
+
+    // Taken back and ticked again, it plays again, and a tap past the first moments skips it.
+    await page.getByTestId('switch-walk').tap();
+    await expect(page.getByTestId('switch-walk')).not.toBeChecked();
+    await page.getByTestId('switch-walk').tap();
+    await expect(fx).toHaveAttribute('data-effect', 'stride-dash');
+    await runClock(page, 500);
+    await fx.tap();
+    await expect(fx).toHaveCount(0);
+    await expect(page.getByTestId('switch-walk')).toBeChecked();
+  } finally {
+    await server.close();
+  }
+});
+
+test('Couch Escape: alternating thumbs outrun the Couch Wraith, slowing lets its hands close in, and 5 seconds at top speed kick it into stuffing', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const server = await startHabitServer({ now: TEN_PM, streak: 4, checkedTonight: true, tonightSource: 'tap' });
+  try {
+    server.service.checkIn('tap', 'walk');
+    for (const c of server.service.today().celebrations) server.service.markSeen(c.id);
+    await openAt(page, server.url, TEN_PM);
+
+    await page.getByTestId('play-walk').tap();
+    await expect(page.getByTestId('activity')).toHaveAttribute('data-activity', 'couch-escape');
+    const stage = page.getByTestId('couch-stage');
+    // The game loads its code after the tap; it waits for the first footfall.
+    await expect(stage).toHaveAttribute('data-state', 'ready');
+    await runClock(page, 100);
+    await page.screenshot({ path: info.outputPath('couch-ready.png') });
+    await runClock(page, 1000);
+    await expect(stage).toHaveAttribute('data-state', 'ready');
+    await expect(stage).toHaveAttribute('data-gap', '0.50');
+
+    // One thumb over and over: the first tap is a stride, the rest stumbles, and standing still lets it grab you.
+    await run(page, 6, 100, 'left');
+    await expect(stage).toHaveAttribute('data-state', 'running');
+    await expect(stage).toHaveAttribute('data-strides', '1');
+    await expect(stage).toHaveAttribute('data-stumbles', '5');
+    // Its hands reach further as the gap closes.
+    expect(await num(stage, 'reach')).toBeGreaterThan(0.2);
+    await page.screenshot({ path: info.outputPath('couch-closing-in.png') });
+    await runClock(page, 2500);
+    await expect(stage).toHaveAttribute('data-state', 'caught');
+    await expect(stage).toHaveAttribute('data-catches', '1');
+    await page.screenshot({ path: info.outputPath('couch-grabbed.png') });
+    await runClock(page, 1700);
+    await expect(stage).toHaveAttribute('data-state', 'ready');
+
+    // Five alternating taps a second: top speed, the Wraith falls back and the kick meter fills.
+    await run(page, 14, 200);
+    await expect(stage).toHaveAttribute('data-top', '1');
+    expect(await num(stage, 'speed')).toBeGreaterThan(0.8);
+    expect(await num(stage, 'gap')).toBeGreaterThan(0.5);
+    expect(await num(stage, 'kick')).toBeGreaterThan(0.2);
+    await page.screenshot({ path: info.outputPath('couch-top-speed.png') });
+
+    // Kept up, it kicks within about 5 seconds of top speed, then bursts the Wraith into stuffing.
+    await run(page, 40, 200, 'alternate', async () => (await stage.getAttribute('data-state')) !== 'running');
+    await expect(stage).toHaveAttribute('data-state', 'kick');
+    await page.screenshot({ path: info.outputPath('couch-kick.png') });
+    for (let i = 0; i < 40 && (await stage.getAttribute('data-state')) === 'kick'; i++) await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-state', 'burst');
+    await expect(stage).toHaveAttribute('data-kicks', '1');
+    await expect(stage).toHaveAttribute('data-hitstop', '1');
+    await expect(stage).toHaveAttribute('data-impact', /white|black/);
+    await page.screenshot({ path: info.outputPath('couch-impact.png') });
+    await runClock(page, 400);
+    expect(await num(stage, 'stuffing')).toBeGreaterThan(50);
+    await page.screenshot({ path: info.outputPath('couch-stuffing.png') });
+
+    // It sews itself back together and the game is ready to play again.
+    await runClock(page, 3000);
+    await expect(stage).toHaveAttribute('data-state', 'ready');
+    await expect(stage).toHaveAttribute('data-gap', '0.50');
+    await expect(stage).toHaveAttribute('data-kick', '0.00');
+    await run(page, 2, 200);
+    await expect(stage).toHaveAttribute('data-state', 'running');
+
+    // At 4 AM the night is over: the next read closes the game and the Play button goes.
+    server.setNow(AFTER_4AM);
+    await page.clock.fastForward(31_000);
+    await expect(page.getByTestId('activity')).toHaveCount(0);
+    await expect(page.getByTestId('play-walk')).toHaveCount(0);
+  } finally {
+    await server.close();
+  }
+});

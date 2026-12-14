@@ -94,7 +94,8 @@ Play button once its activity is unlocked, and a real switch.
   It opens the activity, which stays playable until the night ends at 4 AM.
   So far the evening check-in's Strike the Slacker, job applications'
   Résumé Shuriken, gym's Iron Slam, drink water's Tidal Cannon, friends
-  hang out's Tag Team and slept 7.5 hours' Lights Out are built.
+  hang out's Tag Team, slept 7.5 hours' Lights Out and 30 minutes
+  walking's Couch Escape are built.
 - The DAILY heading counts the daily habits done, such as `2 / 6`.
 
 The rules for what a row shows and what a tap does are pure functions in
@@ -133,6 +134,8 @@ the first time it plays.
   below).
 - `full-recharge`, slept 7.5 hours', is Full Recharge (see Full Recharge
   and Lights Out below).
+- `stride-dash`, 30 minutes walking's, is Stride Dash (see Stride Dash and
+  Couch Escape below).
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -448,6 +451,52 @@ tap unlocks sound. There is no score and no timer.
 The numbers (wind-up, what counts as a swipe, three slams, wave sizes) live
 in `effects/sleep/rules.ts`; the crescent both share is `effects/sleep/moon.ts`.
 
+## Stride Dash and Couch Escape
+
+30 minutes walking's tick plays **Stride Dash** (`effects/walk/stride.ts`),
+2 seconds:
+
+1. Speed lines in white and yellow rush right to left past the row.
+2. A yellow sneaker drops from above and stamps onto the row at 360 ms: a
+   short white flash, a white shockwave ring along the ground with the
+   screen rippling under it, a ring of dust rolling out, white sparks and a
+   shake.
+3. ダッ ("da", the sound word for a dash) pops in above the row, then
+   **30 MIN** under it, then the tick's line from `tickLine()`:
+   `DONE TONIGHT`.
+4. Its sounds are rushing air, the stomp and the shockwave's rumble.
+
+Once walking is ticked, its Play button opens **Couch Escape** against the
+Couch Wraith, a sagging purple sofa ghost on a wispy tail with glowing eyes
+in its backrest and cushion hands on stretchy arms: the couch you never got
+off (`components/CouchScreen.tsx`, `effects/walk/`). It opens straight into
+play; the first tap unlocks sound. There is no score and no timer.
+
+1. You run right down a night street; the Wraith floats behind you at the
+   left. Nothing moves until your first tap.
+2. Tap the left and right halves of the screen in turn. Each tap on the
+   other side from the last is a stride: a footstep sound and a leg swing.
+   The same side twice is a STUMBLE and moves you nowhere. The L and R pads
+   at the bottom light the side to tap next.
+3. Speed follows your strides over the last second: 5 a second is full
+   speed. Above half speed (more than 2.5 strides a second) the Wraith falls back;
+   below it, it gains, and its hands stretch out toward you. Standing still,
+   it catches you in 2 seconds: GRABBED, "Sit down. Just one more episode.",
+   and the run starts again.
+4. At 4 or more strides a second you are at top speed and the KICK meter
+   fills. It drains twice as fast as it fills when you drop below, so one
+   stumble costs a little, not the whole run. Hold top speed about
+   5 seconds and you leap into a **flying kick**: the Wraith lunges in to
+   meet you, the game freezes for 120 ms on a black-and-white impact frame,
+   a shockwave ripples out and the Wraith bursts into white stuffing,
+   cushion scraps and white sparks, with ドカッ ("doka", a heavy hit) and
+   ESCAPED. As chosen for every activity, there is no blood.
+5. About 3 seconds later it has sewn itself back together and the game waits
+   for your next tap to run again. ✕ goes back to tonight's list.
+
+The numbers live in `effects/walk/rules.ts`, the drawings of the sneaker,
+runner and Wraith in `drawings.ts`, and the game in `couch.ts`.
+
 ## Sound and vibration
 
 - **Sound** is made in code with the Web Audio API (`sound.ts`): oscillators
@@ -474,6 +523,8 @@ in `effects/sleep/rules.ts`; the crescent both share is `effects/sleep/moon.ts`.
   they have sound only: a clap, or a whiff on a miss.
 - Lights Out has no start switch; its swipes and slams are touches, not
   switch toggles, so they have sound only.
+- Couch Escape's footfalls are taps on its stage, not switch toggles, so
+  they have sound only.
 
 ## Add to Home Screen
 
@@ -505,10 +556,13 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   Iron Slam's pace: fast taps get the bar overhead, one a second never does,
   where Tidal Cannon's stream meets the ghoul, Tag Team's timing grades
   and how many high-fives fill the meter for one, three and five friends,
-  and Lights Out's rules: a
+  Lights Out's rules: a
   tap flops and a held pillow slams, a quick swipe through a bubble sends it
   away while one beside it or a resting finger does not, and the third
-  slam bursts the Doomscroller.
+  slam bursts the Doomscroller, and Couch Escape's run:
+  alternating thumbs are strides and one thumb stumbles, 5 taps a second
+  kick after about 5 seconds at top speed, 3 a second keep the Wraith back
+  but never kick, and standing still it catches you in 2 seconds.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -551,6 +605,12 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   into feathers and a new one start the first wave again. Playwright's
   touchscreen can only tap, so the swipes and holds are pointer drags, as
   in `resume.spec.ts`.
+  `walk.spec.ts` ticks walking and steps Stride Dash through its dash, stamp,
+  30 MIN and DONE TONIGHT, takes the tick back, ticks it again and skips it
+  with a tap. Then it plays Couch Escape with touch taps: one thumb stumbles
+  until the Wraith grabs you, alternating thumbs reach top speed and fill
+  the kick meter, and the flying kick bursts the Wraith into stuffing under
+  an impact frame before it comes back. At 4 AM the game closes.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -586,6 +646,8 @@ web/src/effects/friends/      Squad Up and Tag Team
 web/src/components/TagTeamScreen.tsx  Tag Team's start screen
 web/src/effects/sleep/        Full Recharge and Lights Out: rules, moon, game
 web/src/components/LightsOutScreen.tsx  Lights Out's screen
+web/src/effects/walk/          Stride Dash and Couch Escape: rules, drawings, game
+web/src/components/CouchScreen.tsx  Couch Escape's screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests
