@@ -829,9 +829,15 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   plays Prep Rhythm by finger taps: an off-beat tap and a vegetable let past
   each empty the box, four chops on the beat slam the gold box for three,
   plain boxes finish the goblin, and a new one comes back.
-- The e2e tests run one page at a time: WebKit on Windows draws WebGL in
-  software, and several pages drawing at once starve each other. A full run
-  takes about 10 minutes.
+- WebKit on Windows draws WebGL on the graphics card. Its driver (NVIDIA's,
+  on the test PC) starts its worker threads at Idle priority, and WebGL waits
+  on them: while other programs keep the processors busy, `getContext('webgl')`
+  gives up after 15 s and PixiJS never starts. So on Windows the run's global
+  setup (`web/e2e/global-setup.ts`) starts `web/e2e/raise-gpu-threads.ps1`,
+  which raises those threads in the run's own WebKit GPU processes to Normal
+  every 250 ms until the run ends. It needs no administrator rights.
+- The e2e tests run one page at a time; more than one worker has not been
+  tried with that watcher in place. A full run takes about 10 minutes.
 - The test machine's WebKit has no Web Audio, so sound is checked by ear on
   the phone, not by the tests.
 
