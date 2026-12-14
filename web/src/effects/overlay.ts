@@ -29,6 +29,10 @@ export interface OverlaySpec {
   cues: { cue: Cue; at: number }[];
   /** Draws into the stage and returns the tracks; shake(px) adds to this frame's shake. */
   build(stage: Container, size: { W: number; H: number }, shake: (px: number) => void): Track[];
+  /** Runs once when the effect ends or is skipped, to undo what it did to the page outside the canvas. */
+  cleanup?(): void;
+  /** Extra data attributes on the overlay, for tests. */
+  data?: Record<string, string>;
 }
 
 /** A tap must not skip the effect it just started; taps after this count. */
@@ -40,6 +44,7 @@ export async function runOverlay(spec: OverlaySpec): Promise<Playing> {
   overlay.className = 'effect-overlay';
   overlay.dataset.testid = 'effect';
   overlay.dataset.effect = spec.effect;
+  Object.assign(overlay.dataset, spec.data);
   overlay.setAttribute('role', 'img');
   overlay.setAttribute('aria-label', `${spec.label}. Tap to skip.`);
   overlay.appendChild(app.canvas);
@@ -69,6 +74,8 @@ export async function runOverlay(spec: OverlaySpec): Promise<Playing> {
     cancelAnimationFrame(raf);
     spec.sound.stop();
     spec.root.style.transform = '';
+    spec.cleanup?.();
+    stage.filters = [];
     stage.removeChildren().forEach((c) => c.destroy({ children: true }));
     app.render();
     overlay.remove();

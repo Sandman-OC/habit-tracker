@@ -69,6 +69,10 @@ export const EFFECTS: Record<string, EffectEntry> = {
     name: 'Résumé Strike',
     load: async () => (await import('./resume/strike.ts')).playResumeStrike,
   },
+  'iron-drop': {
+    name: 'Iron Drop',
+    load: async () => (await import('./iron/drop.ts')).playIronDrop,
+  },
 };
 
 export async function loadTickEffect(slug: string): Promise<TickEffect> {

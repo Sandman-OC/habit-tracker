@@ -109,6 +109,31 @@ export class DeformBody {
     if (!this.limp) this.setMood('hurt', now + 380);
   }
 
+  /**
+   * Flattens the body under a weight landing on its head, and holds it flat,
+   * as after a KO, until release() lets it spring back up.
+   */
+  crush(force: number) {
+    this.hit = { x: this.def.width / 2 + PAD, y: this.def.zones.head.y + PAD, dx: 0, dy: 1 };
+    this.squash.kick(force);
+    this.lean.kick(0);
+    this.twist.kick(0);
+    this.dent.kick(Math.min(1.6, force));
+    this.limp = true;
+    this.setMood('ko');
+  }
+
+  /** Lets a crushed body spring back; it overshoots tall before it settles. */
+  release() {
+    this.limp = false;
+    this.setMood('idle');
+  }
+
+  /** The body's height now as a share of its drawn height, from the squash alone. */
+  get heightFactor(): number {
+    return 1 / (1 + this.squash.x * 1.1);
+  }
+
   /** The strength of the current distortion, 0 at rest; the tests read it to see the body bend and recover. */
   get distortion(): number {
     return Math.abs(this.squash.x) + Math.abs(this.lean.x) + Math.abs(this.twist.x) + Math.abs(this.dent.x);

@@ -9,7 +9,8 @@
 // data": tapping a ticked switch takes back tonight's last tick and removes
 // its row; rows where a tap adds another tick get a separate minus. A habit
 // without its own effect yet plays a burst in its colour and shows no Play
-// button; ticking all three daily habits plays FULL CLEAR.
+// button; gym plays its own Iron Drop; ticking all three daily habits plays
+// FULL CLEAR.
 import { expect, test, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
@@ -21,10 +22,11 @@ const TUE_9PM = '2026-12-15T10:00:00.000Z';
 const WED_9PM = '2026-12-16T10:00:00.000Z';
 
 const BURST_RUN_MS = 1400;
+const IRON_DROP_RUN_MS = 2200;
 const SEAL_SLAM_RUN_MS = 2600;
 const RESUME_STRIKE_RUN_MS = 2400;
 /** How long to run each effect past its end, by its data-effect name. */
-const RUN_MS: Record<string, number> = { burst: BURST_RUN_MS, 'seal-slam': SEAL_SLAM_RUN_MS, 'resume-strike': RESUME_STRIKE_RUN_MS };
+const RUN_MS: Record<string, number> = { burst: BURST_RUN_MS, 'seal-slam': SEAL_SLAM_RUN_MS, 'resume-strike': RESUME_STRIKE_RUN_MS, 'iron-drop': IRON_DROP_RUN_MS };
 const FULL_CLEAR_RUN_MS = 2500;
 
 /**
@@ -118,9 +120,9 @@ test('every row ticks: three daily habits play FULL CLEAR, a met gym quota takes
 
     // Gym past its quota: the tick plays and is saved as an extra.
     await page.getByTestId('switch-gym').tap();
-    await expect(fx).toHaveAttribute('data-effect', 'burst');
+    await expect(fx).toHaveAttribute('data-effect', 'iron-drop');
     await expect(fx).toHaveAttribute('aria-label', /OPTIONAL EXTRA · 3 \/ 2 THIS WEEK/);
-    await page.clock.fastForward(BURST_RUN_MS);
+    await page.clock.fastForward(IRON_DROP_RUN_MS);
     await expect(page.getByTestId('switch-gym')).toBeChecked();
     await expect(page.getByTestId('hint-gym')).toHaveText('3 / 2 this week · +1 extra');
     await expect(page.getByTestId('badge-gym')).toHaveText('QUOTA MET');
@@ -175,7 +177,7 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
     expect(await habit(page, server.url, 'water')).toMatchObject({ tonight: 1, met: true });
 
     // Gym, once a night: the switch takes it back too, and the extra goes with it.
-    await tickAndPlay(page, 'gym', 'burst');
+    await tickAndPlay(page, 'gym', 'iron-drop');
     await page.getByTestId('switch-gym').tap();
     await expect(page.getByTestId('switch-gym')).not.toBeChecked();
     await expect(page.getByTestId('badge-gym')).toHaveText('OPTIONAL EXTRA');

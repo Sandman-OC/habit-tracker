@@ -89,8 +89,8 @@ once its activity is unlocked, and a real switch.
   tonight shows QUOTA MET instead. Extra ticks show as hollow pips.
 - **Play** appears once a habit has a tick tonight and its activity is built.
   It opens the activity, which stays playable until the night ends at 4 AM.
-  So far the evening check-in's Strike the Slacker and job applications'
-  Résumé Shuriken are built.
+  So far the evening check-in's Strike the Slacker, job applications'
+  Résumé Shuriken and gym's Iron Slam are built.
 - The heading counts the daily habits done, such as `2 / 3 DAILY`.
 
 The rules for what a row shows and what a tap does are pure functions in
@@ -122,6 +122,7 @@ the first time it plays.
 
 - `seal-slam`, the evening check-in's, is the seal slam below.
 - `resume-strike`, job applications', is Résumé Strike below.
+- `iron-drop`, gym's, is **Iron Drop**: see Iron Slam below.
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -262,6 +263,48 @@ The game sits in `web/src/effects/fight/`, built to take more thugs later
 
 A new thug is a new fighter file passed to the same engine.
 
+## Iron Drop and Iron Slam
+
+Gym's check-off and activity live in `web/src/effects/iron/`.
+
+**Iron Drop** (`drop.ts`, about 2.1 seconds) plays when you tick gym:
+
+1. A barbell loaded with one plate a side per gym session this week falls
+   onto the screen with speed lines behind it.
+2. At 260 ms it lands: two hard impact frames (black, then white) with the
+   bar's silhouette, a shockwave, and the screen cracks out from the bar in
+   orange. The gym row squashes flat under it and wobbles back, and the
+   screen shakes.
+3. ドゴォン ("dogon", a heavy crash) slams in with dust, white sparks and
+   the tick's line, such as `1 / 2 THIS WEEK`.
+4. The tick that meets the week's quota adds a gold **QUOTA MET**; a tick
+   past it adds **BONUS ROUND** over its `OPTIONAL EXTRA · 3 / 2 THIS WEEK`
+   line.
+
+**Iron Slam** opens from gym's Play button. It has no score and no timer:
+
+1. Tap **LIFT**. The Excuse, a smug lounger in a tracksuit waving a note,
+   stands on the gym floor saying things like "Leg day tomorrow."
+2. Tap anywhere, fast, to press the bar overhead. Each tap is a rep; the
+   bar sinks back between taps, so slow taps never get it up. The bar
+   carries one plate a side per gym session this week (at least one, at
+   most six), and each plate makes it a tap heavier and sink a little
+   faster.
+3. Overhead, SWIPE DOWN appears. Swipe down and the bar slams onto the
+   Excuse: a hit-stop, three black-and-white impact frames, a shockwave,
+   the floor cracks, ドゴォッ and CRUSHED. Its body squashes flat on the
+   fight's bendable mesh (`DeformBody.crush`) and stays flat under the bar.
+4. There is no blood: white sparks fly and its note tears into paper scraps
+   that flutter to the floor.
+5. After about 1.6 seconds it peels itself up, springs back with a wobble,
+   says "That didn't count.", and the bar is back in your hands. Leave with
+   the ✕.
+
+`rules.ts` holds the numbers (plates, taps, sinking, crush strength),
+`excuse.ts` the Excuse's drawing, `slam.ts` the activity, and `barbell.ts`
+the barbell and crack drawing both share. `components/IronSlamScreen.tsx`
+is its start screen.
+
 ## Sound and vibration
 
 - **Sound** is made in code with the Web Audio API (`sound.ts`): oscillators
@@ -280,7 +323,8 @@ A new thug is a new fighter file passed to the same engine.
   tick. A punch is a drag, not a switch toggle, so iOS gives it no tick;
   punches have sound only.
 - Résumé Shuriken's throws are flicks, not switch toggles, so they have
-  sound only too.
+  sound only too. Iron Slam's LIFT is a switch; its reps and the slam have
+  sound only.
 
 ## Add to Home Screen
 
@@ -308,7 +352,8 @@ path is `/data`; it lives in `components/DataPage.tsx`.
 - `npm test` also runs `web/test/`: the Critical rate and effect lengths, and
   the fight's rules: drag to power and aim, tier damage, round length and the
   best K.O. time, a water target above one glass on the checklist, and
-  Résumé Shuriken's flick, gold and damage rules.
+  Résumé Shuriken's flick, gold and damage rules, and Iron Slam's pace:
+  fast taps get the bar overhead, one a second never does.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -329,6 +374,10 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   and ticks them again. `resume.spec.ts` ticks job applications to see
   SENT, WEEK CLEARED and EXTRA, then plays Résumé Shuriken with touch taps
   and a flick: a gold hit, plain hits, the shred and the Ghoster rising again.
+  `iron.spec.ts` ticks gym to meet its quota and past
+  it (Iron Drop's impact frame, squashed row, QUOTA MET and BONUS ROUND),
+  then plays Iron Slam: taps lift the bar, it sinks when left, a swipe down
+  crushes the Excuse under an impact frame, and it springs back.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -356,6 +405,8 @@ web/src/effects/fight/        Strike the Slacker: rules, engine, thugs
 web/src/effects/resume/       Résumé Strike and Résumé Shuriken
 web/src/components/FightScreen.tsx  the fight's ready and result screens
 web/src/components/ShurikenScreen.tsx  Résumé Shuriken's screen
+web/src/effects/iron/         gym's Iron Drop and Iron Slam
+web/src/components/IronSlamScreen.tsx  Iron Slam's start screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests

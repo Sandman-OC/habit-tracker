@@ -30,7 +30,10 @@ export type Cue =
   | 'fling'
   | 'thunk'
   | 'stamp'
-  | 'shred';
+  | 'shred'
+  | 'clang'
+  | 'crunch'
+  | 'clank';
 
 const MUTE_KEY = 'habit.muted';
 
@@ -273,6 +276,27 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
   },
   shred(k, t) {
     for (let i = 0; i < 10; i++) k.noise('bandpass', 2000 + Math.random() * 2500, 1500 + Math.random() * 1500, t + i * 0.04, 0.06, 0.45, 2);
+  },
+  clang(k, t) {
+    // Inharmonic partials ring like struck iron rather than a tuned bell.
+    for (const [f, peak] of [
+      [196, 0.5],
+      [523, 0.3],
+      [1187, 0.18],
+      [1931, 0.12],
+      [2873, 0.08],
+    ] as const)
+      k.osc('triangle', f, f * 0.995, t, 1.1, peak);
+    k.noise('highpass', 6000, 2500, t, 0.06, 0.9);
+  },
+  crunch(k, t) {
+    for (let i = 0; i < 9; i++) k.noise('bandpass', 700 + Math.random() * 2600, 400, t + Math.random() * 0.22, 0.06, 0.7, 3);
+    k.noise('lowpass', 1800, 90, t, 0.3, 0.8);
+  },
+  clank(k, t) {
+    k.osc('triangle', 880, 760, t, 0.14, 0.35);
+    k.osc('square', 1460, 1300, t, 0.05, 0.12);
+    k.noise('highpass', 4000, 2000, t, 0.04, 0.5);
   },
   fanfare(k, t) {
     const chords = [
