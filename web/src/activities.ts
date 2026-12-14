@@ -8,6 +8,7 @@ import { ShurikenScreen } from './components/ShurikenScreen.tsx';
 import { IronSlamScreen } from './components/IronSlamScreen.tsx';
 import { TagTeamScreen } from './components/TagTeamScreen.tsx';
 import { LightsOutScreen } from './components/LightsOutScreen.tsx';
+import { ScrubScreen } from './components/ScrubScreen.tsx';
 import type { Sound } from './effects/sound.ts';
 
 /**
@@ -36,6 +37,7 @@ export const ACTIVITIES: Record<string, ActivityEntry> = {
   'tag-team': { name: 'Tag Team', Screen: TagTeamScreen },
   'lights-out': { name: 'Lights Out', Screen: LightsOutScreen },
   'couch-escape': { name: 'Couch Escape', Screen: CouchScreen },
+  'scrub-down': { name: 'Scrub Down', Screen: ScrubScreen },
 };
 
 export const activityOf = (h: HabitToday): ActivityEntry | null => (h.minigame ? (ACTIVITIES[h.minigame] ?? null) : null);

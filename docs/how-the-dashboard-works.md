@@ -94,8 +94,8 @@ Play button once its activity is unlocked, and a real switch.
   It opens the activity, which stays playable until the night ends at 4 AM.
   So far the evening check-in's Strike the Slacker, job applications'
   Résumé Shuriken, gym's Iron Slam, drink water's Tidal Cannon, friends
-  hang out's Tag Team, slept 7.5 hours' Lights Out and 30 minutes
-  walking's Couch Escape are built.
+  hang out's Tag Team, slept 7.5 hours' Lights Out, 30 minutes walking's
+  Couch Escape and clean spaces' Scrub Down are built.
 - The DAILY heading counts the daily habits done, such as `2 / 6`.
 
 The rules for what a row shows and what a tap does are pure functions in
@@ -136,6 +136,8 @@ the first time it plays.
   and Lights Out below).
 - `stride-dash`, 30 minutes walking's, is Stride Dash (see Stride Dash and
   Couch Escape below).
+- `sparkle-sweep`, clean spaces', is Sparkle Sweep (see Sparkle Sweep and
+  Scrub Down below).
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -497,6 +499,47 @@ play; the first tap unlocks sound. There is no score and no timer.
 The numbers live in `effects/walk/rules.ts`, the drawings of the sneaker,
 runner and Wraith in `drawings.ts`, and the game in `couch.ts`.
 
+## Sparkle Sweep and Scrub Down
+
+Clean spaces' tick plays **Sparkle Sweep** (`effects/clean/sweep.ts`), about
+2 seconds:
+
+1. A grey dust cloud hangs over the clean spaces row on the dimmed screen.
+2. A broom blurs across the row left to right (140 to 440 ms), then back
+   (500 to 800 ms), with ghost copies and speed lines behind it. Each
+   stroke wipes away the dust it passes.
+3. At 800 ms the last of the dust bursts into white four-point sparkles
+   with a white flash and pale blue rays.
+4. キラーン ("kiraan", the sound word for a shine) pops with a glint, then
+   **SPOTLESS**, then the tick's week line from `tickLine()`: gold
+   `QUOTA MET · 1 / 1 THIS WEEK` on the tick that meets the quota, pale blue
+   `OPTIONAL EXTRA · 2 / 1 THIS WEEK` past it.
+5. Its sounds are two bristly sweeps, a glitter of pings and a ringing
+   shine, with the gold chime on QUOTA MET.
+
+Once clean spaces is ticked, its Play button opens **Scrub Down** against
+the Dust Tyrant, a crowned heap of dust wearing twelve pieces of junk as
+armour (`components/ScrubScreen.tsx`, `effects/clean/`). It opens straight
+into play; the first touch unlocks sound. There is no score and no timer.
+
+1. Grime covers the whole screen, with the room and the Tyrant faintly
+   showing through.
+2. Drag a finger to scrub; a sponge follows it. One pass wipes a little
+   over half the grime under it, so each stretch needs going back and
+   forth. Holding still wipes nothing. The bar at the bottom shows how
+   clean the room is.
+3. The screen is split into 12 patches. Each patch wiped clean knocks a
+   piece of junk off the Tyrant: it flies off spinning, with ポイッ ("poi",
+   a toss), white sparkles and paper scraps.
+4. At 90% clean the game holds still for 120 ms, then a white polish flash,
+   rays, sparkles, キラーン and SPOTLESS. The rest of the grime melts away
+   and the Tyrant shines white and shrinks to nothing.
+5. About 2.8 seconds later it returns with its junk under fresh grime.
+   Scrub as often as you like; ✕ goes back to tonight's list.
+
+The wiping rules live in `effects/clean/rules.ts`, the drawings of the
+Tyrant, junk, broom and sponge in `art.ts`, and the game in `scrub.ts`.
+
 ## Sound and vibration
 
 - **Sound** is made in code with the Web Audio API (`sound.ts`): oscillators
@@ -525,6 +568,8 @@ runner and Wraith in `drawings.ts`, and the game in `couch.ts`.
   switch toggles, so they have sound only.
 - Couch Escape's footfalls are taps on its stage, not switch toggles, so
   they have sound only.
+- Scrub Down has no start button, so it has sound only: a squeak as you
+  scrub, a clonk for each piece of junk and a shine for the polish.
 
 ## Add to Home Screen
 
@@ -559,10 +604,12 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   Lights Out's rules: a
   tap flops and a held pillow slams, a quick swipe through a bubble sends it
   away while one beside it or a resting finger does not, and the third
-  slam bursts the Doomscroller, and Couch Escape's run:
+  slam bursts the Doomscroller, Couch Escape's run:
   alternating thumbs are strides and one thumb stumbles, 5 taps a second
   kick after about 5 seconds at top speed, 3 a second keep the Wraith back
-  but never kick, and standing still it catches you in 2 seconds.
+  but never kick, and standing still it catches you in 2 seconds,
+  Sparkle Sweep's gold and extra lines, and Scrub Down's wiping: one pass leaves grime, back and forth polishes, and
+  which patches count as clean.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -611,6 +658,11 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   until the Wraith grabs you, alternating thumbs reach top speed and fill
   the kick meter, and the flying kick bursts the Wraith into stuffing under
   an impact frame before it comes back. At 4 AM the game closes.
+  `clean.spec.ts` ticks clean spaces to meet its quota and past it and
+  steps Sparkle Sweep through its dust, two strokes, sparkles and
+  SPOTLESS, then plays Scrub Down with touch strokes: a tap wipes nothing,
+  a clean patch knocks junk off, back and forth to the polish flash, and
+  the Tyrant returning under fresh grime.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -646,8 +698,10 @@ web/src/effects/friends/      Squad Up and Tag Team
 web/src/components/TagTeamScreen.tsx  Tag Team's start screen
 web/src/effects/sleep/        Full Recharge and Lights Out: rules, moon, game
 web/src/components/LightsOutScreen.tsx  Lights Out's screen
-web/src/effects/walk/          Stride Dash and Couch Escape: rules, drawings, game
+web/src/effects/walk/         Stride Dash and Couch Escape: rules, drawings, game
 web/src/components/CouchScreen.tsx  Couch Escape's screen
+web/src/effects/clean/        Sparkle Sweep and Scrub Down: rules, drawings, game
+web/src/components/ScrubScreen.tsx  Scrub Down's screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests

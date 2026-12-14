@@ -14,8 +14,9 @@
 // button, while water plays its own Tidal Burst and unlocks Tidal Cannon,
 // 30 minutes walking plays its own Stride Dash and unlocks Couch Escape,
 // gym plays its own Iron Drop, friends plays its own Squad Up and unlocks
-// Tag Team, and sleep plays its own Full Recharge and unlocks Lights Out;
-// ticking all six daily habits plays FULL CLEAR.
+// Tag Team, sleep plays its own Full Recharge and unlocks Lights Out, and
+// clean spaces plays its own Sparkle Sweep and unlocks Scrub Down; ticking
+// all six daily habits plays FULL CLEAR.
 import { expect, test, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
@@ -34,6 +35,7 @@ const RESUME_STRIKE_RUN_MS = 2400;
 const SQUAD_UP_RUN_MS = 2200;
 const FULL_RECHARGE_RUN_MS = 2100;
 const STRIDE_DASH_RUN_MS = 2200;
+const SPARKLE_SWEEP_RUN_MS = 2100;
 /** How long to run each effect past its end, by its data-effect name. */
 const RUN_MS: Record<string, number> = {
   burst: BURST_RUN_MS,
@@ -44,6 +46,7 @@ const RUN_MS: Record<string, number> = {
   'squad-up': SQUAD_UP_RUN_MS,
   'full-recharge': FULL_RECHARGE_RUN_MS,
   'stride-dash': STRIDE_DASH_RUN_MS,
+  'sparkle-sweep': SPARKLE_SWEEP_RUN_MS,
 };
 const FULL_CLEAR_RUN_MS = 2500;
 
@@ -88,8 +91,8 @@ async function tickAndPlay(page: Page, id: string, effect: keyof typeof RUN_MS) 
 
 const DAILY = ['check-in', 'diet', 'water', 'walk', 'softdev', 'sleep'];
 const WEEKLY = ['food-prep', 'gym', 'friends', 'clean', 'job-applications'];
-/** The four habits whose own effect and activity are still to be built: a colour burst, and no Play. */
-const BURST_ONLY = ['diet', 'softdev', 'food-prep', 'clean'];
+/** The three habits whose own effect and activity are still to be built: a colour burst, and no Play. */
+const BURST_ONLY = ['diet', 'softdev', 'food-prep'];
 
 test('every row ticks: six daily habits play FULL CLEAR, new habits burst with no Play, a met gym quota takes an optional extra, job applications count each tap', async ({ page }, info) => {
   test.slow();
@@ -156,9 +159,11 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     await expect(page.getByTestId('play-walk')).toBeVisible();
     await expect(page.getByTestId('play-sleep')).toBeVisible();
 
-    // The new weekly habits: food prep meets 2, friends and clean spaces meet 1.
-    for (const id of ['food-prep', 'clean']) await tickAndPlay(page, id, 'burst');
+    // The new weekly habits: food prep meets 2, friends and clean spaces meet 1; clean spaces sweeps and unlocks Scrub Down.
+    await tickAndPlay(page, 'food-prep', 'burst');
     await tickAndPlay(page, 'friends', 'squad-up');
+    await tickAndPlay(page, 'clean', 'sparkle-sweep');
+    await expect(page.getByTestId('play-clean')).toBeVisible();
     for (const id of ['food-prep', 'friends', 'clean']) {
       await expect(page.getByTestId(`switch-${id}`)).toBeChecked();
       await expect(page.getByTestId(`badge-${id}`)).toHaveText('QUOTA MET');

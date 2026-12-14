@@ -89,6 +89,10 @@ export const EFFECTS: Record<string, EffectEntry> = {
     name: 'Stride Dash',
     load: async () => (await import('./walk/stride.ts')).playStrideDash,
   },
+  'sparkle-sweep': {
+    name: 'Sparkle Sweep',
+    load: async () => (await import('./clean/sweep.ts')).playSparkleSweep,
+  },
 };
 
 export async function loadTickEffect(slug: string): Promise<TickEffect> {

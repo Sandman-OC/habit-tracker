@@ -52,7 +52,13 @@ export type Cue =
   | 'step'
   | 'kick'
   | 'stuffing'
-  | 'poof';
+  | 'poof'
+  | 'sweep'
+  | 'sparkle'
+  | 'kiran'
+  | 'scrub'
+  | 'knock'
+  | 'polish';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -441,6 +447,40 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     // Soft, airy bursts: a pillow splitting rather than anything breaking.
     k.noise('lowpass', 2500, 200, t, 0.5, 0.9, 0.7);
     for (let i = 0; i < 5; i++) k.noise('bandpass', 1500 + Math.random() * 2000, 800, t + 0.05 + i * 0.06, 0.12, 0.3, 1.5);
+  },
+  // Sparkle Sweep and Scrub Down: a broom, glitter, a shine, a scrubbing pad.
+  sweep(k, t) {
+    // Bristles: a dry band of noise rising, with a scratchy top.
+    k.noise('bandpass', 1200, 4200, t, 0.3, 0.7, 1.5);
+    k.noise('highpass', 6000, 3500, t + 0.03, 0.22, 0.25);
+  },
+  sparkle(k, t) {
+    for (let i = 0; i < 9; i++) {
+      const f = 2600 + Math.random() * 3200;
+      k.osc('sine', f, f * 1.02, t + i * 0.035 + Math.random() * 0.02, 0.22, 0.09);
+    }
+    k.noise('bandpass', 8000, 12000, t, 0.4, 0.15, 6);
+  },
+  kiran(k, t) {
+    // The shine's "kiraan": a bright ping that rings and rises a little.
+    for (const [f, peak] of [
+      [1975.5, 0.2],
+      [2637, 0.12],
+      [3951, 0.07],
+    ] as const)
+      k.osc('sine', f, f * 1.06, t, 0.9, peak);
+    k.osc('triangle', 987.77, 1046.5, t, 0.5, 0.08);
+  },
+  scrub(k, t) {
+    k.noise('bandpass', 1600 + Math.random() * 900, 900, t, 0.09, 0.35, 2.5);
+  },
+  knock(k, t) {
+    k.osc('triangle', 300, 140, t, 0.14, 0.5);
+    k.noise('bandpass', 1200, 500, t, 0.05, 0.5, 2);
+  },
+  polish(k, t) {
+    k.noise('highpass', 3000, 9000, t, 0.5, 0.4);
+    for (const [i, f] of [783.99, 1046.5, 1318.5, 1568, 2093].entries()) k.osc('sine', f, f, t + i * 0.05, 1.2, 0.12);
   },
   fanfare(k, t) {
     const chords = [
