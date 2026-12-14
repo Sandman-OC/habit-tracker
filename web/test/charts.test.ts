@@ -109,9 +109,9 @@ test('a tick saved before its habit says it was added moves the habit’s start 
   assert.equal(habitStart(unticked, t.ticks), '2026-12-01');
 });
 
-test('the race ranks the most consistent first, breaks a tie by ticks, and each runner ends at its share', () => {
+test('the race ranks the most consistent first and each runner ends at its share', () => {
   // Nights 1 to 4 have ended; tonight is the 5th.
-  // check-in 4 of 4; water 2 of 4; walk 2 of 4 but with fewer ticks; diet 1 of 4.
+  // check-in 4 of 4; water 2 of 4 and met tonight; walk 2 of 4; diet 1 of 4.
   const t = tracker(
     [
       ['check-in', 1],
@@ -148,22 +148,27 @@ test('the race ranks the most consistent first, breaks a tie by ticks, and each 
   assert.deepEqual(r.runners[3]!.progress, [0, 0.25, 0.25, 0.25, 0.25]);
 });
 
-test('a tie on share and ticks goes to the checklist’s order, and a habit with nothing to count yet comes last', () => {
-  const t = tracker([['walk', 1], ['diet', 1]], 2);
-  const filter = filterOf(['walk', 'diet', 'sleep']);
+test('a tie on share goes to the habit with more ticks, then to the checklist’s order, and a habit with nothing to count yet comes last', () => {
+  // Tonight is the 2nd, in the week of 30 November. Walk and diet met night 1;
+  // friends (1 a week) and job applications (5 a week) met this week, job
+  // applications with five ticks. Every one of them is at 100%.
+  const jobs = Array.from({ length: 5 }, (): ['job-applications', number] => ['job-applications', 1]);
+  const t = tracker([['walk', 1], ['diet', 1], ['friends', 1], ...jobs], 2);
+  const filter = filterOf(['walk', 'diet', 'sleep', 'friends', 'job-applications']);
+  // Habits handed over in reverse, so the checklist's order is read, not kept.
+  const rank = (habits: typeof t.habits) =>
+    standings([...habits].reverse(), t.ticks, filter, t.tonight).map((s) => [s.habit.id, s.consistency.ratio, s.ticks]);
   // Unticked, sleep's night 1 counts against it as a miss.
-  assert.deepEqual(standings(t.habits, t.ticks, filter, t.tonight).map((s) => [s.habit.id, s.consistency.ratio]), [
-    ['diet', 1],
-    ['walk', 1],
-    ['sleep', 0],
+  assert.deepEqual(rank(t.habits), [
+    ['job-applications', 1, 5],
+    ['diet', 1, 1],
+    ['walk', 1, 1],
+    ['friends', 1, 1],
+    ['sleep', 0, 0],
   ]);
   // Added after tonight, sleep has no night to count yet.
   const late = t.habits.map((h) => (h.id === 'sleep' ? { ...h, createdAt: '2026-12-03T09:00:00.000Z' } : h));
-  assert.deepEqual(standings(late, t.ticks, filter, t.tonight).map((s) => [s.habit.id, s.consistency.ratio]), [
-    ['diet', 1],
-    ['walk', 1],
-    ['sleep', null],
-  ]);
+  assert.deepEqual(rank(late).at(-1), ['sleep', null, 0]);
 });
 
 test('a tick’s time of day is read in Sydney, summer time or not, and a habit’s usual time spans midnight', () => {
