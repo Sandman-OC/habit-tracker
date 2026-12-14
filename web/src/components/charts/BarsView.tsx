@@ -42,7 +42,7 @@ export function BarsView({ habits, all, ticks, filter, tonight }: ViewProps) {
           <li key={r.habit.id} className="bar-row" data-testid={`bar-${r.habit.id}`} style={{ ['--habit' as string]: habitColour(r.habit.id), ['--i' as string]: i }}>
             <span className="bar-name">{shortName(r.habit.name)}</span>
             <span className="bar-track">
-              <span className="bar-fill" style={{ width: `${(r.value / max) * 100}%` }} />
+              <span className="chart-bar" style={{ width: `${(r.value / max) * 100}%` }} />
             </span>
             <span className="bar-value" data-testid="bar-value">
               {r.label}
