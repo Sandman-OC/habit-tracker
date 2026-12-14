@@ -2,6 +2,9 @@
 // habits; restarting the server must not re-run them or lose rows. Migration
 // 0002 (HAT-20 plan, piece 1) must carry every existing check-in over with its
 // id, night, source and times, as the night's first tick and no extra.
+// Migration 0003 takes journaling off the checklist (the captain: "I’m not
+// interested in journaling! Just my specific habit suggestions please")
+// without changing another habit or losing a check-in.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -29,9 +32,10 @@ test('a database file keeps its rows and migrations across reopening', () => {
       [
         { version: 1, name: '0001_create_habits_and_checkins.sql' },
         { version: 2, name: '0002_checklist_and_weekly_quotas.sql' },
+        { version: 3, name: '0003_retire_journaling.sql' },
       ],
     );
-    assert.equal(Number(second.prepare('SELECT COUNT(*) AS n FROM habits').get()!.n), 6);
+    assert.equal(Number(second.prepare('SELECT COUNT(*) AS n FROM habits').get()!.n), 5);
     assert.equal(Number(second.prepare('SELECT COUNT(*) AS n FROM checkins').get()!.n), 1);
     second.close();
   } finally {
@@ -80,7 +84,7 @@ test('migration 0002 carries a live-shaped database over without losing a check-
     const db = openDatabase(path);
     assert.deepEqual(
       db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((r) => Number(r.version)),
-      [1, 2],
+      [1, 2, 3],
     );
     const after = db
       .prepare('SELECT id, day, checked_at, source, celebrated_at, seq, week, week_seq, target_count, period, extra FROM checkins ORDER BY id')
@@ -111,7 +115,6 @@ test('migration 0002 carries a live-shaped database over without losing a check-
         { id: 'check-in', target_count: 1, period: 'day', per_night: 1, effect: 'seal-slam', minigame: 'strike-the-slacker' },
         { id: 'water', target_count: 1, period: 'day', per_night: 1, effect: 'tidal-burst', minigame: 'tidal-cannon' },
         { id: 'stretches', target_count: 1, period: 'day', per_night: 1, effect: 'elastic-snap', minigame: 'tear-the-knot' },
-        { id: 'journal', target_count: 1, period: 'day', per_night: 1, effect: 'ink-slash', minigame: 'ink-edge' },
         { id: 'gym', target_count: 2, period: 'week', per_night: 1, effect: 'iron-drop', minigame: 'iron-slam' },
         { id: 'job-applications', target_count: 5, period: 'week', per_night: null, effect: 'resume-strike', minigame: 'resume-shuriken' },
       ],
@@ -131,6 +134,92 @@ test('migration 0002 carries a live-shaped database over without losing a check-
     const again = service.checkIn('tap');
     assert.equal(again.alreadyCheckedIn, true);
     assert.equal(again.checkin.id, 9);
+    db.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** A database file as the checklist server shipped it, before 0003: only 0001 and 0002 ran. */
+function shippedChecklistDatabase(dir: string) {
+  const shipped = join(dir, 'shipped-migrations');
+  mkdirSync(shipped);
+  for (const name of ['0001_create_habits_and_checkins.sql', '0002_checklist_and_weekly_quotas.sql']) {
+    copyFileSync(join(MIGRATIONS_DIR, name), join(shipped, name));
+  }
+  const path = join(dir, 'habit.db');
+  return { path, db: openDatabase(path, shipped) };
+}
+
+const FIVE_HABITS = ['check-in', 'water', 'stretches', 'gym', 'job-applications'];
+
+test('migration 0003 deletes the journaling habit where no journal tick exists', () => {
+  const dir = tempDir();
+  try {
+    const { path, db: old } = shippedChecklistDatabase(dir);
+    const service = createHabitService({ db: old, now: () => new Date('2026-12-14T09:30:00Z') }); // Mon 8:30 PM
+    service.checkIn('tap');
+    service.checkIn('tap', 'water');
+    const before = old.prepare('SELECT * FROM checkins ORDER BY id').all().map((r) => ({ ...r }));
+    old.close();
+
+    const db = openDatabase(path);
+    assert.deepEqual(db.prepare("SELECT id FROM habits WHERE id = 'journal'").all(), []);
+    assert.deepEqual(db.prepare('SELECT id FROM habits ORDER BY sort_order').all().map((r) => r.id), FIVE_HABITS);
+    assert.deepEqual(db.prepare('SELECT * FROM checkins ORDER BY id').all().map((r) => ({ ...r })), before);
+    db.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('migration 0003 archives journaling where journal ticks exist, and keeps every tick and every other habit as it was', () => {
+  const dir = tempDir();
+  try {
+    const { path, db: old } = shippedChecklistDatabase(dir);
+    let now = new Date();
+    const service = createHabitService({ db: old, now: () => now });
+    // Three nights of the week of Monday 14 December as the checklist recorded
+    // them: journal ticked on two, the second said in chat after midnight with
+    // its reward not yet played.
+    const nights: Array<[utc: string, source: 'chat' | 'tap', habits: string[]]> = [
+      ['2026-12-14T09:30:00Z', 'tap', ['check-in', 'water', 'journal', 'gym', 'job-applications']], // Mon 8:30 PM
+      ['2026-12-15T10:10:00Z', 'tap', ['check-in', 'stretches', 'job-applications', 'job-applications']], // Tue 9:10 PM
+      ['2026-12-16T13:40:00Z', 'chat', ['check-in', 'water', 'stretches', 'journal', 'gym']], // Thu 12:40 AM, Wednesday's night
+    ];
+    for (const [utc, source, habits] of nights) {
+      now = new Date(utc);
+      for (const habit of habits) {
+        const tick = service.checkIn(source, habit).checkin;
+        if (source === 'tap') service.markSeen(tick.id);
+      }
+    }
+    const ticksBefore = old.prepare('SELECT * FROM checkins ORDER BY id').all().map((r) => ({ ...r }));
+    const othersBefore = old.prepare("SELECT * FROM habits WHERE id != 'journal' ORDER BY sort_order").all().map((r) => ({ ...r }));
+    const weeklyBefore = old.prepare('SELECT * FROM weekly_progress ORDER BY habit_id, week').all().map((r) => ({ ...r }));
+    old.close();
+
+    const db = openDatabase(path);
+    assert.equal(ticksBefore.filter((r) => r.habit_id === 'journal').length, 2);
+    assert.deepEqual(db.prepare('SELECT * FROM checkins ORDER BY id').all().map((r) => ({ ...r })), ticksBefore);
+    assert.deepEqual(db.prepare("SELECT * FROM habits WHERE id != 'journal' ORDER BY sort_order").all().map((r) => ({ ...r })), othersBefore);
+    assert.deepEqual(db.prepare('SELECT * FROM weekly_progress ORDER BY habit_id, week').all().map((r) => ({ ...r })), weeklyBefore);
+    const journal = db.prepare("SELECT name, archived_at FROM habits WHERE id = 'journal'").get()!;
+    assert.equal(journal.name, 'Journaling');
+    assert.match(String(journal.archived_at), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+
+    // The checklist, what is left tonight and the chat's habit list leave it out, and it takes no new tick.
+    now = new Date('2026-12-17T10:00:00Z'); // Thu 9 PM
+    const after = createHabitService({ db, now: () => now });
+    assert.deepEqual(after.today().habits.map((h) => h.id), FIVE_HABITS);
+    assert.deepEqual(after.status().left.map((h) => h.id), FIVE_HABITS.filter((id) => id !== 'gym'));
+    assert.deepEqual(after.habitList().map((h) => h.id), FIVE_HABITS);
+    assert.throws(() => after.checkIn('tap', 'journal'), /No habit called 'journal'/);
+    // The other habits read the same ticks: gym met at 2, three job applications, a streak of 3.
+    const habit = (id: string) => after.today().habits.find((h) => h.id === id)!;
+    assert.deepEqual([habit('gym').week, habit('gym').met], [2, true]);
+    assert.deepEqual([habit('job-applications').week, habit('job-applications').remaining], [3, 2]);
+    assert.deepEqual(after.today().streak, { current: 3, best: 3, doneTonight: false });
     db.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -34,10 +34,10 @@ test('the footer’s Data link opens a read-only tab per table and view', async 
     await page.getByTestId('data-link').tap();
     await expect(page).toHaveURL(/\/data$/);
     await expect(page.getByRole('tab')).toHaveText([
-      /^habits6$/,
+      /^habits5$/,
       /^checkins8$/,
       /^weekly_progress3view$/,
-      /^schema_migrations2$/,
+      /^schema_migrations3$/,
     ]);
 
     // habits: its per_night is NULL for job applications, shown as a muted NULL.

@@ -5,7 +5,7 @@ import type { Checkin, HabitToday } from './api.ts';
  * Pure functions of the server's numbers, so tests read them without a page.
  */
 
-export type IconName = 'seal' | 'drop' | 'stretch' | 'pen' | 'bar' | 'star' | 'dot';
+export type IconName = 'seal' | 'drop' | 'stretch' | 'bar' | 'star' | 'dot';
 
 export interface HabitLook {
   colour: number;
@@ -17,7 +17,6 @@ export const LOOKS: Record<string, HabitLook> = {
   'check-in': { colour: 0xff3b3b, icon: 'seal' },
   water: { colour: 0x3fa9ff, icon: 'drop' },
   stretches: { colour: 0xff9f1c, icon: 'stretch' },
-  journal: { colour: 0xc9b8ff, icon: 'pen' },
   gym: { colour: 0xff5a1f, icon: 'bar' },
   'job-applications': { colour: 0x39ffb0, icon: 'star' },
 };

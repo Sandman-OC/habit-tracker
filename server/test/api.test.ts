@@ -20,12 +20,14 @@ test('health answers with the schema version', async () => {
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.ok, true);
-  assert.equal(body.schemaVersion, 2);
+  assert.equal(body.schemaVersion, 3);
 });
 
-// Intent (captain, HAT-20 plan and its answers): six habits in this order, gym
-// 2 and job applications 5 a week, water once a night.
-test('today lists the six habits in checklist order, unticked, with no streak', async () => {
+// Intent (captain, HAT-20 plan and its answers): the habits in this order, gym
+// 2 and job applications 5 a week, water once a night. The captain later
+// dropped journaling: "I’m not interested in journaling! Just my specific
+// habit suggestions please", so the list is these five.
+test('today lists the five habits in checklist order, unticked, with no streak', async () => {
   const t = setup(SUNDAY_EVENING);
   const body = await (await t.app.request('/api/today')).json();
   assert.equal(body.night, '2026-12-13');
@@ -35,13 +37,12 @@ test('today lists the six habits in checklist order, unticked, with no streak', 
     { id: 'check-in', name: 'Evening check-in', effect: 'seal-slam', minigame: 'strike-the-slacker', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
     { id: 'water', name: 'Drink water', effect: 'tidal-burst', minigame: 'tidal-cannon', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
     { id: 'stretches', name: 'Daily stretches', effect: 'elastic-snap', minigame: 'tear-the-knot', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
-    { id: 'journal', name: 'Journaling', effect: 'ink-slash', minigame: 'ink-edge', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
     { id: 'gym', name: 'Gym workout', effect: 'iron-drop', minigame: 'iron-slam', targetCount: 2, period: 'week', perNight: 1, remaining: 2, ...open },
     { id: 'job-applications', name: 'Job applications', effect: 'resume-strike', minigame: 'resume-shuriken', targetCount: 5, period: 'week', perNight: null, remaining: 5, ...open },
   ]);
   assert.deepEqual(
     body.left.map((h: { id: string }) => h.id),
-    ['check-in', 'water', 'stretches', 'journal', 'gym', 'job-applications'],
+    ['check-in', 'water', 'stretches', 'gym', 'job-applications'],
   );
   assert.deepEqual(body.streak, { current: 0, best: 0, doneTonight: false });
   assert.equal(body.tier, null);
@@ -171,7 +172,7 @@ test('a tap ticks a habit by id and DELETE takes back tonight’s last tick once
 });
 
 // Intent (captain's answer to HAT-20 question 3, tap or chat, and to the
-// review's question: the tool takes one of the six habits): saying "gym done"
+// review's question: the tool takes one of the five habits): saying "gym done"
 // logs gym through log_habit; check_in and streak_status say what is left.
 test('MCP log_habit logs a habit by name and the tools say what is left tonight', async (ctx) => {
   const t = setup(SUNDAY_EVENING);
@@ -188,23 +189,23 @@ test('MCP log_habit logs a habit by name and the tools say what is left tonight'
   assert.equal(
     text(gym),
     'Logged Gym workout: 1 of 2 this week.\n' +
-      'Left tonight: Evening check-in, Drink water, Daily stretches, Journaling, Job applications (5 more this week).',
+      'Left tonight: Evening check-in, Drink water, Daily stretches, Job applications (5 more this week).',
   );
   const gymAgain = await client.callTool({ name: 'log_habit', arguments: { habit: 'gym' } });
   assert.match(text(gymAgain), /^Gym workout is already logged tonight \(1 of 2 this week\); it counts at most 1 a night\. Nothing new was recorded\./);
   assert.equal(t.db.prepare("SELECT source FROM checkins WHERE habit_id = 'gym'").get()!.source, 'chat');
 
   const checkIn = await client.callTool({ name: 'check_in', arguments: {} });
-  assert.match(text(checkIn), /\nLeft tonight: Drink water, Daily stretches, Journaling, Job applications \(5 more this week\)\.$/);
+  assert.match(text(checkIn), /\nLeft tonight: Drink water, Daily stretches, Job applications \(5 more this week\)\.$/);
 
   const listed = (await client.listTools()).tools.find((tool) => tool.name === 'log_habit')!;
   assert.deepEqual((listed.inputSchema.properties as Record<string, { enum: string[] }>).habit!.enum, [
-    'check-in', 'water', 'stretches', 'journal', 'gym', 'job-applications',
+    'check-in', 'water', 'stretches', 'gym', 'job-applications',
   ]);
   const missing = await client.callTool({ name: 'log_habit', arguments: { habit: 'swimming' } });
   assert.equal(missing.isError, true);
 
   const status = await client.callTool({ name: 'streak_status', arguments: {} });
-  assert.match(text(status), /\nLeft tonight: Drink water, Daily stretches, Journaling, Job applications \(5 more this week\)\.$/);
+  assert.match(text(status), /\nLeft tonight: Drink water, Daily stretches, Job applications \(5 more this week\)\.$/);
   assert.equal(t.rowCount(), 2);
 });

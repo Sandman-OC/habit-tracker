@@ -24,8 +24,8 @@ test('the table list names every table and view with its row count, and none of 
   assert.equal(res.status, 200);
   assert.deepEqual((await res.json()).tables, [
     { name: 'checkins', kind: 'table', rows: 2 },
-    { name: 'habits', kind: 'table', rows: 6 },
-    { name: 'schema_migrations', kind: 'table', rows: 2 },
+    { name: 'habits', kind: 'table', rows: 5 },
+    { name: 'schema_migrations', kind: 'table', rows: 3 },
     { name: 'weekly_progress', kind: 'view', rows: 1 },
   ]);
 });
@@ -39,7 +39,7 @@ test('a name that is not a listed table or view is refused, and nothing runs', a
     assert.equal(res.status, 404, name);
     assert.deepEqual(await res.json(), { error: `No table or view called '${name}'.` });
   }
-  assert.equal(Number(s.db.prepare('SELECT COUNT(*) AS n FROM habits').get()!.n), 6);
+  assert.equal(Number(s.db.prepare('SELECT COUNT(*) AS n FROM habits').get()!.n), 5);
 });
 
 test('the data page’s connection cannot write, and the page has no write routes', async (t) => {

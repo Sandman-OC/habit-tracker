@@ -88,14 +88,14 @@ test('job applications count every tick, and the sixth of the week is an extra',
 
 test('daily habits count once a night and open again the next night', () => {
   const t = setup(MON_14_9PM);
-  for (const id of ['water', 'stretches', 'journal']) {
+  for (const id of ['water', 'stretches']) {
     const first = t.service.checkIn('tap', id);
     const again = t.service.checkIn('tap', id);
     assert.equal(first.alreadyCheckedIn, false, id);
     assert.equal(again.alreadyCheckedIn, true, id);
     assert.deepEqual([again.habit.tonight, again.habit.met, again.habit.unlocked], [1, true, true], id);
   }
-  assert.equal(t.rowCount(), 3);
+  assert.equal(t.rowCount(), 2);
   t.at(TUE_15_9PM);
   const water = habitOf(t, 'water');
   assert.deepEqual([water.tonight, water.week, water.met, water.unlocked, water.canTick], [0, 1, false, false, true]);
@@ -109,7 +109,6 @@ test('what is left tonight drops met habits and gym once ticked tonight', () => 
   assert.deepEqual(t.service.status().left, [
     { id: 'check-in', name: 'Evening check-in', period: 'day', remaining: 1 },
     { id: 'stretches', name: 'Daily stretches', period: 'day', remaining: 1 },
-    { id: 'journal', name: 'Journaling', period: 'day', remaining: 1 },
     { id: 'job-applications', name: 'Job applications', period: 'week', remaining: 4 },
   ]);
 });
@@ -159,7 +158,7 @@ test('the streak and tiers count only the evening check-in', () => {
   t.service.checkIn('tap');
   // Monday: every other habit ticked, the check-in missed.
   t.at(MON_14_9PM);
-  for (const id of ['water', 'stretches', 'journal', 'gym', 'job-applications']) {
+  for (const id of ['water', 'stretches', 'gym', 'job-applications']) {
     const r = t.service.checkIn('tap', id);
     assert.deepEqual([r.nightNumber, r.tier, r.milestone, r.next, r.hype], [null, null, false, null, null], id);
   }

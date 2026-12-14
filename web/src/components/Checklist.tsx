@@ -20,12 +20,6 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M3 9h18M12 9v6l-4 6M12 15l4 6" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" />
     </>
   ),
-  pen: (
-    <>
-      <path d="M4 20l1.2-4.6L16 4.6l3.4 3.4L8.6 18.8z" fill="currentColor" />
-      <path d="M14 20h6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-    </>
-  ),
   bar: (
     <>
       <path d="M2 12h20" stroke="currentColor" strokeWidth="2.4" />

@@ -146,7 +146,6 @@ Each habit has a **target** per period and a **per-night limit**:
 | Evening check-in | day | 1 | 1 |
 | Drink water | day | 1 | 1 |
 | Daily stretches | day | 1 | 1 |
-| Journaling | day | 1 | 1 |
 | Gym workout | week | 2 | 1 |
 | Job applications | week | 5 | no limit |
 
@@ -185,13 +184,17 @@ it seen.
 
 Two tables and a view. `server/migrations/0001_create_habits_and_checkins.sql`
 created `habits` and the first `checkins`; `0002_checklist_and_weekly_quotas.sql`
-added the five habits, rebuilt `checkins` and added `weekly_progress`:
+added five more habits, rebuilt `checkins` and added `weekly_progress`; and
+`0003_retire_journaling.sql` took journaling, one of those five, back off:
 
 **habits**: one row per habit, in checklist order (`sort_order`): `check-in`,
-`water`, `stretches`, `journal`, `gym` and `job-applications`. Each names its
+`water`, `stretches`, `gym` and `job-applications`. Each names its
 check-off `effect`, the `minigame` its tick unlocks, its `target_count` per
 `period` (`day` or `week`) and `per_night`, the most ticks one night may
-record (empty means no limit).
+record (empty means no limit). A habit with an `archived_at` time is retired:
+the checklist, the chat tools and what is left tonight leave it out, and its
+ticks stay in `checkins`. Migration 0003 deletes the `journal` row outright
+where it has no ticks and archives it where it has some.
 
 **checkins**: one row per tick.
 
@@ -233,8 +236,9 @@ in the `schema_migrations` table. So:
 - Your real database on the VPS gets only the new ones, and keeps its rows.
 - **Never edit a migration that has already run somewhere.** To change the
   shape, add the next number. `0002_checklist_and_weekly_quotas.sql` is one:
-  it added the five habits, rebuilt `checkins` to one row per tick and kept
-  every earlier check-in as its night's first tick.
+  it added five habits, rebuilt `checkins` to one row per tick and kept
+  every earlier check-in as its night's first tick. Retiring journaling
+  later did not edit 0002's seed; `0003_retire_journaling.sql` removes it.
 
 Each migration runs inside a transaction: if any statement fails, none of it
 is kept and the server refuses to start, rather than running on a half-changed
@@ -251,7 +255,7 @@ carrying JSON-RPC messages. It offers three tools:
   "Already checked in tonight" and records nothing. It ends by naming what is
   left tonight.
 - **`log_habit`** ticks one habit with source `chat`. Its input is one of the
-  six habit ids, such as `gym` or `water`; the assistant picks which one you
+  five habit ids, such as `gym` or `water`; the assistant picks which one you
   meant. Each call records one tick, so two job
   applications are two calls; a once-a-night habit says it is already logged.
 - **`streak_status`** only reads: tonight's state, the streak, best, tier,
