@@ -25,7 +25,12 @@ export type Cue =
   | 'bell'
   | 'ko'
   | 'burst'
-  | 'full-clear';
+  | 'full-clear'
+  | 'rustle'
+  | 'fling'
+  | 'thunk'
+  | 'stamp'
+  | 'shred';
 
 const MUTE_KEY = 'habit.muted';
 
@@ -250,6 +255,24 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     run.forEach((f, i) => k.osc('sawtooth', f, f, t + 0.25 + i * 0.1, 0.25, 0.08));
     for (const f of [523.25, 659.25, 783.99, 1046.5, 1318.5]) k.osc('triangle', f, f * 1.003, t + 0.7, 1.3, 0.1);
     k.noise('bandpass', 7000, 12000, t + 0.7, 1.1, 0.15, 5);
+  },
+  // Résumé Strike and Résumé Shuriken: paper, a thrown star, a rubber stamp.
+  rustle(k, t) {
+    for (let i = 0; i < 4; i++) k.noise('highpass', 3500, 3000, t + i * 0.06, 0.05, 0.4);
+  },
+  fling(k, t) {
+    k.noise('bandpass', 300, 2600, t, 0.4, 0.7, 1.2);
+  },
+  thunk(k, t) {
+    k.osc('sine', 180, 55, t, 0.16, 1);
+    k.noise('bandpass', 900, 400, t, 0.06, 0.6);
+  },
+  stamp(k, t) {
+    k.osc('sine', 120, 48, t, 0.22, 1);
+    k.noise('lowpass', 700, 200, t, 0.12, 0.7);
+  },
+  shred(k, t) {
+    for (let i = 0; i < 10; i++) k.noise('bandpass', 2000 + Math.random() * 2500, 1500 + Math.random() * 1500, t + i * 0.04, 0.06, 0.45, 2);
   },
   fanfare(k, t) {
     const chords = [

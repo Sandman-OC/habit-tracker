@@ -22,6 +22,9 @@ const WED_9PM = '2026-12-16T10:00:00.000Z';
 
 const BURST_RUN_MS = 1400;
 const SEAL_SLAM_RUN_MS = 2600;
+const RESUME_STRIKE_RUN_MS = 2400;
+/** How long to run each effect past its end, by its data-effect name. */
+const RUN_MS: Record<string, number> = { burst: BURST_RUN_MS, 'seal-slam': SEAL_SLAM_RUN_MS, 'resume-strike': RESUME_STRIKE_RUN_MS };
 const FULL_CLEAR_RUN_MS = 2500;
 
 /**
@@ -53,12 +56,12 @@ async function habit(page: Page, url: string, id: string) {
  * a run of many ticks quick in WebKit's software renderer; the frames
  * themselves are stepped where a test takes a picture.
  */
-async function tickAndPlay(page: Page, id: string, effect: 'burst' | 'seal-slam') {
+async function tickAndPlay(page: Page, id: string, effect: keyof typeof RUN_MS) {
   await page.getByTestId(`switch-${id}`).tap();
   const fx = page.getByTestId('effect');
-  if (effect === 'burst') await expect(fx).toHaveAttribute('data-effect', 'burst');
-  else await expect(fx).toHaveAttribute('data-tier', /.+/);
-  await page.clock.fastForward(effect === 'burst' ? BURST_RUN_MS : SEAL_SLAM_RUN_MS);
+  if (effect === 'seal-slam') await expect(fx).toHaveAttribute('data-tier', /.+/);
+  else await expect(fx).toHaveAttribute('data-effect', effect);
+  await page.clock.fastForward(RUN_MS[effect]!);
   await expect(fx).toHaveCount(0);
 }
 
@@ -125,12 +128,12 @@ test('every row ticks: three daily habits play FULL CLEAR, a met gym quota takes
     expect(gymHistory.checkins.map((c: { extra: boolean }) => c.extra)).toEqual([false, false, true]);
 
     // Job applications: every tap adds one, so the switch stays on and a minus appears.
-    await tickAndPlay(page, 'job-applications', 'burst');
+    await tickAndPlay(page, 'job-applications', 'resume-strike');
     await expect(page.getByTestId('switch-job-applications')).toBeChecked();
     await expect(page.getByTestId('minus-job-applications')).toBeVisible();
     await page.getByTestId('switch-job-applications').tap();
     await expect(fx).toHaveAttribute('aria-label', /QUOTA MET · 5 \/ 5 THIS WEEK/);
-    await page.clock.fastForward(BURST_RUN_MS);
+    await page.clock.fastForward(RESUME_STRIKE_RUN_MS);
     await expect(page.getByTestId('hint-job-applications')).toHaveText('5 / 5 this week · 2 tonight');
     await expect(page.getByTestId('badge-job-applications')).toHaveText('OPTIONAL EXTRA');
     await expect(page.getByTestId('row-job-applications')).toHaveClass(/extra/);
@@ -179,8 +182,8 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
     expect(await habit(page, server.url, 'gym')).toMatchObject({ tonight: 0, week: 2, extras: 0 });
 
     // Job applications: the switch only adds, so the minus takes back tonight's last one.
-    await tickAndPlay(page, 'job-applications', 'burst');
-    await tickAndPlay(page, 'job-applications', 'burst');
+    await tickAndPlay(page, 'job-applications', 'resume-strike');
+    await tickAndPlay(page, 'job-applications', 'resume-strike');
     await expect(page.getByTestId('hint-job-applications')).toHaveText('5 / 5 this week · 2 tonight');
     await page.getByTestId('minus-job-applications').tap();
     await expect(page.getByTestId('hint-job-applications')).toHaveText('4 / 5 this week · 1 tonight');

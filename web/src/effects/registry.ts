@@ -65,6 +65,10 @@ export const EFFECTS: Record<string, EffectEntry> = {
       };
     },
   },
+  'resume-strike': {
+    name: 'Résumé Strike',
+    load: async () => (await import('./resume/strike.ts')).playResumeStrike,
+  },
 };
 
 export async function loadTickEffect(slug: string): Promise<TickEffect> {
