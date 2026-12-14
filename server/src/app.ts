@@ -5,10 +5,13 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { HabitError, SOURCES, STREAK_HABIT, type HabitService, type Source } from './service.ts';
 import { handleMcpRequest } from './mcp.ts';
+import { createDataReader } from './data.ts';
 
 export interface AppOptions {
   /** The built dashboard folder (web/dist); without it / answers a short note. */
   webRoot?: string;
+  /** A read-only connection to the same database file, for the data page; without it /api/data answers 503. */
+  dataDb?: DatabaseSync;
 }
 
 function positiveId(raw: string): number {
@@ -18,8 +21,9 @@ function positiveId(raw: string): number {
 }
 
 /** Every route the server answers: the dashboard at /, the API at /api, MCP at /mcp. */
-export function createApp(service: HabitService, db: DatabaseSync, { webRoot }: AppOptions = {}) {
+export function createApp(service: HabitService, db: DatabaseSync, { webRoot, dataDb }: AppOptions = {}) {
   const app = new Hono();
+  const data = dataDb ? createDataReader(dataDb) : null;
 
   app.onError((err, c) => {
     if (err instanceof HabitError) return c.json({ error: err.message }, err.status);
@@ -56,6 +60,18 @@ export function createApp(service: HabitService, db: DatabaseSync, { webRoot }: 
   app.post('/api/celebrations/:id/seen', (c) => c.json(service.markSeen(positiveId(c.req.param('id')))));
 
   app.get('/api/history', (c) => c.json(service.history(c.req.query('habit') ?? STREAK_HABIT)));
+
+  // The data page only reads: these are its only routes, both GET, and both
+  // read through the read-only connection.
+  const dataReader = () => {
+    if (!data) throw new HabitError(503, 'The data page has no read-only connection.');
+    return data;
+  };
+  app.get('/api/data/tables', (c) => c.json({ tables: dataReader().list() }));
+  app.get('/api/data/tables/:name', (c) => {
+    const raw = c.req.query('page');
+    return c.json(dataReader().page(c.req.param('name'), raw === undefined ? 1 : Number(raw)));
+  });
 
   app.post('/mcp', (c) => handleMcpRequest(service, c.req.raw));
   // The server keeps no MCP sessions, so it has no event stream to offer on GET

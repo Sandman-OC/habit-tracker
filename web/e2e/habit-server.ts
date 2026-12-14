@@ -1,8 +1,11 @@
 import { serve } from '@hono/node-server';
+import { mkdtempSync, rmSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { addDays, nightOf, weekOf } from '@habit/shared';
 import { openDatabase } from '../../server/src/db.ts';
+import { openReadOnly } from '../../server/src/data.ts';
 import { createHabitService } from '../../server/src/service.ts';
 import { createApp } from '../../server/src/app.ts';
 
@@ -16,6 +19,12 @@ export interface Fixture {
   tonightSource?: 'chat' | 'tap';
   /** Older nights checked in before a gap, so totals and best differ from the streak. */
   earlierRun?: number;
+  /**
+   * Keep the database in a file in a fresh temporary folder, with the data
+   * page's read-only connection on it, as on the VPS. A second connection
+   * cannot see an in-memory database, so /data needs this.
+   */
+  onDisk?: boolean;
 }
 
 /**
@@ -25,7 +34,10 @@ export interface Fixture {
  */
 export async function startHabitServer(f: Fixture) {
   let current = new Date(f.now);
-  const db = openDatabase(':memory:');
+  const dir = f.onDisk ? mkdtempSync(join(tmpdir(), 'habit-e2e-')) : null;
+  const dbPath = dir ? join(dir, 'habit.db') : ':memory:';
+  const db = openDatabase(dbPath);
+  const dataDb = dir ? openReadOnly(dbPath) : undefined;
   const tonight = nightOf(current);
   const last = f.checkedTonight ? tonight : addDays(tonight, -1);
   const insert = db.prepare(
@@ -46,7 +58,7 @@ export async function startHabitServer(f: Fixture) {
   }
 
   const service = createHabitService({ db, now: () => current });
-  const app = createApp(service, db, { webRoot: join(import.meta.dirname, '..', 'dist') });
+  const app = createApp(service, db, { webRoot: join(import.meta.dirname, '..', 'dist'), dataDb });
   const server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' });
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const { port } = server.address() as AddressInfo;
@@ -58,7 +70,9 @@ export async function startHabitServer(f: Fixture) {
     },
     async close() {
       await new Promise<void>((resolve) => server.close(() => resolve()));
+      dataDb?.close();
       db.close();
+      if (dir) rmSync(dir, { recursive: true, force: true });
     },
   };
 }

@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server';
 import { join, resolve } from 'node:path';
 import { openDatabase } from './db.ts';
+import { openReadOnly } from './data.ts';
 import { createHabitService, SOURCES, type Source } from './service.ts';
 import { createApp } from './app.ts';
 
@@ -29,8 +30,10 @@ const allowedSources = readSources(process.env.HABIT_CHECKIN_SOURCES);
 const webRoot = resolve(process.env.HABIT_WEB_DIR ?? join(import.meta.dirname, '..', '..', 'web', 'dist'));
 
 const db = openDatabase(dbPath);
+// Opened after openDatabase, which creates and migrates the file.
+const dataDb = openReadOnly(dbPath);
 const service = createHabitService({ db, allowedSources });
-const app = createApp(service, db, { webRoot });
+const app = createApp(service, db, { webRoot, dataDb });
 
 const server = serve({ fetch: app.fetch, port, hostname }, (info) => {
   console.log(`habit server listening on http://${info.address}:${info.port} (database ${dbPath}, check-ins by ${allowedSources.join(' or ')})`);
@@ -38,6 +41,7 @@ const server = serve({ fetch: app.fetch, port, hostname }, (info) => {
 
 function shutdown() {
   server.close(() => {
+    dataDb.close();
     db.close();
     process.exit(0);
   });

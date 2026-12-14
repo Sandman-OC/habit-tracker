@@ -99,8 +99,8 @@ export interface TakeBackResult {
 }
 
 export class HabitError extends Error {
-  readonly status: 400 | 403 | 404 | 409;
-  constructor(status: 400 | 403 | 404 | 409, message: string) {
+  readonly status: 400 | 403 | 404 | 409 | 503;
+  constructor(status: 400 | 403 | 404 | 409 | 503, message: string) {
     super(message);
     this.status = status;
   }

@@ -57,6 +57,7 @@ the page on every save and passes `/api` calls to the server.
 | Tonight | The Evening check-in switch and the Strike the Slacker entry, locked until tonight's check-in | `Tonight.tsx` |
 | Calendar | 26 columns of weeks, Monday at the top; lit cells are nights you checked in | `Calendar.tsx` |
 | Best and total | Your longest streak ever and every check-in so far | `App.tsx` |
+| Data | A link under the totals to the data page | `App.tsx` |
 
 A streak of 0 has nothing to lose, so its flame stays grey and it never shows
 STREAK IN DANGER. The screen reads the server again every 30 seconds and
@@ -185,6 +186,19 @@ full screen without browser bars. On the iPhone: open the dashboard in
 Chrome, tap Share, then Add to Home Screen. `web/scripts/make-icons.ts`
 redraws the PNG icons from `web/scripts/icon.svg`.
 
+## The data page
+
+`/data` shows what the database holds, read-only. It has one tab per table
+and view, with its row count: `habits`, `checkins`, `weekly_progress` (marked
+view) and `schema_migrations`, then any table a later migration adds. A tab
+shows 100 rows a page, newest first, with Newer and Older to page through.
+An empty value shows as a muted NULL. Rows from tonight, or this week in
+`weekly_progress`, are shaded. Wide tables scroll sideways. There is nothing to
+type in and no edit, delete or export button: the page reads through the
+server's read-only routes (see `docs/how-it-works.md`). The server answers
+every path with the same page, so `main.tsx` picks the data page when the
+path is `/data`; it lives in `components/DataPage.tsx`.
+
 ## Tests
 
 - `npm test` also runs `web/test/`: the Critical rate and effect lengths, and
@@ -201,6 +215,10 @@ redraws the PNG icons from `web/scripts/icon.svg`.
   drags and releases the fist to land a hit (hit-stop, impact frames,
   damage, the body bending and springing back) and punches until a K.O.
   (slow motion, banner, best time kept after a reload, rematch).
+  `data.spec.ts` follows the footer's Data link and checks each tab, the
+  muted NULL, `weekly_progress`'s met and extras, and that nothing can be
+  edited; its server keeps the database in a temporary file, because the
+  data page's second connection cannot see an in-memory one.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 9 minutes.

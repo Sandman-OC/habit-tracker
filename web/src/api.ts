@@ -1,7 +1,8 @@
 import type { Celebration, Checkin, HabitToday, TickResult as CheckInResult } from '../../server/src/service.ts';
+import type { DataObject, DataPage } from '../../server/src/data.ts';
 import type { NextMilestone, TierStatus } from '@habit/shared';
 
-export type { Celebration, CheckInResult, Checkin, HabitToday };
+export type { Celebration, CheckInResult, Checkin, DataObject, DataPage, HabitToday };
 
 export interface Today {
   now: string;
@@ -41,4 +42,6 @@ export const api = {
   history: () => call<History>('/api/history'),
   checkIn: () => call<CheckInResult>('/api/checkins', { method: 'POST', body: JSON.stringify({ source: 'tap' }) }),
   markSeen: (id: number) => call<Checkin>(`/api/celebrations/${id}/seen`, { method: 'POST' }),
+  dataTables: () => call<{ tables: DataObject[] }>('/api/data/tables'),
+  dataTable: (name: string, page: number) => call<DataPage>(`/api/data/tables/${encodeURIComponent(name)}?page=${page}`),
 };

@@ -1,6 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { weekOf } from '@habit/shared';
 import { openDatabase } from '../src/db.ts';
+import { openReadOnly } from '../src/data.ts';
 import { createHabitService, type Source } from '../src/service.ts';
 import { createApp } from '../src/app.ts';
 
@@ -23,6 +27,36 @@ export function setup(startUtc: string, allowedSources?: Source[]) {
     },
     rowCount(): number {
       return Number(db.prepare('SELECT COUNT(*) AS n FROM checkins').get()!.n);
+    },
+  };
+}
+
+/**
+ * As setup, but on a database file in a fresh temporary folder, with the
+ * data page's read-only connection opened on it as main.ts opens it. A second
+ * connection cannot see an in-memory database, so the data page needs a file.
+ * close() shuts both connections and deletes the folder.
+ */
+export function setupOnDisk(startUtc: string) {
+  let current = new Date(startUtc);
+  const dir = mkdtempSync(join(tmpdir(), 'habit-data-'));
+  const path = join(dir, 'habit.db');
+  const db = openDatabase(path);
+  const dataDb = openReadOnly(path);
+  const service = createHabitService({ db, now: () => current });
+  const app = createApp(service, db, { dataDb });
+  return {
+    db,
+    dataDb,
+    service,
+    app,
+    at(utc: string) {
+      current = new Date(utc);
+    },
+    close() {
+      dataDb.close();
+      db.close();
+      rmSync(dir, { recursive: true, force: true });
     },
   };
 }

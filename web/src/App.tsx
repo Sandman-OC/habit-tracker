@@ -165,8 +165,13 @@ export function App() {
         />
         <Tonight done={done} busy={busy || playing} rowRef={rowRef} onCheck={onCheck} onSlacker={() => setFighting(true)} />
         <Calendar tonight={today.night} nights={nights} doneTonight={done} />
-        <footer className="totals" data-testid="totals">
-          Best <strong>{today.streak.best}</strong> · Total <strong>{history.total}</strong>
+        <footer className="dashboard-footer">
+          <p className="totals" data-testid="totals">
+            Best <strong>{today.streak.best}</strong> · Total <strong>{history.total}</strong>
+          </p>
+          <a className="data-link" href="/data" data-testid="data-link">
+            Data
+          </a>
         </footer>
       </main>
       {fighting && done ? <FightScreen tier={today.tier} sound={sound} onClose={() => setFighting(false)} /> : null}
