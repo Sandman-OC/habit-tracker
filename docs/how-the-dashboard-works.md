@@ -74,6 +74,10 @@ whenever you switch back to it, so a chat check-in appears without a reload.
 3. Either way, when the effect ends (or you tap to skip it) the page sends
    `POST /api/celebrations/:id/seen`, so the reward plays once.
 
+`celebrations` also lists ticks of the other habits, such as water logged by
+chat. This screen plays only the evening check-in's reward and leaves the
+others unseen until the checklist screen gives each habit its own effect.
+
 The sealed reward is not only for show. iPhones allow sound and the haptic
 tick only after a real finger tap, so the tap that breaks the seal is what
 lets the reward play with sound.

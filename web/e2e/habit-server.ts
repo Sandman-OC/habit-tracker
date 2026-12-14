@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { addDays, nightOf } from '@habit/shared';
+import { addDays, nightOf, weekOf } from '@habit/shared';
 import { openDatabase } from '../../server/src/db.ts';
 import { createHabitService } from '../../server/src/service.ts';
 import { createApp } from '../../server/src/app.ts';
@@ -28,10 +28,13 @@ export async function startHabitServer(f: Fixture) {
   const db = openDatabase(':memory:');
   const tonight = nightOf(current);
   const last = f.checkedTonight ? tonight : addDays(tonight, -1);
-  const insert = db.prepare('INSERT INTO checkins (habit_id, day, checked_at, source, celebrated_at) VALUES (?, ?, ?, ?, ?)');
+  const insert = db.prepare(
+    `INSERT INTO checkins (habit_id, day, seq, week, week_seq, target_count, period, checked_at, source, celebrated_at)
+     VALUES ('check-in', ?, 1, ?, (SELECT COUNT(*) + 1 FROM checkins WHERE habit_id = 'check-in' AND week = ?), 1, 'day', ?, ?, ?)`,
+  );
   // A night's check-in at 9 PM Sydney summer time; earlier rewards were already seen.
   const row = (night: string, source: string, seen: boolean) =>
-    insert.run('check-in', night, `${night}T10:00:00.000Z`, source, seen ? `${night}T10:00:05.000Z` : null);
+    insert.run(night, weekOf(night), weekOf(night), `${night}T10:00:00.000Z`, source, seen ? `${night}T10:00:05.000Z` : null);
   if (f.earlierRun) {
     const runEnd = addDays(last, -f.streak - 3);
     for (let i = f.earlierRun - 1; i >= 0; i--) row(addDays(runEnd, -i), 'chat', true);

@@ -48,8 +48,8 @@ test('seven nights across the April daylight-saving change reach Fury', () => {
   assert.deepEqual(results.map((r) => r.nightNumber), [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(results.map((r) => r.milestone), [true, false, true, false, false, false, true]);
   assert.deepEqual(results.map((r) => r.tier?.name), ['Spark', 'Spark', 'Ignite', 'Ignite', 'Ignite', 'Ignite', 'Fury']);
-  assert.equal(results[6]!.next.name, 'Rampage');
-  assert.equal(results[6]!.next.remaining, 7);
+  assert.equal(results[6]!.next!.name, 'Rampage');
+  assert.equal(results[6]!.next!.remaining, 7);
 });
 
 test('the October daylight-saving jump does not break the streak', () => {

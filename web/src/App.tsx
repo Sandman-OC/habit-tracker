@@ -92,7 +92,12 @@ export function App() {
     document.documentElement.style.setProperty('--tier', css(tierColour(today?.tier?.level)));
   }, [today?.tier?.level]);
 
-  const pending: Celebration | undefined = today?.celebrations.at(-1);
+  // Until the checklist screen lands, this screen plays only the evening
+  // check-in's reward; other habits' ticks wait, unseen, for their own effects.
+  const checkInRewards = (today?.celebrations ?? []).filter(
+    (c): c is Celebration & { nightNumber: number } => c.habitId === 'check-in' && c.nightNumber !== null,
+  );
+  const pending = checkInRewards.at(-1);
 
   const breakSeal = () => {
     if (!today || !pending) return;
@@ -100,7 +105,7 @@ export function App() {
     void celebrate(
       { checkinId: pending.id, nightNumber: pending.nightNumber, tier: pending.tier, milestone: pending.milestone },
       nextMilestone(pending.nightNumber),
-      today.celebrations.map((c) => c.id),
+      checkInRewards.map((c) => c.id),
       true,
     );
   };
@@ -112,12 +117,13 @@ export function App() {
     setBusy(true);
     try {
       const r = await api.checkIn();
-      const unseen = new Set([r.checkin.id, ...today.celebrations.map((c) => c.id)]);
+      const unseen = new Set([r.checkin.id, ...checkInRewards.map((c) => c.id)]);
       if (r.alreadyCheckedIn && r.checkin.celebratedAt) {
         await refresh();
         return;
       }
       setToday({ ...today, habits: today.habits.map((h) => ({ ...h, doneTonight: true })), streak: { ...today.streak, doneTonight: true } });
+      if (r.nightNumber === null || r.next === null) throw new Error('The server answered without the check-in’s night number.');
       await celebrate({ checkinId: r.checkin.id, nightNumber: r.nightNumber, tier: r.tier, milestone: r.milestone }, r.next, [...unseen], false);
     } catch (err) {
       setToast((err as Error).message);

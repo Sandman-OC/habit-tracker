@@ -73,9 +73,18 @@ Times are stored in UTC (the world's reference clock, written like
 `2026-12-13T09:00:00.000Z`) so they never become ambiguous. The night is
 stored next to it as a plain date, `2026-12-13`.
 
+## Weeks
+
+Gym and job applications count per **week**, not per night. A week starts
+with Monday's night, so at **4:00 AM Monday** Sydney time: a gym session at
+3 AM Monday still counts for Sunday's night and the week before. Each week is
+named by its Monday, such as `2026-12-14`. `weekOf` in `shared/src/nights.ts`
+holds the rule.
+
 ## Streaks and tiers
 
-- Your **streak** is how many nights in a row have a check-in.
+- Your **streak** is how many nights in a row have an evening check-in. The
+  other habits never count toward it.
 - Tonight not being checked in yet does **not** break it; the streak stays
   alive until 4:00 AM. Miss a whole night and it drops to 0. There are no
   freezes.
@@ -105,10 +114,11 @@ something that does not exist.
 | Request | What it does |
 | --- | --- |
 | `GET /api/health` | Says the server and database are up, and the schema version |
-| `GET /api/today` | Tonight's habits and whether each is done, the streak, tier, next milestone and any rewards not yet played |
-| `POST /api/checkins` | Ticks tonight off. Body: `{"source": "tap"}`. 201 when it records, 200 when tonight was already done |
-| `POST /api/celebrations/:id/seen` | The dashboard calls this after playing a check-in's reward, so it plays once |
-| `GET /api/history` | Every check-in so far, the total and the streak |
+| `GET /api/today` | The checklist: each habit's ticks tonight and this week, whether it is met, its extras, whether its activity is unlocked, what is left tonight, the streak, tier, next milestone and any rewards not yet played |
+| `POST /api/checkins` | Ticks a habit. Body: `{"source": "tap", "habitId": "gym"}`; without `habitId` it is the evening check-in. 201 when it records, 200 when the habit was already at tonight's limit |
+| `DELETE /api/checkins/:id` | Takes back a tick, only tonight's last tick of its habit (409 otherwise). A retry answers 404 instead of taking back a second one |
+| `POST /api/celebrations/:id/seen` | The dashboard calls this after playing a tick's reward, so it plays once |
+| `GET /api/history` | Every tick of one habit so far (`?habit=gym`, default the check-in), the total and its run of nights |
 
 Every other path answers with the dashboard: `/` serves `web/dist/index.html`,
 and `/assets/...` serves the built scripts and styles. `docs/how-the-dashboard-works.md`
@@ -125,6 +135,26 @@ Run the POST twice: the second answer says `"alreadyCheckedIn": true`. That
 property is called **idempotence**: doing it again changes nothing. It matters
 because phones retry, people double-tap and an AI may call a tool twice.
 
+### Limits, quotas and extras
+
+Each habit has a **target** per period and a **per-night limit**:
+
+| Habit | Period | Target | Per night |
+| --- | --- | --- | --- |
+| Evening check-in | day | 1 | 1 |
+| Drink water | day | 1 | 1 |
+| Daily stretches | day | 1 | 1 |
+| Journaling | day | 1 | 1 |
+| Gym workout | week | 2 | 1 |
+| Job applications | week | 5 | no limit |
+
+A tick past the per-night limit records nothing, like a repeat check-in. A
+tick past the target is still saved, marked as an **extra**: a third gym
+session in a week, or a sixth job application. In `/api/today`, `met` says the
+target is reached, `extras` counts ticks past it and `remaining` counts ticks
+still needed. `unlocked` turns on with the night's first tick of a habit: its
+activity stays playable until 4 AM.
+
 ### Celebrations
 
 Every check-in starts with no `celebrated_at` time. `GET /api/today` lists
@@ -137,25 +167,37 @@ it seen.
 
 Two tables, created by `server/migrations/0001_create_habits_and_checkins.sql`:
 
-**habits**: one row per habit. Loop 1 has one: `check-in`, "Evening
-check-in", effect `seal-slam`, minigame `strike-the-slacker`, target 1 per
-`day`. `target_count` and `period` (`day` or `week`) are already there so a
-later habit can be "gym, 3 times a week".
+**habits**: one row per habit, in checklist order (`sort_order`): `check-in`,
+`water`, `stretches`, `journal`, `gym` and `job-applications`. Each names its
+check-off `effect`, the `minigame` its tick unlocks, its `target_count` per
+`period` (`day` or `week`) and `per_night`, the most ticks one night may
+record (empty means no limit).
 
-**checkins**: one row per habit per night.
+**checkins**: one row per tick.
 
 | Column | Meaning |
 | --- | --- |
 | `id` | A number SQLite assigns |
 | `habit_id` | Which habit |
 | `day` | The night, `YYYY-MM-DD` |
+| `seq` | 1 for the night's first tick of this habit, 2 for the next |
+| `week` | The Monday of the night's week |
+| `week_seq` | The same count across the week |
+| `target_count` | The habit's target when the tick was made |
+| `period` | `day` or `week`, as the habit was then |
+| `extra` | 1 when the tick came after the target was met: past `week_seq` for a weekly habit, past `seq` for a daily one |
 | `checked_at` | When, in UTC |
 | `source` | `chat` or `tap` |
 | `celebrated_at` | When the dashboard played the reward, or empty |
 
-The line `UNIQUE (habit_id, day)` makes the database itself refuse a second
-row for the same habit and night. The code adds `ON CONFLICT ... DO NOTHING`,
-so a repeat quietly does nothing instead of failing.
+The line `UNIQUE (habit_id, day, seq)` makes the database itself refuse two
+ticks with the same number on one night. The per-night limit lives in
+`service.ts`, which counts tonight's ticks before it writes, inside one
+transaction.
+
+**weekly_progress** is a view, a saved query that reads like a table: one row
+per weekly habit per week with a tick, giving `target_count`, `done`, `met`
+(1 or 0) and `extras`.
 
 To look inside the file yourself, install the free "DB Browser for SQLite"
 or run `sqlite3 server/data/habit.db "SELECT * FROM checkins;"`.
@@ -170,7 +212,9 @@ in the `schema_migrations` table. So:
 - A brand-new database gets every migration and starts complete.
 - Your real database on the VPS gets only the new ones, and keeps its rows.
 - **Never edit a migration that has already run somewhere.** To change the
-  shape, add the next number, such as `0002_add_journal_habit.sql`.
+  shape, add the next number. `0002_checklist_and_weekly_quotas.sql` is one:
+  it added the five habits, rebuilt `checkins` to one row per tick and kept
+  every earlier check-in as its night's first tick.
 
 Each migration runs inside a transaction: if any statement fails, none of it
 is kept and the server refuses to start, rather than running on a half-changed
@@ -179,14 +223,18 @@ database.
 ## MCP: checking in by chat
 
 The server answers MCP at `/mcp` using "streamable HTTP", a plain HTTP POST
-carrying JSON-RPC messages. It offers two tools:
+carrying JSON-RPC messages. It offers three tools:
 
 - **`check_in`** records tonight's check-in with source `chat`. It returns
   the night number, tier, whether a milestone was hit, and one short hype line
   for the assistant to say back to you. A second call the same night says
-  "Already checked in tonight" and records nothing.
-- **`streak_status`** only reads: tonight's state, the streak, best, tier and
-  next milestone.
+  "Already checked in tonight" and records nothing. It ends by naming what is
+  left tonight.
+- **`log_habit`** ticks any habit by the name you used, such as "gym" or
+  "water", with source `chat`. Each call records one tick, so two job
+  applications are two calls; a once-a-night habit says it is already logged.
+- **`streak_status`** only reads: tonight's state, the streak, best, tier,
+  next milestone and what is left tonight.
 
 The server runs MCP **stateless**: each request gets a fresh MCP server
 object, so a restart never strands a session. Because there are no sessions, there is
@@ -199,10 +247,10 @@ integration, and the first mate calls `check_in` when you say "checking in".
 
 ```
 shared/src/tiers.ts      the tier ladder (server and dashboard)
-shared/src/nights.ts     the 4 AM Sydney night rule
+shared/src/nights.ts     the 4 AM Sydney night and Monday week rules
 server/src/main.ts       starts the server, reads settings
 server/src/app.ts        the HTTP routes, and the built dashboard at /
-server/src/service.ts    the habit rules: check in, today, history
+server/src/service.ts    the habit rules: ticks, limits, take-back, today, history
 server/src/streak.ts     streak counting
 server/src/hype.ts       the hype lines
 server/src/mcp.ts        the MCP tools

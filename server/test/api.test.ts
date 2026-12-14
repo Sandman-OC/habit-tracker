@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { addDays } from '@habit/shared';
-import { setup } from './helpers.ts';
+import { seedCheckIn, setup } from './helpers.ts';
 
 const SUNDAY_EVENING = '2026-12-13T09:00:00Z'; // 8:00 PM Sun 13 Dec AEDT
 
@@ -20,24 +20,29 @@ test('health answers with the schema version', async () => {
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.ok, true);
-  assert.equal(body.schemaVersion, 1);
+  assert.equal(body.schemaVersion, 2);
 });
 
-test('today lists the seeded habit, unchecked, with no streak', async () => {
+// Intent (captain, HAT-20 plan and its answers): six habits in this order, gym
+// 2 and job applications 5 a week, water once a night.
+test('today lists the six habits in checklist order, unticked, with no streak', async () => {
   const t = setup(SUNDAY_EVENING);
   const body = await (await t.app.request('/api/today')).json();
   assert.equal(body.night, '2026-12-13');
+  assert.equal(body.week, '2026-12-07');
+  const open = { tonight: 0, week: 0, met: false, extras: 0, canTick: true, unlocked: false, doneTonight: false, lastTickId: null };
   assert.deepEqual(body.habits, [
-    {
-      id: 'check-in',
-      name: 'Evening check-in',
-      effect: 'seal-slam',
-      minigame: 'strike-the-slacker',
-      targetCount: 1,
-      period: 'day',
-      doneTonight: false,
-    },
+    { id: 'check-in', name: 'Evening check-in', effect: 'seal-slam', minigame: 'strike-the-slacker', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
+    { id: 'water', name: 'Drink water', effect: 'tidal-burst', minigame: 'tidal-cannon', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
+    { id: 'stretches', name: 'Daily stretches', effect: 'elastic-snap', minigame: 'tear-the-knot', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
+    { id: 'journal', name: 'Journaling', effect: 'ink-slash', minigame: 'ink-edge', targetCount: 1, period: 'day', perNight: 1, remaining: 1, ...open },
+    { id: 'gym', name: 'Gym workout', effect: 'iron-drop', minigame: 'iron-slam', targetCount: 2, period: 'week', perNight: 1, remaining: 2, ...open },
+    { id: 'job-applications', name: 'Job applications', effect: 'resume-strike', minigame: 'resume-shuriken', targetCount: 5, period: 'week', perNight: null, remaining: 5, ...open },
   ]);
+  assert.deepEqual(
+    body.left.map((h: { id: string }) => h.id),
+    ['check-in', 'water', 'stretches', 'journal', 'gym', 'job-applications'],
+  );
   assert.deepEqual(body.streak, { current: 0, best: 0, doneTonight: false });
   assert.equal(body.tier, null);
 });
@@ -70,7 +75,7 @@ test('bad requests are refused without writing', async () => {
   const t = setup(SUNDAY_EVENING);
   assert.equal((await post(t.app, '/api/checkins', '{"source":"email"}')).status, 400);
   assert.equal((await post(t.app, '/api/checkins', 'not json')).status, 400);
-  assert.equal((await post(t.app, '/api/checkins', '{"source":"tap","habitId":"gym"}')).status, 404);
+  assert.equal((await post(t.app, '/api/checkins', '{"source":"tap","habitId":"swimming"}')).status, 404);
   assert.equal((await post(t.app, '/api/celebrations/abc/seen')).status, 400);
   assert.equal((await post(t.app, '/api/celebrations/42/seen')).status, 404);
   assert.equal(t.rowCount(), 0);
@@ -100,7 +105,7 @@ test('MCP check_in records once and streak_status reads it', async (ctx) => {
   ctx.after(() => client.close());
 
   const tools = (await client.listTools()).tools.map((tool) => tool.name).sort();
-  assert.deepEqual(tools, ['check_in', 'streak_status']);
+  assert.deepEqual(tools, ['check_in', 'log_habit', 'streak_status']);
 
   const first = await client.callTool({ name: 'check_in', arguments: {} });
   const firstData = first.structuredContent as Record<string, any>;
@@ -125,13 +130,7 @@ test('MCP check_in records once and streak_status reads it', async (ctx) => {
 test('check_in names an Eternal milestone night as Eternal, not Transcend', async (ctx) => {
   const t = setup(SUNDAY_EVENING);
   // 464 unbroken nights before tonight, so tonight is night 465.
-  const insert = t.db.prepare(
-    "INSERT INTO checkins (habit_id, day, checked_at, source, celebrated_at) VALUES ('check-in', ?, ?, 'chat', ?)",
-  );
-  for (let back = 1; back <= 464; back++) {
-    const day = addDays('2026-12-13', -back);
-    insert.run(day, `${day}T10:00:00.000Z`, `${day}T10:00:00.000Z`);
-  }
+  for (let back = 1; back <= 464; back++) seedCheckIn(t.db, addDays('2026-12-13', -back));
   const client = new Client({ name: 'test-chat', version: '1.0.0' });
   await client.connect(
     new StreamableHTTPClientTransport(new URL('http://localhost/mcp'), {
@@ -147,4 +146,61 @@ test('check_in names an Eternal milestone night as Eternal, not Transcend', asyn
   assert.equal(data.hype, 'Another hundred nights. ETERNAL. Add a mark to the wall.');
   const text = (r.content as Array<{ text: string }>)[0]!.text;
   assert.match(text, /Milestone reached: Eternal\./);
+});
+
+// Intent (HAT-20 plan): a tap ticks any habit by id, and press and hold takes
+// back tonight's last tick through DELETE /api/checkins/:id.
+test('a tap ticks a habit by id and DELETE takes back tonight’s last tick once', async () => {
+  const t = setup(SUNDAY_EVENING);
+  const first = await post(t.app, '/api/checkins', '{"source":"tap","habitId":"job-applications"}');
+  assert.equal(first.status, 201);
+  const second = await (await post(t.app, '/api/checkins', '{"source":"tap","habitId":"job-applications"}')).json();
+  assert.equal(second.habit.tonight, 2);
+
+  const today = await (await t.app.request('/api/today')).json();
+  const jobs = today.habits.find((h: { id: string }) => h.id === 'job-applications');
+  assert.equal(jobs.lastTickId, second.checkin.id);
+  assert.deepEqual(today.celebrations.map((c: { habitId: string }) => c.habitId), ['job-applications', 'job-applications']);
+
+  const undo = await t.app.request(`/api/checkins/${jobs.lastTickId}`, { method: 'DELETE' });
+  assert.equal(undo.status, 200);
+  assert.equal((await undo.json()).habit.tonight, 1);
+  assert.equal((await t.app.request(`/api/checkins/${jobs.lastTickId}`, { method: 'DELETE' })).status, 404);
+  assert.equal((await t.app.request('/api/checkins/abc', { method: 'DELETE' })).status, 400);
+  assert.equal(t.rowCount(), 1);
+});
+
+// Intent (captain's answer to HAT-20 question 3, tap or chat): saying "gym
+// done" logs gym through log_habit; check_in and streak_status say what is left.
+test('MCP log_habit logs a habit by name and the tools say what is left tonight', async (ctx) => {
+  const t = setup(SUNDAY_EVENING);
+  const client = new Client({ name: 'test-chat', version: '1.0.0' });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL('http://localhost/mcp'), {
+      fetch: async (input, init) => t.app.fetch(new Request(input, init)),
+    }),
+  );
+  ctx.after(() => client.close());
+  const text = (r: Awaited<ReturnType<typeof client.callTool>>) => (r.content as Array<{ text: string }>)[0]!.text;
+
+  const gym = await client.callTool({ name: 'log_habit', arguments: { habit: 'gym' } });
+  assert.equal(
+    text(gym),
+    'Logged Gym workout: 1 of 2 this week.\n' +
+      'Left tonight: Evening check-in, Drink water, Daily stretches, Journaling, Job applications (5 more this week).',
+  );
+  const gymAgain = await client.callTool({ name: 'log_habit', arguments: { habit: 'gym workout' } });
+  assert.match(text(gymAgain), /^Gym workout is already logged tonight \(1 of 2 this week\); it counts at most 1 a night\. Nothing new was recorded\./);
+  assert.equal(t.db.prepare("SELECT source FROM checkins WHERE habit_id = 'gym'").get()!.source, 'chat');
+
+  const checkIn = await client.callTool({ name: 'check_in', arguments: {} });
+  assert.match(text(checkIn), /\nLeft tonight: Drink water, Daily stretches, Journaling, Job applications \(5 more this week\)\.$/);
+
+  const missing = await client.callTool({ name: 'log_habit', arguments: { habit: 'swimming' } });
+  assert.equal(missing.isError, true);
+  assert.match(text(missing), /^No habit matches 'swimming'\. Habits: Evening check-in, Drink water/);
+
+  const status = await client.callTool({ name: 'streak_status', arguments: {} });
+  assert.match(text(status), /\nLeft tonight: Drink water, Daily stretches, Journaling, Job applications \(5 more this week\)\.$/);
+  assert.equal(t.rowCount(), 2);
 });

@@ -11,6 +11,12 @@ export interface AppOptions {
   webRoot?: string;
 }
 
+function positiveId(raw: string): number {
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id < 1) throw new HabitError(400, 'id must be a positive whole number.');
+  return id;
+}
+
 /** Every route the server answers: the dashboard at /, the API at /api, MCP at /mcp. */
 export function createApp(service: HabitService, db: DatabaseSync, { webRoot }: AppOptions = {}) {
   const app = new Hono();
@@ -45,11 +51,9 @@ export function createApp(service: HabitService, db: DatabaseSync, { webRoot }: 
     return c.json(r, r.alreadyCheckedIn ? 200 : 201);
   });
 
-  app.post('/api/celebrations/:id/seen', (c) => {
-    const id = Number(c.req.param('id'));
-    if (!Number.isInteger(id) || id < 1) throw new HabitError(400, 'id must be a positive whole number.');
-    return c.json(service.markSeen(id));
-  });
+  app.delete('/api/checkins/:id', (c) => c.json(service.takeBack(positiveId(c.req.param('id')))));
+
+  app.post('/api/celebrations/:id/seen', (c) => c.json(service.markSeen(positiveId(c.req.param('id')))));
 
   app.get('/api/history', (c) => c.json(service.history(c.req.query('habit') ?? STREAK_HABIT)));
 

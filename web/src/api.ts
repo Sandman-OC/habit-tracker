@@ -1,4 +1,4 @@
-import type { Celebration, CheckInResult, Checkin, HabitToday } from '../../server/src/service.ts';
+import type { Celebration, Checkin, HabitToday, TickResult as CheckInResult } from '../../server/src/service.ts';
 import type { NextMilestone, TierStatus } from '@habit/shared';
 
 export type { Celebration, CheckInResult, Checkin, HabitToday };

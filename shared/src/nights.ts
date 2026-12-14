@@ -44,3 +44,15 @@ export function addDays(day: string, days: number): string {
   const t = new Date(Date.UTC(y, m - 1, d + days));
   return t.toISOString().slice(0, 10);
 }
+
+/**
+ * The week a night belongs to, named by its Monday. A week starts with
+ * Monday's night, so at 4:00 AM Monday Sydney time; Monday 3:59 AM still
+ * belongs to Sunday's night and the week before. Migration 0002 computes the
+ * same rule in SQL for the rows it copies.
+ */
+export function weekOf(night: string): string {
+  const [y, m, d] = night.split('-').map(Number) as [number, number, number];
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 is Sunday
+  return addDays(night, -((weekday + 6) % 7));
+}

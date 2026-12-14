@@ -1,7 +1,66 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { z } from 'zod';
 import { milestoneName } from '@habit/shared';
-import { HabitError, type HabitService } from './service.ts';
+import { HabitError, STREAK_HABIT, type HabitService, type LeftItem, type TickResult } from './service.ts';
+
+/** One line naming what is still open tonight, for the assistant to relay. */
+export function leftLine(left: LeftItem[]): string {
+  if (left.length === 0) return 'Nothing left tonight: every habit is done or at its limit for tonight.';
+  const parts = left.map((h) =>
+    h.period === 'week' ? `${h.name} (${h.remaining} more this week)` : h.remaining > 1 ? `${h.name} (${h.remaining} more)` : h.name,
+  );
+  return `Left tonight: ${parts.join(', ')}.`;
+}
+
+function failure(err: unknown) {
+  if (err instanceof HabitError) return { isError: true, content: [{ type: 'text' as const, text: err.message }] };
+  throw err;
+}
+
+function checkInText(r: TickResult): string {
+  const tier = r.tier ? r.tier.name : 'none';
+  if (r.alreadyCheckedIn) {
+    return [
+      `Already checked in tonight (${r.night}). Streak: night ${r.nightNumber}, tier ${tier}. Nothing new was recorded.`,
+      leftLine(r.left),
+    ].join('\n');
+  }
+  return [
+    `Checked in for ${r.night}. Night ${r.nightNumber}, tier ${tier}.`,
+    r.milestone ? `Milestone reached: ${milestoneName(r.nightNumber!)}.` : `${r.next!.remaining} more to ${r.next!.name} (${r.next!.nights}).`,
+    `Hype line to relay: ${r.hype}`,
+    leftLine(r.left),
+  ].join('\n');
+}
+
+function logText(r: TickResult): string {
+  const h = r.habit;
+  const count = h.period === 'week' ? `${h.week} of ${h.targetCount} this week` : `${h.tonight} of ${h.targetCount} tonight`;
+  const head = r.alreadyCheckedIn
+    ? `${h.name} is already logged tonight (${count}); it counts at most ${h.perNight} a night. Nothing new was recorded.`
+    : r.checkin.extra
+      ? `Logged ${h.name}: ${count}, an extra past the target.`
+      : h.met
+        ? `Logged ${h.name}: ${count}. Target met.`
+        : `Logged ${h.name}: ${count}.`;
+  return [head, leftLine(r.left)].join('\n');
+}
+
+function tickData(r: TickResult) {
+  return {
+    alreadyCheckedIn: r.alreadyCheckedIn,
+    night: r.night,
+    habit: r.habit,
+    extra: r.checkin.extra,
+    left: r.left,
+    nightNumber: r.nightNumber,
+    tier: r.tier,
+    milestone: r.milestone,
+    next: r.next,
+    hype: r.hype,
+  };
+}
 
 /** The AI-facing side of the app: the tools a chat assistant may call. */
 export function createMcpServer(service: HabitService): McpServer {
@@ -14,35 +73,40 @@ export function createMcpServer(service: HabitService): McpServer {
       description:
         "Records tonight's evening check-in when the person says they are checking in. " +
         'Safe to call twice: a second call the same night records nothing and says so. ' +
-        'Relay the returned hype line to the person.',
+        'Relay the returned hype line and what is left tonight to the person.',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async () => {
       try {
         const r = service.checkIn('chat');
-        const tier = r.tier ? r.tier.name : 'none';
-        const text = r.alreadyCheckedIn
-          ? `Already checked in tonight (${r.night}). Streak: night ${r.nightNumber}, tier ${tier}. Nothing new was recorded.`
-          : [
-              `Checked in for ${r.night}. Night ${r.nightNumber}, tier ${tier}.`,
-              r.milestone ? `Milestone reached: ${milestoneName(r.nightNumber)}.` : `${r.next.remaining} more to ${r.next.name} (${r.next.nights}).`,
-              `Hype line to relay: ${r.hype}`,
-            ].join('\n');
-        return {
-          content: [{ type: 'text' as const, text }],
-          structuredContent: {
-            alreadyCheckedIn: r.alreadyCheckedIn,
-            night: r.night,
-            nightNumber: r.nightNumber,
-            tier: r.tier,
-            milestone: r.milestone,
-            next: r.next,
-            hype: r.hype,
-          },
-        };
+        return { content: [{ type: 'text' as const, text: checkInText(r) }], structuredContent: tickData(r) };
       } catch (err) {
-        if (err instanceof HabitError) return { isError: true, content: [{ type: 'text' as const, text: err.message }] };
-        throw err;
+        return failure(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'log_habit',
+    {
+      title: 'Log a habit for tonight',
+      description:
+        'Ticks off one habit when the person says they did it, such as "gym done" or "sent a job application". ' +
+        `Pass the habit's name as they said it. Habits: ${service.habitNames().join(', ')}. ` +
+        'Each call records one tick. Habits limited to once a night record nothing on a repeat and say so; ' +
+        'job applications record every call, so call it once per application. ' +
+        'For the evening check-in, use check_in instead. Relay the returned line to the person.',
+      inputSchema: { habit: z.string().min(1).describe('The habit, as the person named it, such as "gym" or "water"') },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ habit }) => {
+      try {
+        const found = service.findHabit(habit);
+        const r = service.checkIn('chat', found.id);
+        const text = found.id === STREAK_HABIT ? checkInText(r) : logText(r);
+        return { content: [{ type: 'text' as const, text }], structuredContent: tickData(r) };
+      } catch (err) {
+        return failure(err);
       }
     },
   );
@@ -51,7 +115,8 @@ export function createMcpServer(service: HabitService): McpServer {
     'streak_status',
     {
       title: 'Streak status',
-      description: "Reads the current streak, tier, next milestone and whether tonight is checked in. Changes nothing.",
+      description:
+        'Reads the current streak, tier, next milestone, whether tonight is checked in and which habits are left tonight. Changes nothing.',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
@@ -61,6 +126,7 @@ export function createMcpServer(service: HabitService): McpServer {
         `Tonight (${s.night}): ${s.streak.doneTonight ? 'checked in' : 'not checked in yet'}.`,
         `Streak ${s.streak.current}, best ${s.streak.best}, tier ${tier}.`,
         `${s.next.remaining} more to ${s.next.name} (${s.next.nights}).`,
+        leftLine(s.left),
       ].join('\n');
       return { content: [{ type: 'text' as const, text }], structuredContent: { ...s } };
     },
