@@ -90,7 +90,7 @@ once its activity is unlocked, and a real switch.
 - **Play** appears once a habit has a tick tonight and its activity is built.
   It opens the activity, which stays playable until the night ends at 4 AM.
   So far the evening check-in's Strike the Slacker, job applications'
-  Résumé Shuriken and gym's Iron Slam are built.
+  Résumé Shuriken, gym's Iron Slam and drink water's Tidal Cannon are built.
 - The heading counts the daily habits done, such as `2 / 3 DAILY`.
 
 The rules for what a row shows and what a tap does are pure functions in
@@ -123,6 +123,8 @@ the first time it plays.
 - `seal-slam`, the evening check-in's, is the seal slam below.
 - `resume-strike`, job applications', is Résumé Strike below.
 - `iron-drop`, gym's, is **Iron Drop**: see Iron Slam below.
+- `tidal-burst`, drink water's, is Tidal Burst (see Tidal Burst and Tidal
+  Cannon below).
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -305,6 +307,46 @@ Gym's check-off and activity live in `web/src/effects/iron/`.
 the barbell and crack drawing both share. `components/IronSlamScreen.tsx`
 is its start screen.
 
+## Tidal Burst and Tidal Cannon
+
+Drink water's tick plays **Tidal Burst** (`effects/water/tidal.ts`), about
+2.1 seconds:
+
+1. A curling wave with foam on its crest sweeps in from the left over the
+   dimmed screen.
+2. At 600 ms it hits the water row: an impact frame of white impact lines,
+   the wave's outline and drops on black, then the same in black on white.
+3. Rings spread from the row, about 70 drops fly up and fall, and ザバァッ
+   ("zabaa", the sound of crashing water) slams in. Under it comes HYDRATED,
+   or GLASS 2 / 3 if the water target is ever raised above one glass a night.
+4. Its sounds are a surge for the wave, then a splash, a boom and bubbles.
+
+Once water is ticked, its Play button opens **Tidal Cannon** against the
+Drought Ghoul, a cracked clay husk that stands for the thirst you ignore
+(`components/CannonScreen.tsx`, `effects/water/`). There is no score or
+timer.
+
+1. Tap **SPRAY**. The ghoul climbs out of the ground and drifts from side to
+   side.
+2. Hold a finger anywhere to spray. The stream fires from the cannon at the
+   bottom toward your finger, so dragging aims it.
+3. While the stream is on the ghoul, pressure builds on the PSI gauge at the
+   left: steady spray takes about 2.6 seconds to reach 120 PSI. The ghoul's
+   skin turns from dry clay to soaked blue, blisters grow where the water
+   hits, and it swells to 1.75 times its width. Each gulp bends its body on
+   the same bendable mesh as the Slacker's (`fight/body.ts`).
+4. At each third of the gauge it gurgles: ゴボッ ("gobo"), a short
+   black-and-white impact frame, a ripple and a shake.
+5. At 120 PSI it bursts. The game freezes for 120 ms with a black-and-white
+   impact frame, then a shockwave, water, dry clay chunks and white sparks
+   fly, with パァンッ ("paan", a pop) and HYDRATED. As chosen for every
+   activity, there is no blood.
+6. About 3 seconds later a new ghoul rises. Spray it as often as you like;
+   ✕ goes back to tonight's list.
+
+The numbers live in `effects/water/rules.ts`, the ghoul's drawing in
+`ghoul.ts` and the game in `cannon.ts`.
+
 ## Sound and vibration
 
 - **Sound** is made in code with the Web Audio API (`sound.ts`): oscillators
@@ -325,6 +367,8 @@ is its start screen.
 - Résumé Shuriken's throws are flicks, not switch toggles, so they have
   sound only too. Iron Slam's LIFT is a switch; its reps and the slam have
   sound only.
+- Tidal Cannon's SPRAY button is a switch too; the spray itself has sound
+  only: a hiss that rises in pitch as the pressure builds.
 
 ## Add to Home Screen
 
@@ -351,9 +395,10 @@ path is `/data`; it lives in `components/DataPage.tsx`.
 
 - `npm test` also runs `web/test/`: the Critical rate and effect lengths, and
   the fight's rules: drag to power and aim, tier damage, round length and the
-  best K.O. time, a water target above one glass on the checklist, and
-  Résumé Shuriken's flick, gold and damage rules, and Iron Slam's pace:
-  fast taps get the bar overhead, one a second never does.
+  best K.O. time, a water target above one glass on the checklist and in
+  Tidal Burst's GLASS line, Résumé Shuriken's flick, gold and damage rules,
+  Iron Slam's pace: fast taps get the bar overhead, one a second never does,
+  and where Tidal Cannon's stream meets the ghoul.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -378,6 +423,10 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   it (Iron Drop's impact frame, squashed row, QUOTA MET and BONUS ROUND),
   then plays Iron Slam: taps lift the bar, it sinks when left, a swipe down
   crushes the Excuse under an impact frame, and it springs back.
+  `water.spec.ts` ticks water and steps Tidal Burst through its wave, impact
+  frame and splash, then plays Tidal Cannon. It sprays beside the ghoul with
+  no effect, then follows it with the stream until the gauge builds, it
+  swells and bends, and it bursts and a new ghoul rises.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -407,6 +456,8 @@ web/src/components/FightScreen.tsx  the fight's ready and result screens
 web/src/components/ShurikenScreen.tsx  Résumé Shuriken's screen
 web/src/effects/iron/         gym's Iron Drop and Iron Slam
 web/src/components/IronSlamScreen.tsx  Iron Slam's start screen
+web/src/effects/water/        Tidal Burst and Tidal Cannon: rules, ghoul, cannon
+web/src/components/CannonScreen.tsx  Tidal Cannon's start screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests

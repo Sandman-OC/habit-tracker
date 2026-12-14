@@ -33,7 +33,19 @@ export type Cue =
   | 'shred'
   | 'clang'
   | 'crunch'
-  | 'clank';
+  | 'clank'
+  | 'surge'
+  | 'splash'
+  | 'bubbles'
+  | 'glug';
+
+/** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
+export interface Loop {
+  set(v: number): void;
+  stop(): void;
+}
+
+const SILENT_LOOP: Loop = { set() {}, stop() {} };
 
 const MUTE_KEY = 'habit.muted';
 
@@ -110,6 +122,39 @@ export class Sound {
     }
     const t0 = this.ctx.currentTime + 0.01;
     for (const { cue, at } of cues) SYNTHS[cue](this.kit(this.bus), t0 + at / 1000);
+  }
+
+  /**
+   * Starts the water cannon's hiss: looped noise through a band-pass whose
+   * pitch set() raises as pressure builds. Runs beside play() and layer():
+   * stop() on the Sound does not end it, only the Loop's own stop().
+   */
+  spray(): Loop {
+    if (this.muted || !this.ctx) return SILENT_LOOP;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 1300;
+    band.Q.value = 0.6;
+    const g = ctx.createGain();
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.28, t + 0.05);
+    src.connect(band).connect(g).connect(ctx.destination);
+    src.start(t, Math.random() * 0.5);
+    let stopped = false;
+    return {
+      set: (v) => band.frequency.setTargetAtTime(900 + v * 1400, ctx.currentTime, 0.05),
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04);
+        src.stop(ctx.currentTime + 0.3);
+      },
+    };
   }
 
   stop() {
@@ -297,6 +342,20 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.osc('triangle', 880, 760, t, 0.14, 0.35);
     k.osc('square', 1460, 1300, t, 0.05, 0.12);
     k.noise('highpass', 4000, 2000, t, 0.04, 0.5);
+  },
+  surge(k, t) {
+    k.noise('bandpass', 300, 2600, t, 0.55, 0.5, 1.2);
+    k.noise('lowpass', 400, 1600, t, 0.6, 0.3);
+  },
+  splash(k, t) {
+    k.noise('bandpass', 1400, 500, t, 0.6, 0.8, 0.6);
+    k.noise('lowpass', 3000, 300, t + 0.02, 0.5, 0.5);
+  },
+  bubbles(k, t) {
+    for (let i = 0; i < 6; i++) k.osc('sine', 500 + Math.random() * 800, 900 + Math.random() * 900, t + i * 0.05, 0.06, 0.15);
+  },
+  glug(k, t) {
+    k.osc('sine', 340, 110, t, 0.13, 0.35);
   },
   fanfare(k, t) {
     const chords = [

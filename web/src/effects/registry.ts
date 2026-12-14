@@ -73,6 +73,10 @@ export const EFFECTS: Record<string, EffectEntry> = {
     name: 'Iron Drop',
     load: async () => (await import('./iron/drop.ts')).playIronDrop,
   },
+  'tidal-burst': {
+    name: 'Tidal Burst',
+    load: async () => (await import('./water/tidal.ts')).playTidalBurst,
+  },
 };
 
 export async function loadTickEffect(slug: string): Promise<TickEffect> {

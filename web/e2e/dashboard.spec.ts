@@ -163,8 +163,8 @@ test('ticks logged by chat wait behind one seal per habit, each playing its own 
     await expect(seal).toContainText('DRINK WATER REWARD');
     await page.screenshot({ path: info.outputPath('sealed-water.png') });
     await breakSeal(page);
-    await expect(page.getByTestId('effect')).toHaveAttribute('data-effect', 'burst');
-    await runClock(page, 1400);
+    await expect(page.getByTestId('effect')).toHaveAttribute('data-effect', 'tidal-burst');
+    await page.clock.fastForward(2200);
 
     await expect(seal).toHaveAttribute('data-habit', 'job-applications');
     await expect(seal).toContainText('×2');

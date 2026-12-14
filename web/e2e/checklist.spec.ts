@@ -9,7 +9,8 @@
 // data": tapping a ticked switch takes back tonight's last tick and removes
 // its row; rows where a tap adds another tick get a separate minus. A habit
 // without its own effect yet plays a burst in its colour and shows no Play
-// button; gym plays its own Iron Drop; ticking all three daily habits plays
+// button, while water plays its own Tidal Burst and unlocks Tidal Cannon
+// and gym plays its own Iron Drop; ticking all three daily habits plays
 // FULL CLEAR.
 import { expect, test, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
@@ -22,11 +23,12 @@ const TUE_9PM = '2026-12-15T10:00:00.000Z';
 const WED_9PM = '2026-12-16T10:00:00.000Z';
 
 const BURST_RUN_MS = 1400;
+const TIDAL_RUN_MS = 2200;
 const IRON_DROP_RUN_MS = 2200;
 const SEAL_SLAM_RUN_MS = 2600;
 const RESUME_STRIKE_RUN_MS = 2400;
 /** How long to run each effect past its end, by its data-effect name. */
-const RUN_MS: Record<string, number> = { burst: BURST_RUN_MS, 'seal-slam': SEAL_SLAM_RUN_MS, 'resume-strike': RESUME_STRIKE_RUN_MS, 'iron-drop': IRON_DROP_RUN_MS };
+const RUN_MS: Record<string, number> = { burst: BURST_RUN_MS, 'tidal-burst': TIDAL_RUN_MS, 'seal-slam': SEAL_SLAM_RUN_MS, 'resume-strike': RESUME_STRIKE_RUN_MS, 'iron-drop': IRON_DROP_RUN_MS };
 const FULL_CLEAR_RUN_MS = 2500;
 
 /**
@@ -97,8 +99,8 @@ test('every row ticks: three daily habits play FULL CLEAR, a met gym quota takes
     await expect(page.getByTestId('switch-check-in')).toBeChecked();
     await expect(page.getByTestId('play-check-in')).toBeVisible();
 
-    // Water and stretches have no effect of their own yet: a burst, and no Play.
-    await tickAndPlay(page, 'water', 'burst');
+    // Water plays its own Tidal Burst; stretches has no effect of its own yet: a burst, and no Play.
+    await tickAndPlay(page, 'water', 'tidal-burst');
     await expect(page.getByTestId('daily-count')).toHaveText('2 / 3 DAILY');
 
     await page.getByTestId('switch-stretches').tap();
@@ -113,10 +115,9 @@ test('every row ticks: three daily habits play FULL CLEAR, a met gym quota takes
     await page.clock.fastForward(FULL_CLEAR_RUN_MS - 1000);
     await expect(fx).toHaveCount(0);
     await expect(page.getByTestId('daily-count')).toHaveText('3 / 3 DAILY');
-    for (const id of ['water', 'stretches']) {
-      await expect(page.getByTestId(`switch-${id}`)).toBeChecked();
-      await expect(page.getByTestId(`play-${id}`)).toHaveCount(0);
-    }
+    for (const id of ['water', 'stretches']) await expect(page.getByTestId(`switch-${id}`)).toBeChecked();
+    await expect(page.getByTestId('play-water')).toBeVisible();
+    await expect(page.getByTestId('play-stretches')).toHaveCount(0);
 
     // Gym past its quota: the tick plays and is saved as an extra.
     await page.getByTestId('switch-gym').tap();
@@ -160,7 +161,7 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
   const server = await weekServer();
   try {
     await openAt(page, server.url, THU_10PM);
-    await tickAndPlay(page, 'water', 'burst');
+    await tickAndPlay(page, 'water', 'tidal-burst');
     await expect(page.getByTestId('switch-water')).toBeChecked();
 
     await page.getByTestId('switch-water').tap();
@@ -172,7 +173,7 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
     await expect(page.getByTestId('switch-water')).toBeEnabled();
     await page.screenshot({ path: info.outputPath('water-taken-back.png'), fullPage: true });
 
-    await tickAndPlay(page, 'water', 'burst');
+    await tickAndPlay(page, 'water', 'tidal-burst');
     await expect(page.getByTestId('switch-water')).toBeChecked();
     expect(await habit(page, server.url, 'water')).toMatchObject({ tonight: 1, met: true });
 

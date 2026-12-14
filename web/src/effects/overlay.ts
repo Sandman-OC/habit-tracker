@@ -27,8 +27,12 @@ export interface OverlaySpec {
   root: HTMLElement;
   sound: Sound;
   cues: { cue: Cue; at: number }[];
-  /** Draws into the stage and returns the tracks; shake(px) adds to this frame's shake. */
-  build(stage: Container, size: { W: number; H: number }, shake: (px: number) => void): Track[];
+  /**
+   * Draws into the stage and returns the tracks; shake(px) adds to this
+   * frame's shake, and mark(beat) names the effect's current beat in the
+   * overlay's data-beat, so a test can tell an impact frame from the splash.
+   */
+  build(stage: Container, size: { W: number; H: number }, shake: (px: number) => void, mark: (beat: string) => void): Track[];
   /** Runs once when the effect ends or is skipped, to undo what it did to the page outside the canvas. */
   cleanup?(): void;
   /** Extra data attributes on the overlay, for tests. */
@@ -58,7 +62,12 @@ export async function runOverlay(spec: OverlaySpec): Promise<Playing> {
   stage.position.set(0, 0);
 
   let shakePx = 0;
-  const tracks = spec.build(stage, { W: window.innerWidth, H: window.innerHeight }, (px) => (shakePx = Math.max(shakePx, px)));
+  const tracks = spec.build(
+    stage,
+    { W: window.innerWidth, H: window.innerHeight },
+    (px) => (shakePx = Math.max(shakePx, px)),
+    (beat) => (overlay.dataset.beat = beat),
+  );
   const state = tracks.map(() => ({ entered: false, exited: false }));
 
   spec.sound.play(spec.cues);

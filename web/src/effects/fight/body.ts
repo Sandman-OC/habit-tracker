@@ -1,4 +1,4 @@
-import { Container, Graphics, MeshPlane, Rectangle, type Application, type Texture } from 'pixi.js';
+import { Container, Graphics, Mesh, MeshPlane, Rectangle, type Application, type Texture } from 'pixi.js';
 import type { FighterDef, Mood } from './fighter.ts';
 
 /**
@@ -63,27 +63,44 @@ export class DeformBody {
   /** After the KO blow the springs stop pulling it back: the body stays wrecked as it flies. */
   limp = false;
 
+  private skins: Texture[] = [];
+
   constructor(
-    app: Application,
+    private app: Application,
     readonly def: FighterDef,
   ) {
-    const make = (mood: Mood) => {
-      const g = new Graphics();
-      def.draw(g, mood);
-      const tex = app.renderer.generateTexture({
-        target: g,
-        frame: new Rectangle(-PAD, -PAD, def.width + PAD * 2, def.height + PAD * 2),
-        resolution: 2,
-      });
-      g.destroy();
-      return tex;
-    };
-    this.textures = { idle: make('idle'), hurt: make('hurt'), ko: make('ko') };
+    this.textures = { idle: this.bake((g) => def.draw(g, 'idle')), hurt: this.bake((g) => def.draw(g, 'hurt')), ko: this.bake((g) => def.draw(g, 'ko')) };
     this.mesh = new MeshPlane({ texture: this.textures.idle, verticesX: COLS, verticesY: ROWS });
     this.mesh.autoResize = false;
     this.mesh.position.set(-def.width / 2 - PAD, -def.height - PAD);
     this.view.addChild(this.mesh);
     this.base = Float32Array.from(this.mesh.geometry.positions);
+  }
+
+  private bake(draw: (g: Graphics) => void): Texture {
+    const g = new Graphics();
+    draw(g);
+    const tex = this.app.renderer.generateTexture({
+      target: g,
+      frame: new Rectangle(-PAD, -PAD, this.def.width + PAD * 2, this.def.height + PAD * 2),
+      resolution: 2,
+    });
+    g.destroy();
+    return tex;
+  }
+
+  /**
+   * A second drawing laid over the body on the same bending grid, faded in by
+   * its alpha: the Drought Ghoul's soaked skin over its dry one. It shares the
+   * body's points, so it squashes and dents with it.
+   */
+  addSkin(draw: (g: Graphics) => void): Mesh {
+    const tex = this.bake(draw);
+    this.skins.push(tex);
+    const skin = new Mesh({ geometry: this.mesh.geometry, texture: tex });
+    skin.position.copyFrom(this.mesh.position);
+    this.view.addChild(skin);
+    return skin;
   }
 
   get currentMood(): Mood {
@@ -200,6 +217,6 @@ export class DeformBody {
 
   destroy() {
     this.view.destroy({ children: true });
-    for (const t of Object.values(this.textures)) t.destroy(true);
+    for (const t of [...Object.values(this.textures), ...this.skins]) t.destroy(true);
   }
 }
