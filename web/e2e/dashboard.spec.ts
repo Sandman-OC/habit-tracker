@@ -170,8 +170,10 @@ test('ticks logged by chat wait behind one seal per habit, each playing its own 
     await expect(seal).toContainText('×2');
     await expect(seal).toContainText('2 / 5 THIS WEEK');
     await breakSeal(page);
-    await expect(page.getByTestId('effect')).toHaveAttribute('data-effect', 'burst');
-    await runClock(page, 1400);
+    // Job applications has its own effect, Résumé Strike, and stamps both ticks at once.
+    await expect(page.getByTestId('effect')).toHaveAttribute('data-effect', 'resume-strike');
+    await expect(page.getByTestId('effect')).toHaveAttribute('aria-label', /SENT\. 2 \/ 5 THIS WEEK · ×2/);
+    await runClock(page, 2400);
     await expect(seal).toHaveCount(0);
     const today = await (await page.request.get(`${server.url}/api/today`)).json();
     expect(today.celebrations).toEqual([]);
