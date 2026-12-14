@@ -12,7 +12,8 @@
 // its row; rows where a tap adds another tick get a separate minus. A habit
 // without its own effect yet plays a burst in its colour and shows no Play
 // button, while water plays its own Tidal Burst and unlocks Tidal Cannon
-// and gym plays its own Iron Drop; ticking all six daily habits plays
+// gym plays its own Iron Drop, and friends plays its own Squad Up and
+// unlocks Tag Team; ticking all six daily habits plays
 // FULL CLEAR.
 import { expect, test, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
@@ -29,8 +30,9 @@ const TIDAL_RUN_MS = 2200;
 const IRON_DROP_RUN_MS = 2200;
 const SEAL_SLAM_RUN_MS = 2600;
 const RESUME_STRIKE_RUN_MS = 2400;
+const SQUAD_UP_RUN_MS = 2200;
 /** How long to run each effect past its end, by its data-effect name. */
-const RUN_MS: Record<string, number> = { burst: BURST_RUN_MS, 'tidal-burst': TIDAL_RUN_MS, 'seal-slam': SEAL_SLAM_RUN_MS, 'resume-strike': RESUME_STRIKE_RUN_MS, 'iron-drop': IRON_DROP_RUN_MS };
+const RUN_MS: Record<string, number> = { burst: BURST_RUN_MS, 'tidal-burst': TIDAL_RUN_MS, 'seal-slam': SEAL_SLAM_RUN_MS, 'resume-strike': RESUME_STRIKE_RUN_MS, 'iron-drop': IRON_DROP_RUN_MS, 'squad-up': SQUAD_UP_RUN_MS };
 const FULL_CLEAR_RUN_MS = 2500;
 
 /**
@@ -74,8 +76,8 @@ async function tickAndPlay(page: Page, id: string, effect: keyof typeof RUN_MS) 
 
 const DAILY = ['check-in', 'diet', 'water', 'walk', 'softdev', 'sleep'];
 const WEEKLY = ['food-prep', 'gym', 'friends', 'clean', 'job-applications'];
-/** The seven habits whose own effect and activity are still to be built: a colour burst, and no Play. */
-const BURST_ONLY = ['diet', 'walk', 'softdev', 'sleep', 'food-prep', 'friends', 'clean'];
+/** The six habits whose own effect and activity are still to be built: a colour burst, and no Play. */
+const BURST_ONLY = ['diet', 'walk', 'softdev', 'sleep', 'food-prep', 'clean'];
 
 test('every row ticks: six daily habits play FULL CLEAR, new habits burst with no Play, a met gym quota takes an optional extra, job applications count each tap', async ({ page }, info) => {
   test.slow();
@@ -140,7 +142,8 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     await expect(page.getByTestId('play-water')).toBeVisible();
 
     // The new weekly habits: food prep meets 2, friends and clean spaces meet 1.
-    for (const id of ['food-prep', 'friends', 'clean']) await tickAndPlay(page, id, 'burst');
+    for (const id of ['food-prep', 'clean']) await tickAndPlay(page, id, 'burst');
+    await tickAndPlay(page, 'friends', 'squad-up');
     for (const id of ['food-prep', 'friends', 'clean']) {
       await expect(page.getByTestId(`switch-${id}`)).toBeChecked();
       await expect(page.getByTestId(`badge-${id}`)).toHaveText('QUOTA MET');
@@ -148,6 +151,7 @@ test('every row ticks: six daily habits play FULL CLEAR, new habits burst with n
     await expect(page.getByTestId('hint-food-prep')).toHaveText('2 / 2 this week');
     await expect(page.getByTestId('weekly-count')).toHaveText('4 / 5 MET');
     for (const id of BURST_ONLY) await expect(page.getByTestId(`play-${id}`)).toHaveCount(0);
+    await expect(page.getByTestId('play-friends')).toBeVisible();
 
     // Gym past its quota: the tick plays and is saved as an extra.
     await page.getByTestId('switch-gym').tap();
