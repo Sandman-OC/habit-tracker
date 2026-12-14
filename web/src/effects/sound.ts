@@ -58,7 +58,15 @@ export type Cue =
   | 'kiran'
   | 'scrub'
   | 'knock'
-  | 'polish';
+  | 'polish'
+  | 'whir'
+  | 'snap'
+  | 'kira'
+  | 'slice'
+  | 'plop'
+  | 'deflate'
+  | 'pop'
+  | 'puff';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -481,6 +489,40 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
   polish(k, t) {
     k.noise('highpass', 3000, 9000, t, 0.5, 0.4);
     for (const [i, f] of [783.99, 1046.5, 1318.5, 1568, 2093].entries()) k.osc('sine', f, f, t + i * 0.05, 1.2, 0.12);
+  },
+  // Clean Plate and Craving Cutter: a spinning plate, chopsticks, a gleam, a blade, a balloon.
+  whir(k, t) {
+    for (let i = 0; i < 5; i++) k.osc('triangle', 520 - i * 40, 480 - i * 40, t + i * 0.08, 0.09, 0.12);
+    k.noise('bandpass', 1200, 2400, t, 0.42, 0.25, 3);
+  },
+  snap(k, t) {
+    k.osc('square', 2600, 1400, t, 0.03, 0.35);
+    k.noise('highpass', 5000, 3000, t, 0.05, 0.9);
+    k.osc('sine', 220, 90, t, 0.12, 0.5);
+  },
+  kira(k, t) {
+    for (const [i, f] of [1568, 2093, 2637, 3136].entries()) k.osc('sine', f, f * 1.01, t + i * 0.045, 0.5, 0.1);
+    k.noise('bandpass', 8000, 12000, t, 0.4, 0.12, 6);
+  },
+  slice(k, t) {
+    k.noise('bandpass', 5000, 1800, t, 0.12, 0.7, 2.5);
+    k.osc('sawtooth', 3200, 1200, t, 0.05, 0.08);
+  },
+  plop(k, t) {
+    k.osc('sine', 260, 120, t, 0.1, 0.3);
+  },
+  deflate(k, t) {
+    k.osc('sawtooth', 520, 140, t, 0.65, 0.12);
+    k.noise('bandpass', 2200, 600, t, 0.65, 0.3, 4);
+  },
+  pop(k, t) {
+    k.noise('highpass', 3000, 1200, t, 0.08, 1);
+    k.osc('sine', 300, 60, t, 0.25, 0.8);
+    for (let i = 0; i < 8; i++) k.noise('bandpass', 3000 + Math.random() * 4000, 2500, t + 0.05 + Math.random() * 0.4, 0.05, 0.25, 6);
+  },
+  puff(k, t) {
+    k.noise('bandpass', 400, 1800, t, 0.45, 0.45, 1.5);
+    k.osc('sine', 180, 420, t, 0.4, 0.2);
   },
   fanfare(k, t) {
     const chords = [
