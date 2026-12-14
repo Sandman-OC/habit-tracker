@@ -1,4 +1,4 @@
-import { Application, Text, type ColorMatrixFilter } from 'pixi.js';
+import { Application, Sprite, Text, Texture, type ColorMatrixFilter } from 'pixi.js';
 // A renderer only takes the draw pipes registered before it starts. The
 // minigames' meshes load later, with their own code, so their pipe must be
 // registered here, ahead of the one shared application; without it a mesh
@@ -76,4 +76,33 @@ export function inkMatrix(invert: boolean): ColorMatrixFilter['matrix'] {
   const o = invert ? 4.5 : -3.5;
   const row = [0.3 * k, 0.59 * k, 0.11 * k, 0, o];
   return [...row, ...row, ...row, 0, 0, 0, 1, 0] as unknown as ColorMatrixFilter['matrix'];
+}
+
+const gradients = new Map<string, Texture>();
+
+/**
+ * A sprite filled top to bottom with colour stops ([offset 0..1, css colour]).
+ * PixiJS Graphics fills one colour per shape; a canvas gradient drawn once
+ * into a texture gives the smooth sky and water. The texture is kept per set
+ * of stops and reused, so effects that play again make no new one.
+ */
+export function verticalGradient(w: number, h: number, stops: readonly (readonly [number, string])[]): Sprite {
+  const key = stops.map(([o, c]) => `${o}${c}`).join();
+  let tex = gradients.get(key);
+  if (!tex) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d')!;
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    for (const [o, c] of stops) grad.addColorStop(o, c);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 2, 256);
+    tex = Texture.from(canvas);
+    gradients.set(key, tex);
+  }
+  const s = new Sprite(tex);
+  s.width = w;
+  s.height = h;
+  return s;
 }
