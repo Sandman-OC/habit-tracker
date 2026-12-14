@@ -66,7 +66,12 @@ export type Cue =
   | 'plop'
   | 'deflate'
   | 'pop'
-  | 'puff';
+  | 'puff'
+  | 'sizzle'
+  | 'flare'
+  | 'flick'
+  | 'fry'
+  | 'untangle';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -523,6 +528,30 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
   puff(k, t) {
     k.noise('bandpass', 400, 1800, t, 0.45, 0.45, 1.5);
     k.osc('sine', 180, 420, t, 0.4, 0.2);
+  },
+  // Let Him Cook and Bug Fry: a hot wok, a fire flare, a flicked bug and code snapping straight.
+  sizzle(k, t) {
+    // Hot-oil spit: a long high hiss with crackles scattered through it.
+    k.noise('highpass', 5000, 3500, t, 0.9, 0.35);
+    for (let i = 0; i < 12; i++) k.noise('bandpass', 3000 + Math.random() * 4000, 2500, t + Math.random() * 0.7, 0.03, 0.5, 6);
+  },
+  flare(k, t) {
+    k.noise('lowpass', 300, 2400, t, 0.4, 0.8, 1.5);
+    k.osc('sine', 90, 60, t, 0.4, 0.5);
+  },
+  flick(k, t) {
+    k.osc('triangle', 600, 1500, t, 0.08, 0.3);
+    k.noise('bandpass', 1500, 4000, t, 0.08, 0.3, 2);
+  },
+  fry(k, t) {
+    k.noise('highpass', 4500, 3000, t, 0.45, 0.4);
+    for (let i = 0; i < 6; i++) k.noise('bandpass', 3500 + Math.random() * 3000, 2500, t + Math.random() * 0.35, 0.03, 0.5, 6);
+  },
+  untangle(k, t) {
+    // A twang falling to a clean chord: tangled code pulled taut.
+    k.osc('sawtooth', 220, 880, t, 0.12, 0.25);
+    k.noise('highpass', 6000, 3000, t, 0.05, 0.9);
+    for (const f of [523.25, 659.25, 783.99, 1046.5]) k.osc('triangle', f, f, t + 0.1, 0.9, 0.11);
   },
   fanfare(k, t) {
     const chords = [

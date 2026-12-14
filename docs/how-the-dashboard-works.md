@@ -141,6 +141,8 @@ the first time it plays.
   Scrub Down below).
 - `clean-plate`, eat within diet's, is Clean Plate (see Clean Plate and
   Craving Cutter below).
+- `let-him-cook`, softdev practice's, is Let Him Cook (see Let Him Cook and
+  Bug Fry below).
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -591,6 +593,43 @@ the halves part, the lob that lands a piece on the plate, and the order of
 the junk. `junk.ts` draws the plate, chopsticks, junk food and the Craving.
 Leave Craving Cutter with the ✕.
 
+## Let Him Cook and Bug Fry
+
+Softdev practice, which you call cooking, plays **Let Him Cook**
+(`effects/cook/cook.ts`), about 2 seconds:
+
+1. A wok drops onto the softdev row with speed lines above it.
+2. At 300 ms it lands: an impact frame of white impact lines and the wok's
+   outline on black, then the same in black on white, a shake, and white
+   sparks off the rim. The burner under it lights.
+3. Glowing code glyphs (`{ }`, `</>`, `=>`, `&&` and the like) toss up out
+   of the wok. At 760 ms they flare as the flames roar up, and ジュワッ
+   ("juwa", the sizzle of food hitting a hot pan) slams in.
+4. COOKING lands under it, then the tick's line, `DONE TONIGHT`.
+5. Its sounds are a whoosh for the drop, a clang and a boom for the landing,
+   a hot-oil sizzle, a fire flare and a stamp for COOKING.
+
+Once softdev is ticked, its Play button opens **Bug Fry** against the
+Spaghetti Code, a knotted tangle of noodle-like code lines with angry eyes
+(`components/BugFryScreen.tsx`, `effects/cook/`). There is no score or
+timer.
+
+1. Tap **COOK**. Bugs crawl out of the tangle, up to four at a time.
+2. Tap a bug to flick it. It arcs through the air into the flaming wok at
+   the bottom, which flares with ジュッ ("ju", a short sizzle), white sparks
+   and steam. A tap that misses every bug shows a ring and flicks nothing.
+3. Each bug fried pulls one of the tangle's twelve strands loose, and one of
+   the twelve pips under the title lights.
+4. The twelfth snaps the whole tangle into straight, indented lines of code
+   with a white flash, スパッ ("supa", a clean cut) and UNTANGLED. Bugs
+   still crawling pop into white sparks and paper scraps. As chosen for
+   every activity, there is no blood.
+5. About 2.4 seconds later it knots up again and the bugs come back. Play
+   as often as you like; ✕ goes back to tonight's list.
+
+The numbers live in `effects/cook/rules.ts`, the wok, flames and bug
+drawings in `art.ts`, and the game in `fry.ts`.
+
 ## Sound and vibration
 
 - **Sound** is made in code with the Web Audio API (`sound.ts`): oscillators
@@ -623,6 +662,7 @@ Leave Craving Cutter with the ✕.
   scrub, a clonk for each piece of junk and a shine for the polish.
 - Craving Cutter's cuts are swipes, so they have sound only: a slice for
   each cut, a falling whistle as the Craving deflates, a pop and a puff.
+- Bug Fry's COOK button is a switch; flicks and fries have sound only.
 
 ## Add to Home Screen
 
@@ -665,7 +705,9 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   which patches count as clean, and Craving Cutter's rules: a swipe cuts
   what its line passes through, a slow drag cuts nothing, the halves part
   sideways, a lob lands where it was aimed, and the tenth cut deflates the
-  Craving.
+  Craving, and Bug Fry's rules: a tap catches the
+  nearest bug within a finger's reach, a flicked bug lands in the wok, each
+  fried bug loosens one strand and the twelfth straightens them all.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -724,6 +766,10 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   skips it with a tap; then it plays Craving Cutter: burgers, fries and
   doughnuts fly, a swipe cuts one into two halves, ten cuts deflate and pop
   the Craving, and it puffs back up and throws again.
+  `cook.spec.ts` ticks softdev and steps Let Him Cook through its drop,
+  impact frame, toss, flare, COOKING and DONE TONIGHT, skips it with a tap,
+  then plays Bug Fry with touch taps: a miss, a bug flicked into the wok,
+  twelve fried until the tangle snaps straight, and it knotting up again.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -765,6 +811,8 @@ web/src/effects/clean/        Sparkle Sweep and Scrub Down: rules, drawings, gam
 web/src/components/ScrubScreen.tsx  Scrub Down's screen
 web/src/effects/diet/         Clean Plate and Craving Cutter: rules, drawings, game
 web/src/components/CutterScreen.tsx  Craving Cutter's screen
+web/src/effects/cook/         softdev's Let Him Cook and Bug Fry: rules, drawings, game
+web/src/components/BugFryScreen.tsx  Bug Fry's start screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests

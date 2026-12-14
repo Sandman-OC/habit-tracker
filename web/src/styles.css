@@ -830,6 +830,24 @@ input[type='checkbox'][switch] {
   box-shadow: 0 2px 0 #062a6b;
 }
 
+/* Bug Fry reuses the fight's screens in softdev purple. */
+.bug-fry .fight-title {
+  text-shadow:
+    3px 3px 0 #7a3ee0,
+    -1px -1px 0 #000;
+}
+
+.bug-fry .fight-go {
+  background: linear-gradient(180deg, #c49bff, #6a1fd0);
+  box-shadow:
+    0 6px 0 #3a0d6b,
+    0 0 40px color-mix(in srgb, var(--tier) 60%, transparent);
+}
+
+.bug-fry .fight-go:active {
+  box-shadow: 0 2px 0 #3a0d6b;
+}
+
 /* ---- Effect overlay and toast ---- */
 
 .effect-overlay {
