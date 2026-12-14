@@ -406,7 +406,8 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   to the same instant, then pauses it and steps the effect frame by frame.
   They check every tier's layers, the flame at 5 PM, 7 PM, 9:05 PM and 1 AM,
   the tap check-in, the sealed reward, the milestone cutscene, a Critical,
-  skipping, the Sound switch and the home-screen manifest. `slacker.spec.ts`
+  skipping, the Sound switch (remembered after a reload, and at an iPhone
+  switch's size clear of the word Sound) and the home-screen manifest. `slacker.spec.ts`
   drags and releases the fist to land a hit (hit-stop, impact frames,
   damage, the body bending and springing back) and punches until a K.O.
   (slow motion, banner, best time kept after a reload, rematch).

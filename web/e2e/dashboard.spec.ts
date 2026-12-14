@@ -198,6 +198,25 @@ test('the sound switch stays off after a reload', async ({ page }) => {
   }
 });
 
+// Intent (bug report): on the iPhone the Sound switch was slightly too large
+// and cut into the word Sound. WebKit on Windows draws the switch as a small
+// checkbox, so the test first gives it the box WebKit on iOS 26 lays a switch
+// out in: 31 tall at the design's 64:28 ratio (RenderThemeCocoa.mm).
+test('at an iPhone switch size, the sound switch leaves the word Sound uncovered', async ({ page }, info) => {
+  const server = await startHabitServer({ now: FIVE_PM, streak: 12, checkedTonight: false });
+  try {
+    await openAt(page, server.url, FIVE_PM);
+    await page.addStyleTag({ content: `[data-testid='sound-switch'] { width: ${(31 * 64) / 28}px; height: 31px; }` });
+    const word = (await page.locator('.sound-toggle').getByText('Sound', { exact: true }).boundingBox())!;
+    const drawn = (await page.getByTestId('sound-switch').boundingBox())!;
+    expect(drawn.x).toBeGreaterThanOrEqual(word.x + word.width);
+    const width = page.viewportSize()!.width;
+    await page.screenshot({ path: info.outputPath('sound-switch-iphone-size.png'), clip: { x: width - 160, y: 0, width: 160, height: 64 } });
+  } finally {
+    await server.close();
+  }
+});
+
 test('Add to Home Screen gets a standalone manifest and icons', async ({ page }) => {
   const server = await startHabitServer({ now: FIVE_PM, streak: 0, checkedTonight: false });
   try {

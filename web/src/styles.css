@@ -442,10 +442,12 @@ body {
   opacity: 0.5;
 }
 
+/* Kept at the iPhone's own switch size: a transform grows the switch past its
+   layout box, and the gap stops holding it off the word Sound beside it. With
+   no margin its right edge lines up with the page's 16px edge. */
 input[type='checkbox'][switch] {
   accent-color: var(--tier);
-  transform: scale(1.25);
-  margin: 0 6px 0 0;
+  margin: 0;
 }
 
 .habit-row input[type='checkbox'][switch] {
