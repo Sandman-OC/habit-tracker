@@ -303,6 +303,20 @@ body {
 
 /* ---- Tonight's checklist ---- */
 
+.checklist-group {
+  margin: 4px 2px 8px;
+  font-family: var(--heavy);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--fg-3);
+  display: flex;
+  justify-content: space-between;
+}
+
+.checklist + .checklist-group {
+  margin-top: 16px;
+}
+
 .checklist {
   display: flex;
   flex-direction: column;

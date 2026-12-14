@@ -1,6 +1,8 @@
 // Intent (HAT-20 plan, checklist piece, and the captain's words): tonight's
-// card is a checklist of the five habits ("I’m not interested in journaling!
-// Just my specific habit suggestions please"), each a real iOS switch. Daily rows
+// card is a checklist of the habits, each a real iOS switch; since HAT-41 the
+// captain's nine ("These are the habits I thought I sent to you! Please adjust
+// accordingly!") beside the evening check-in and job applications, under a
+// DAILY n / 6 heading and a THIS WEEK heading. Daily rows
 // tick once a night; weekly rows show "N / T this week" and, once the quota
 // is met, stay tappable with a dashed border and an OPTIONAL EXTRA badge, the
 // tick saved as an extra. "I want the option to uncheck an incorrectly checked
@@ -10,7 +12,7 @@
 // its row; rows where a tap adds another tick get a separate minus. A habit
 // without its own effect yet plays a burst in its colour and shows no Play
 // button, while water plays its own Tidal Burst and unlocks Tidal Cannon
-// and gym plays its own Iron Drop; ticking all three daily habits plays
+// and gym plays its own Iron Drop; ticking all six daily habits plays
 // FULL CLEAR.
 import { expect, test, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
@@ -33,8 +35,8 @@ const FULL_CLEAR_RUN_MS = 2500;
 
 /**
  * A streak of 4 with tonight open. Earlier this week: gym on Monday and
- * Tuesday (its quota of 2 met) and three job applications on Wednesday,
- * all by tap with their rewards seen.
+ * Tuesday (its quota of 2 met), food prep on Monday and three job
+ * applications on Wednesday, all by tap with their rewards seen.
  */
 async function weekServer() {
   const server = await startHabitServer({ now: THU_10PM, streak: 4, checkedTonight: false });
@@ -43,6 +45,7 @@ async function weekServer() {
     server.service.markSeen(server.service.checkIn('tap', habit).checkin.id);
   };
   tickAt(MON_9PM, 'gym');
+  tickAt(MON_9PM, 'food-prep');
   tickAt(TUE_9PM, 'gym');
   for (let i = 0; i < 3; i++) tickAt(WED_9PM, 'job-applications');
   server.setNow(THU_10PM);
@@ -69,20 +72,32 @@ async function tickAndPlay(page: Page, id: string, effect: keyof typeof RUN_MS) 
   await expect(fx).toHaveCount(0);
 }
 
-test('every row ticks: three daily habits play FULL CLEAR, a met gym quota takes an optional extra, job applications count each tap', async ({ page }, info) => {
+const DAILY = ['check-in', 'diet', 'water', 'walk', 'softdev', 'sleep'];
+const WEEKLY = ['food-prep', 'gym', 'friends', 'clean', 'job-applications'];
+/** The seven habits whose own effect and activity are still to be built: a colour burst, and no Play. */
+const BURST_ONLY = ['diet', 'walk', 'softdev', 'sleep', 'food-prep', 'friends', 'clean'];
+
+test('every row ticks: six daily habits play FULL CLEAR, new habits burst with no Play, a met gym quota takes an optional extra, job applications count each tap', async ({ page }, info) => {
   test.slow();
   const server = await weekServer();
   try {
     await openAt(page, server.url, THU_10PM);
-    const ids = ['check-in', 'water', 'stretches', 'gym', 'job-applications'];
-    await expect(page.locator('[data-testid^="row-"]')).toHaveCount(5);
-    for (const id of ids) {
+    await expect(page.locator('[data-testid^="row-"]')).toHaveCount(11);
+    const rowIds = (group: string) =>
+      page.getByTestId(`rows-${group}`).locator('[data-testid^="row-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')!.slice(4)));
+    expect(await rowIds('daily')).toEqual(DAILY);
+    expect(await rowIds('weekly')).toEqual(WEEKLY);
+    await expect(page.getByTestId('group-daily')).toHaveText('DAILY0 / 6');
+    await expect(page.getByTestId('group-weekly')).toHaveText('THIS WEEK1 / 5 MET');
+    for (const id of [...DAILY, ...WEEKLY]) {
       const sw = page.getByTestId(`switch-${id}`);
       expect(await sw.evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.hasAttribute('switch')])).toEqual(['INPUT', 'checkbox', true]);
       await expect(sw).not.toBeChecked();
       await expect(page.getByTestId(`play-${id}`)).toHaveCount(0);
     }
-    await expect(page.getByTestId('daily-count')).toHaveText('0 / 3 DAILY');
+    await expect(page.getByTestId('daily-count')).toHaveText('0 / 6');
+    await expect(page.getByTestId('hint-food-prep')).toHaveText('1 / 2 this week');
+    await expect(page.getByTestId('hint-friends')).toHaveText('0 / 1 this week');
     await expect(page.getByTestId('hint-gym')).toHaveText('2 / 2 this week');
     await expect(page.getByTestId('badge-gym')).toHaveText('OPTIONAL EXTRA');
     await expect(page.getByTestId('row-gym')).toHaveClass(/extra/);
@@ -99,25 +114,40 @@ test('every row ticks: three daily habits play FULL CLEAR, a met gym quota takes
     await expect(page.getByTestId('switch-check-in')).toBeChecked();
     await expect(page.getByTestId('play-check-in')).toBeVisible();
 
-    // Water plays its own Tidal Burst; stretches has no effect of its own yet: a burst, and no Play.
+    // Water plays its own Tidal Burst; the new daily habits have no effect of their own yet: a burst each.
     await tickAndPlay(page, 'water', 'tidal-burst');
-    await expect(page.getByTestId('daily-count')).toHaveText('2 / 3 DAILY');
-
-    await page.getByTestId('switch-stretches').tap();
+    await page.getByTestId('switch-diet').tap();
     const fx = page.getByTestId('effect');
     await expect(fx).toHaveAttribute('data-effect', 'burst');
     await runClock(page, 500);
-    await page.screenshot({ path: info.outputPath('burst-stretches.png') });
+    await page.screenshot({ path: info.outputPath('burst-diet.png') });
     await page.clock.fastForward(BURST_RUN_MS - 500);
+    await expect(fx).toHaveCount(0);
+    for (const id of ['walk', 'softdev']) await tickAndPlay(page, id, 'burst');
+    await expect(page.getByTestId('daily-count')).toHaveText('5 / 6');
+
+    // The sixth daily habit plays its burst, then FULL CLEAR.
+    await page.getByTestId('switch-sleep').tap();
+    await expect(fx).toHaveAttribute('data-effect', 'burst');
+    await page.clock.fastForward(BURST_RUN_MS);
     await expect(fx).toHaveAttribute('data-effect', 'full-clear');
     await runClock(page, 1000);
     await page.screenshot({ path: info.outputPath('full-clear.png') });
     await page.clock.fastForward(FULL_CLEAR_RUN_MS - 1000);
     await expect(fx).toHaveCount(0);
-    await expect(page.getByTestId('daily-count')).toHaveText('3 / 3 DAILY');
-    for (const id of ['water', 'stretches']) await expect(page.getByTestId(`switch-${id}`)).toBeChecked();
+    await expect(page.getByTestId('daily-count')).toHaveText('6 / 6');
+    for (const id of DAILY) await expect(page.getByTestId(`switch-${id}`)).toBeChecked();
     await expect(page.getByTestId('play-water')).toBeVisible();
-    await expect(page.getByTestId('play-stretches')).toHaveCount(0);
+
+    // The new weekly habits: food prep meets 2, friends and clean spaces meet 1.
+    for (const id of ['food-prep', 'friends', 'clean']) await tickAndPlay(page, id, 'burst');
+    for (const id of ['food-prep', 'friends', 'clean']) {
+      await expect(page.getByTestId(`switch-${id}`)).toBeChecked();
+      await expect(page.getByTestId(`badge-${id}`)).toHaveText('QUOTA MET');
+    }
+    await expect(page.getByTestId('hint-food-prep')).toHaveText('2 / 2 this week');
+    await expect(page.getByTestId('weekly-count')).toHaveText('4 / 5 MET');
+    for (const id of BURST_ONLY) await expect(page.getByTestId(`play-${id}`)).toHaveCount(0);
 
     // Gym past its quota: the tick plays and is saved as an extra.
     await page.getByTestId('switch-gym').tap();
@@ -141,14 +171,21 @@ test('every row ticks: three daily habits play FULL CLEAR, a met gym quota takes
     await expect(page.getByTestId('badge-job-applications')).toHaveText('OPTIONAL EXTRA');
     await expect(page.getByTestId('row-job-applications')).toHaveClass(/extra/);
     await expect(page.getByTestId('switch-job-applications')).toBeEnabled();
+    await expect(page.getByTestId('weekly-count')).toHaveText('5 / 5 MET');
     await page.screenshot({ path: info.outputPath('checklist-all-ticked.png'), fullPage: true });
 
     const today = await (await page.request.get(`${server.url}/api/today`)).json();
     expect(today.habits.map((h: { id: string; tonight: number }) => [h.id, h.tonight])).toEqual([
       ['check-in', 1],
+      ['diet', 1],
       ['water', 1],
-      ['stretches', 1],
+      ['walk', 1],
+      ['softdev', 1],
+      ['sleep', 1],
+      ['food-prep', 1],
       ['gym', 1],
+      ['friends', 1],
+      ['clean', 1],
       ['job-applications', 2],
     ]);
     expect(today.celebrations).toEqual([]);
@@ -176,6 +213,15 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
     await tickAndPlay(page, 'water', 'tidal-burst');
     await expect(page.getByTestId('switch-water')).toBeChecked();
     expect(await habit(page, server.url, 'water')).toMatchObject({ tonight: 1, met: true });
+
+    // A new habit takes back the same way, and the daily count follows.
+    await tickAndPlay(page, 'sleep', 'burst');
+    await expect(page.getByTestId('daily-count')).toHaveText('2 / 6');
+    await page.getByTestId('switch-sleep').tap();
+    await expect(page.getByTestId('switch-sleep')).not.toBeChecked();
+    await expect(page.getByTestId('daily-count')).toHaveText('1 / 6');
+    const sleepHistory = await (await page.request.get(`${server.url}/api/history?habit=sleep`)).json();
+    expect(sleepHistory.total).toBe(0);
 
     // Gym, once a night: the switch takes it back too, and the extra goes with it.
     await tickAndPlay(page, 'gym', 'iron-drop');

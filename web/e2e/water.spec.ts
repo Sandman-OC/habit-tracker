@@ -30,7 +30,7 @@ async function sprayAtGhoul(page: Page, stage: Locator, frames: number, done: ()
   }
 }
 
-test('ticking Drink water plays Tidal Burst: the wave, a black-and-white impact frame on the row, the splash and HYDRATED', async ({ page }, info) => {
+test('ticking Drink water (2L) plays Tidal Burst: the wave, a black-and-white impact frame on the row, the splash and HYDRATED', async ({ page }, info) => {
   const server = await startHabitServer({ now: TEN_PM, streak: 4, checkedTonight: true, tonightSource: 'tap' });
   try {
     for (const c of server.service.today().celebrations) server.service.markSeen(c.id);
@@ -41,7 +41,7 @@ test('ticking Drink water plays Tidal Burst: the wave, a black-and-white impact 
     await page.getByTestId('switch-water').tap();
     const fx = page.getByTestId('effect');
     await expect(fx).toHaveAttribute('data-effect', 'tidal-burst');
-    await expect(fx).toHaveAttribute('aria-label', 'Drink water: Tidal Burst, HYDRATED. Tap to skip.');
+    await expect(fx).toHaveAttribute('aria-label', 'Drink water (2L): Tidal Burst, HYDRATED. Tap to skip.');
     await runClock(page, 300);
     await expect(fx).toHaveAttribute('data-beat', 'wave');
     await page.screenshot({ path: info.outputPath('tidal-wave.png') });

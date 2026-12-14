@@ -5,7 +5,7 @@ import type { Checkin, HabitToday } from './api.ts';
  * Pure functions of the server's numbers, so tests read them without a page.
  */
 
-export type IconName = 'seal' | 'drop' | 'stretch' | 'bar' | 'star' | 'dot';
+export type IconName = 'seal' | 'plate' | 'drop' | 'steps' | 'wok' | 'moon' | 'knife' | 'bar' | 'pair' | 'sparkle' | 'star' | 'dot';
 
 export interface HabitLook {
   colour: number;
@@ -15,9 +15,15 @@ export interface HabitLook {
 /** By habit id; a habit added on the server later falls back to FALLBACK_LOOK. */
 export const LOOKS: Record<string, HabitLook> = {
   'check-in': { colour: 0xff3b3b, icon: 'seal' },
+  diet: { colour: 0xffb020, icon: 'plate' },
   water: { colour: 0x3fa9ff, icon: 'drop' },
-  stretches: { colour: 0xff9f1c, icon: 'stretch' },
+  walk: { colour: 0xf5e050, icon: 'steps' },
+  softdev: { colour: 0xa66bff, icon: 'wok' },
+  sleep: { colour: 0x6f7dff, icon: 'moon' },
+  'food-prep': { colour: 0x9be15d, icon: 'knife' },
   gym: { colour: 0xff5a1f, icon: 'bar' },
+  friends: { colour: 0xff5fa2, icon: 'pair' },
+  clean: { colour: 0xcfe9ff, icon: 'sparkle' },
   'job-applications': { colour: 0x39ffb0, icon: 'star' },
 };
 

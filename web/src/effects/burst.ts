@@ -7,7 +7,7 @@ import type { Sound } from './sound.ts';
 
 /** The colour burst: about 1.3 seconds, short enough not to stand in for a habit's own effect. */
 export const BURST_MS = 1300;
-/** FULL CLEAR: the finisher after the fourth daily habit's effect. */
+/** FULL CLEAR: the finisher after the last daily habit's effect. */
 export const FULL_CLEAR_MS = 2400;
 
 /** The scale that fits a line of text within the screen's width, at most 1. */

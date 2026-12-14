@@ -12,7 +12,7 @@ tested. Read
  +--------------------------------------------+
  |  React screen (web/src/App.tsx)            |
  |    Hero: streak, tier, flame, countdown    |
- |    Tonight: five habit rows, Play buttons  |
+ |    Tonight: eleven habit rows, Play buttons|
  |    Calendar: the last 26 weeks             |
  |                                            |
  |  Effect stage (web/src/effects/stage.ts)   |
@@ -67,15 +67,18 @@ whenever you switch back to it, so a chat check-in appears without a reload.
 
 ## Tonight's checklist
 
-The Tonight card lists every habit the server has, in its order: evening
-check-in, drink water, daily stretches, gym workout and job applications.
-Each row has the habit's icon and colour, its name, a hint, a Play button
-once its activity is unlocked, and a real switch.
+The Tonight card lists every habit the server has, in its order, under two
+headings. DAILY, with a count such as `2 / 6`, holds evening check-in, eat
+within diet, drink water (2L), 30 minutes walking, softdev practice (1 hour)
+and slept 7.5 hours. THIS WEEK, with a count of quotas met such as
+`1 / 5 MET`, holds food prep, gym, friends hang out, clean spaces and job
+applications. Each row has the habit's icon and colour, its name, a hint, a
+Play button once its activity is unlocked, and a real switch.
 
 | Kind | Rows | What the row shows | What a tap on the switch does |
 | --- | --- | --- | --- |
-| Daily | check-in, water, stretches | On once tonight's target is met (water needs more than one glass only if its target is raised) | Off: adds a tick. On: takes back tonight's last tick |
-| Weekly, once a night | gym | "N / T this week" and a pip per workout; on once ticked tonight | Off: adds a tick. On: takes back tonight's tick |
+| Daily | check-in, diet, water, walk, softdev, sleep | On once tonight's target is met (water needs more than one glass only if its target is raised) | Off: adds a tick. On: takes back tonight's last tick |
+| Weekly, once a night | food prep, gym, friends, clean spaces | "N / T this week" and a pip per tick; on once ticked tonight | Off: adds a tick. On: takes back tonight's tick |
 | Weekly, no nightly limit | job applications | "N / T this week · K tonight"; on once any are ticked tonight | Always adds another tick. A minus button beside it takes back tonight's last one |
 
 - **Taking a tick back** calls `DELETE /api/checkins/:id` with the habit's
@@ -91,7 +94,7 @@ once its activity is unlocked, and a real switch.
   It opens the activity, which stays playable until the night ends at 4 AM.
   So far the evening check-in's Strike the Slacker, job applications'
   Résumé Shuriken, gym's Iron Slam and drink water's Tidal Cannon are built.
-- The heading counts the daily habits done, such as `2 / 3 DAILY`.
+- The DAILY heading counts the daily habits done, such as `2 / 6`.
 
 The rules for what a row shows and what a tap does are pure functions in
 `web/src/habits.ts`, read straight from the server's numbers.
@@ -129,7 +132,7 @@ the first time it plays.
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
   seconds.
-- Ticking the last of the three daily habits plays **FULL CLEAR** after that
+- Ticking the last of the six daily habits plays **FULL CLEAR** after that
   habit's effect: bands in each daily habit's colour sweep in and meet in a
   white impact flash, and FULL CLEAR slams down. Taking one back and ticking
   it again plays it again.

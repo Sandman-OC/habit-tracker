@@ -95,6 +95,10 @@ export function createMcpServer(service: HabitService): McpServer {
       description:
         'Ticks off one habit when the person says they did it, such as "gym done" or "sent a job application". ' +
         `Pick the habit they mean from: ${habits.map((h) => `${h.id} (${h.name})`).join(', ')}. ` +
+        // The person's own word for softdev practice is "cooking", which a model would otherwise read as food prep.
+        (habitIds.includes('softdev')
+          ? 'The person calls softdev practice "cooking": "did my cooking" means softdev, not food-prep, which is preparing meals. '
+          : '') +
         'Each call records one tick. Habits limited to once a night record nothing on a repeat and say so; ' +
         'job applications record every call, so call it once per application. ' +
         'For the evening check-in, use check_in instead. Relay the returned line to the person.',
