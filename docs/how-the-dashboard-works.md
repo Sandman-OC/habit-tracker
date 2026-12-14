@@ -95,8 +95,8 @@ Play button once its activity is unlocked, and a real switch.
   So far the evening check-in's Strike the Slacker, job applications'
   Résumé Shuriken, gym's Iron Slam, drink water's Tidal Cannon, friends
   hang out's Tag Team, slept 7.5 hours' Lights Out, 30 minutes walking's
-  Couch Escape, clean spaces' Scrub Down and eat within diet's Craving
-  Cutter are built.
+  Couch Escape, clean spaces' Scrub Down, eat within diet's Craving
+  Cutter and food prep's Prep Rhythm are built.
 - The DAILY heading counts the daily habits done, such as `2 / 6`.
 
 The rules for what a row shows and what a tap does are pure functions in
@@ -143,6 +143,8 @@ the first time it plays.
   Craving Cutter below).
 - `let-him-cook`, softdev practice's, is Let Him Cook (see Let Him Cook and
   Bug Fry below).
+- `knife-rush`, food prep's, is Knife Rush (see Knife Rush and Prep Rhythm
+  below).
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -630,6 +632,52 @@ timer.
 The numbers live in `effects/cook/rules.ts`, the wok, flames and bug
 drawings in `art.ts`, and the game in `fry.ts`.
 
+## Knife Rush and Prep Rhythm
+
+Food prep's check-off and activity live in `web/src/effects/prep/`.
+
+**Knife Rush** (`knife.ts`, about 2.1 seconds) plays when you tick food prep:
+
+1. A carrot and an onion pop up on the food prep row over the dimmed screen.
+2. From 130 ms a chef's knife blurs across the row in five cuts, each at its
+   own slant and alternating direction, leaving white slashes and white
+   sparks. トントン ("ton ton", a knife on a board) pops up with the second.
+3. At 620 ms the vegetables burst into paper-thin slices (carrot discs and
+   onion rings) that tumble up and fall into a meal box waiting under the row.
+4. At 1.18 s the box's lid slams with a white ring and a shake, and PREPPED
+   lands, then the tick's line from `tickLine()`: `1 / 2 THIS WEEK`,
+   `QUOTA MET · 2 / 2 THIS WEEK` on the tick that meets the quota, or
+   `OPTIONAL EXTRA · 3 / 2 THIS WEEK` past it.
+5. Its sounds are a blade's ring and a chop for each cut, a paper rustle, the
+   lid, a stamp, and a sting on QUOTA MET or OPTIONAL EXTRA.
+
+**Prep Rhythm** opens from food prep's Play button, against the Takeout
+Goblin, a grease-stained paper delivery bag with a mouth full of teeth that
+chomps to the beat. There is no score and no timer.
+
+1. Tap **CHOP**. A click keeps the beat at 100 a minute, and vegetables
+   (carrot, onion, tomato, pepper) slide along the cutting board from the
+   right on most beats.
+2. Tap anywhere as a vegetable crosses the dashed knife line: within 110 ms
+   of the crossing the knife drops and chops it clean in two, トン. A tap
+   with nothing at the knife is OFF BEAT, and a vegetable that slides past is
+   a MISS; either one empties the box being filled and the goblin taunts.
+3. Four clean chops in a row fill a meal box. Its lid slams, it flies up and
+   slams shut over the goblin: a black-and-white impact frame, バタン ("batan",
+   a slam), the goblin squashed flat and springing back, and white sparks
+   and paper scraps off the bag. No blood.
+4. Each round starts with one gold box per food prep this week (at most
+   seven). A gold box hits three times as hard as a plain one: the goblin
+   has six hit points, so two gold boxes take it down.
+5. At its last hit point it is sealed in the box and bursts into confetti
+   with ORDER CANCELLED. About 2.6 seconds later a new goblin drops in with
+   full hit points and the gold boxes back. Leave with the ✕.
+
+`rules.ts` holds the numbers (beat, pattern, timing window, chops per box,
+hit points, gold boxes), `draw.ts` the knife, vegetables, slices and meal
+box both share, `goblin.ts` the goblin, and `rhythm.ts` the activity.
+`components/PrepRhythmScreen.tsx` is its start screen.
+
 ## Sound and vibration
 
 - **Sound** is made in code with the Web Audio API (`sound.ts`): oscillators
@@ -663,6 +711,7 @@ drawings in `art.ts`, and the game in `fry.ts`.
 - Craving Cutter's cuts are swipes, so they have sound only: a slice for
   each cut, a falling whistle as the Craving deflates, a pop and a puff.
 - Bug Fry's COOK button is a switch; flicks and fries have sound only.
+- Prep Rhythm's CHOP is a switch; its chops have sound only.
 
 ## Add to Home Screen
 
@@ -705,9 +754,12 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   which patches count as clean, Craving Cutter's rules: a swipe cuts
   what its line passes through, a slow drag cuts nothing, the halves part
   sideways, a lob lands where it was aimed, and the tenth cut deflates the
-  Craving, and Bug Fry's rules: a tap catches the
+  Craving, Bug Fry's rules: a tap catches the
   nearest bug within a finger's reach, a flicked bug lands in the wok, each
-  fried bug loosens one strand and the twelfth straightens them all.
+  fried bug loosens one strand and the twelfth straightens them all,
+  and Prep Rhythm's rules: a tap's timing window, a miss emptying the box,
+  and a gold box hitting three times as hard (two food preps take the
+  goblin down in 8 clean chops, none in 24).
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -770,6 +822,11 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   impact frame, toss, flare, COOKING and DONE TONIGHT, skips it with a tap,
   then plays Bug Fry with touch taps: a miss, a bug flicked into the wok,
   twelve fried until the tangle snaps straight, and it knotting up again.
+  `prep.spec.ts` ticks food prep to meet its quota and past it (Knife Rush's five cuts,
+  slices, PREPPED, QUOTA MET and OPTIONAL EXTRA, and a tap to skip), then
+  plays Prep Rhythm by finger taps: an off-beat tap and a vegetable let past
+  each empty the box, four chops on the beat slam the gold box for three,
+  plain boxes finish the goblin, and a new one comes back.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -813,6 +870,8 @@ web/src/effects/diet/         Clean Plate and Craving Cutter: rules, drawings, g
 web/src/components/CutterScreen.tsx  Craving Cutter's screen
 web/src/effects/cook/         softdev's Let Him Cook and Bug Fry: rules, drawings, game
 web/src/components/BugFryScreen.tsx  Bug Fry's start screen
+web/src/effects/prep/         food prep's Knife Rush and Prep Rhythm
+web/src/components/PrepRhythmScreen.tsx  Prep Rhythm's start screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests
