@@ -702,7 +702,7 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   kick after about 5 seconds at top speed, 3 a second keep the Wraith back
   but never kick, and standing still it catches you in 2 seconds,
   Sparkle Sweep's gold and extra lines, Scrub Down's wiping: one pass leaves grime, back and forth polishes, and
-  which patches count as clean, and Craving Cutter's rules: a swipe cuts
+  which patches count as clean, Craving Cutter's rules: a swipe cuts
   what its line passes through, a slow drag cuts nothing, the halves part
   sideways, a lob lands where it was aimed, and the tenth cut deflates the
   Craving, and Bug Fry's rules: a tap catches the
