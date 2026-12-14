@@ -725,8 +725,9 @@ redraws the PNG icons from `web/scripts/icon.svg`.
 
 ## The data page
 
-`/data` shows what the database holds, read-only. It has one tab per table
-and view, with its row count: `habits`, `checkins`, `weekly_progress` (marked
+`/data` shows what the database holds, read-only. It opens on a Charts tab
+of playful ways to view the ticks, then has one tab per table and view, with
+its row count: `habits`, `checkins`, `weekly_progress` (marked
 view) and `schema_migrations`, then any table a later migration adds. A tab
 shows 100 rows a page, newest first, with Newer and Older to page through.
 An empty value shows as a muted NULL. Rows from tonight, or this week in
@@ -735,6 +736,40 @@ type in and no edit, delete or export button: the page reads through the
 server's read-only routes (see `docs/how-it-works.md`). The server answers
 every path with the same page, so `main.tsx` picks the data page when the
 path is `/data`; it lives in `components/DataPage.tsx`.
+
+### Charts
+
+The Charts tab reads every habit and tick once (`GET /api/data/ticks`) and
+counts on the phone, so every filter answers at once. Its filters apply to
+every view: the last 7, 30 or 90 nights or all time; any source, taps or
+chats; and which habits, picked one by one or as all, daily or weekly. An
+archived habit shows only if it has ticks. The chosen view is kept in the
+address (`/data?view=race`), so a reload or a shared link opens it again.
+
+| View | What it shows |
+| --- | --- |
+| Bars | Ticks per habit, or how consistent each habit is |
+| Pie | Each habit's share of the ticks; the biggest slice pops out |
+| Race | The habits run a race through the range: each steps forward on every night (or week) it met its target, the most consistent breaks the tape, and the top three stand on a podium |
+| Chonk | A little person per habit, who grows rounder with every tick, from Twig to Absolute unit |
+| Jar | One gumball per tick, poured in oldest first |
+| Clock | Each tick at the time of day it was made, one ring per habit, with each habit's usual time and the busiest hour |
+| List | Every tick, newest first, by night, 60 at a time |
+
+**Consistency** is the share of nights (daily habits) or weeks (weekly
+habits) that met the target, counted from the night the habit was added, or
+its first tick if earlier, to tonight, or to the night it was archived.
+Tonight, or this week, counts only once it is met, so an evening still in
+progress is never a miss. A week counts whole when any of its nights falls in
+the range. The race ranks by consistency, then by ticks, then by the
+checklist's order; a habit with nothing to count yet did not start. The rules
+live in `web/src/charts.ts` and the views in `web/src/components/charts/`.
+
+The habit colours are told apart by name as well as colour: every view labels
+its habits, because some of the palette's pairs look alike to colour-blind
+eyes. The bars, pie, race, chonks and jar animate once when their view
+opens; the race, chonks and jar have a button to run it again. With Reduce
+Motion on, each shows its final picture straight away.
 
 ## Tests
 
@@ -759,9 +794,11 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   Craving, Bug Fry's rules: a tap catches the
   nearest bug within a finger's reach, a flicked bug lands in the wok, each
   fried bug loosens one strand and the twelfth straightens them all,
-  and Prep Rhythm's rules: a tap's timing window, a miss emptying the box,
+  Prep Rhythm's rules: a tap's timing window, a miss emptying the box,
   and a gold box hitting three times as hard (two food preps take the
-  goblin down in 8 clean chops, none in 24).
+  goblin down in 8 clean chops, none in 24), and the data page's chart
+  rules: the range, source and habit filters, daily and weekly consistency,
+  the race's standings and tie-breaks, and tick times in Sydney.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -774,10 +811,16 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   drags and releases the fist to land a hit (hit-stop, impact frames,
   damage, the body bending and springing back) and punches until a K.O.
   (slow motion, banner, best time kept after a reload, rematch).
-  `data.spec.ts` follows the footer's Data link and checks each tab, the
+  `data.spec.ts` follows the footer's Data link and checks the Charts tab
+  comes first, each table's tab, the
   muted NULL, `weekly_progress`'s met and extras, and that nothing can be
   edited; its server keeps the database in a temporary file, because the
   data page's second connection cannot see an in-memory one.
+  `charts.spec.ts` seeds a fortnight of ticks (`web/e2e/fortnight.ts`) and
+  reads each chart's numbers: bars by ticks and consistency under each
+  filter, the pie's shares, the race from its start to the podium, the
+  chonks' sizes, the jar pouring and settling, the clock's busiest hour and
+  the list's paging.
   `checklist.spec.ts` ticks every row, sees FULL CLEAR and an optional
   extra saved as an extra, takes ticks back with the switch and the minus,
   and ticks them again. `resume.spec.ts` ticks job applications to see
@@ -845,6 +888,8 @@ web/src/api.ts                the calls to the server
 web/src/clock.ts              6 PM and 9 PM rules for the flame
 web/src/habits.ts             each habit's colour and icon, and the row rules
 web/src/activities.ts         which activity each habit's Play opens
+web/src/charts.ts             the data page's chart rules: filters, consistency, the race
+web/src/components/charts/    the data page's Charts tab and its seven views
 web/src/components/           the screen's parts
 web/src/effects/plan.ts       which layers and how long
 web/src/effects/stage.ts      the PixiJS drawing of every layer

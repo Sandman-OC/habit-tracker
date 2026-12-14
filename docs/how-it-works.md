@@ -119,6 +119,7 @@ something that does not exist.
 | `DELETE /api/checkins/:id` | Takes back a tick, only tonight's last tick of its habit (409 otherwise). A retry answers 404 instead of taking back a second one |
 | `POST /api/celebrations/:id/seen` | The dashboard calls this after playing a tick's reward, so it plays once |
 | `GET /api/history` | Every tick of one habit so far (`?habit=gym`, default the check-in), the total and its run of nights |
+| `GET /api/data/ticks` | The data page's charts: every habit, archived ones included, with its period, target and dates, and every tick oldest first, each as `[habit, night, week, target, extra, source, checked_at]` |
 | `GET /api/data/tables` | The data page's tab list: every table and view with its row count, leaving out SQLite's own `sqlite_` tables |
 | `GET /api/data/tables/:name` | One table or view's columns and rows, 100 a page, newest first (`?page=2` for the next 100). Any name not in the list answers 404 |
 
@@ -164,10 +165,10 @@ activity stays playable until 4 AM.
 
 ### The data page's reads
 
-The two `/api/data` routes feed the phone's read-only data page. They read
+The three `/api/data` routes feed the phone's read-only data page. They read
 through a **second connection** to the database file, opened read-only
 (`server/src/data.ts`), so SQLite itself refuses any write made through it.
-They are both GET; nothing under `/api/data` accepts POST, PUT, PATCH or
+They are all GET; nothing under `/api/data` accepts POST, PUT, PATCH or
 DELETE. A table or view name reaches SQL only after it matches a name in
 `sqlite_schema`, so a request cannot name SQLite's own tables or slip in SQL.
 Tables come newest first by the order rows were added; views, which have no
