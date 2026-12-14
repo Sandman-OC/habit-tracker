@@ -796,6 +796,24 @@ input[type='checkbox'][switch] {
   font-size: 18px;
 }
 
+/* Tidal Cannon reuses the fight's screens in water blue. */
+.cannon .fight-title {
+  text-shadow:
+    3px 3px 0 #1f7fe0,
+    -1px -1px 0 #000;
+}
+
+.cannon .fight-go {
+  background: linear-gradient(180deg, #5cc0ff, #0a5cc2);
+  box-shadow:
+    0 6px 0 #062a6b,
+    0 0 40px color-mix(in srgb, var(--tier) 60%, transparent);
+}
+
+.cannon .fight-go:active {
+  box-shadow: 0 2px 0 #062a6b;
+}
+
 /* ---- Effect overlay and toast ---- */
 
 .effect-overlay {

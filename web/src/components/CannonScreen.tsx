@@ -36,7 +36,7 @@ export function CannonScreen({ habit, sound, onClose }: ActivityProps) {
   };
 
   return (
-    <div className="fight" data-testid="cannon" data-step={playing ? 'playing' : 'ready'} style={{ '--tier': css(lookOf(habit.id).colour) } as CSSProperties}>
+    <div className="fight cannon" data-testid="cannon" data-step={playing ? 'playing' : 'ready'} style={{ '--tier': css(lookOf(habit.id).colour) } as CSSProperties}>
       {playing ? (
         <>
           <div className="fight-stage" ref={hostRef} data-testid="cannon-stage" />
