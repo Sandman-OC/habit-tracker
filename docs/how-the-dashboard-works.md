@@ -89,7 +89,8 @@ once its activity is unlocked, and a real switch.
   tonight shows QUOTA MET instead. Extra ticks show as hollow pips.
 - **Play** appears once a habit has a tick tonight and its activity is built.
   It opens the activity, which stays playable until the night ends at 4 AM.
-  So far only the evening check-in's Strike the Slacker is built.
+  So far the evening check-in's Strike the Slacker and job applications'
+  Résumé Shuriken are built.
 - The heading counts the daily habits done, such as `2 / 3 DAILY`.
 
 The rules for what a row shows and what a tap does are pure functions in
@@ -120,6 +121,7 @@ server's `habits` table to the code that plays it. An effect loads its code
 the first time it plays.
 
 - `seal-slam`, the evening check-in's, is the seal slam below.
+- `resume-strike`, job applications', is Résumé Strike below.
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -168,6 +170,54 @@ Everything runs on one timeline of *tracks*: each track has a start and end in
 milliseconds and an update function called every frame with its progress from
 0 to 1. The page's own clock drives it, which is what lets the tests stop an
 effect on any frame.
+
+## Résumé Strike
+
+Every job applications tick plays **Résumé Strike**, about 2.3 seconds:
+
+1. A résumé pops up over the row, tilts and folds edge-on (0 to 0.4 s),
+   then opens out as a paper shuriken.
+2. The shuriken arcs up the screen trailing green lines (0.52 to 0.86 s).
+3. It sticks: two impact frames, black with white spokes then its
+   negative (0.86 to 0.92 s), the screen shakes, green cracks spread from
+   it and paper scraps spray out.
+4. A red rubber stamp slams down over the row: **SENT**, then the tick's
+   line, such as `4 / 5 THIS WEEK`.
+5. The tick that meets the week's quota adds **WEEK CLEARED** in gold, with
+   a chime. Ticks past the quota stamp **EXTRA** instead, over the line
+   `OPTIONAL EXTRA · 6 / 5 THIS WEEK`.
+
+Its sounds, all made in code, are a paper rustle, the throw, a thunk and
+the stamp. The code is `effects/resume/strike.ts`; the résumé and shuriken
+drawings it shares with the activity are in `effects/resume/paper.ts`.
+
+## Résumé Shuriken
+
+Once job applications has a tick tonight, its Play button opens **Résumé
+Shuriken** against the Ghoster: a faceless suit who never writes back,
+drifting over a night office block. There is no score and no timer.
+
+- **Flick up to throw.** The shuriken leaves from where your finger lifts,
+  along the flick's line, at 900 to 2300 units a second. A tap, a slow drag
+  or a flick that does not rise throws straight up. It spins and drops a
+  little as it flies.
+- **Gold shuriken:** each job application this week, extras included, is
+  one gold shuriken, thrown first. A gold one does 3 damage and flashes an
+  impact frame; a plain one does 1. `GOLD LEFT` and `N APPLIED THIS WEEK`
+  sit at the bottom.
+- The Ghoster has 10 health. Every hit sticks the shuriken in it, holds the
+  game still for a moment (hit-stop), shakes the screen and throws white
+  sparks and paper strips. Every few seconds it fades out for about a
+  second and throws pass straight through.
+- At 0 it shreds into paper with ビリビリッ and GHOSTED BACK. About 2.6
+  seconds later it drops back in with full health and the gold refilled,
+  so you can keep going as long as you like.
+- Hits are clean: white sparks and paper, no blood, as chosen in the plan.
+
+The screen is `components/ShurikenScreen.tsx`; the game is
+`effects/resume/shuriken.ts` and its rules, unit tested, are
+`effects/resume/rules.ts`. The first tap unlocks sound, so it opens
+straight into play with no start button.
 
 ## Strike the Slacker
 
@@ -229,6 +279,8 @@ A new thug is a new fighter file passed to the same engine.
 - In the fight, the FIGHT and REMATCH buttons are such switches, so they
   tick. A punch is a drag, not a switch toggle, so iOS gives it no tick;
   punches have sound only.
+- Résumé Shuriken's throws are flicks, not switch toggles, so they have
+  sound only too.
 
 ## Add to Home Screen
 
@@ -255,7 +307,8 @@ path is `/data`; it lives in `components/DataPage.tsx`.
 
 - `npm test` also runs `web/test/`: the Critical rate and effect lengths, and
   the fight's rules: drag to power and aim, tier damage, round length and the
-  best K.O. time, and a water target above one glass on the checklist.
+  best K.O. time, a water target above one glass on the checklist, and
+  Résumé Shuriken's flick, gold and damage rules.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -273,7 +326,9 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   data page's second connection cannot see an in-memory one.
   `checklist.spec.ts` ticks every row, sees FULL CLEAR and an optional
   extra saved as an extra, takes ticks back with the switch and the minus,
-  and ticks them again.
+  and ticks them again. `resume.spec.ts` ticks job applications to see
+  SENT, WEEK CLEARED and EXTRA, then plays Résumé Shuriken with touch taps
+  and a flick: a gold hit, plain hits, the shred and the Ghoster rising again.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -298,7 +353,9 @@ web/src/effects/registry.ts   which effect each habit's tick plays
 web/src/effects/overlay.ts    the timeline runner for the checklist's effects
 web/src/effects/burst.ts      the colour burst and FULL CLEAR
 web/src/effects/fight/        Strike the Slacker: rules, engine, thugs
+web/src/effects/resume/       Résumé Strike and Résumé Shuriken
 web/src/components/FightScreen.tsx  the fight's ready and result screens
+web/src/components/ShurikenScreen.tsx  Résumé Shuriken's screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests

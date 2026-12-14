@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { TierStatus } from '@habit/shared';
 import type { HabitToday } from './api.ts';
 import { FightScreen } from './components/FightScreen.tsx';
+import { ShurikenScreen } from './components/ShurikenScreen.tsx';
 import type { Sound } from './effects/sound.ts';
 
 /**
@@ -24,6 +25,7 @@ export interface ActivityEntry {
 
 export const ACTIVITIES: Record<string, ActivityEntry> = {
   'strike-the-slacker': { name: 'Strike the Slacker', Screen: FightScreen },
+  'resume-shuriken': { name: 'Résumé Shuriken', Screen: ShurikenScreen },
 };
 
 export const activityOf = (h: HabitToday): ActivityEntry | null => (h.minigame ? (ACTIVITIES[h.minigame] ?? null) : null);

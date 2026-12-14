@@ -756,6 +756,46 @@ input[type='checkbox'][switch] {
   font-size: 18px;
 }
 
+/* ---- Résumé Shuriken and the activities after it: the game fills the screen, its name sits over it ---- */
+
+.activity-head {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: 16px;
+  right: 64px;
+  pointer-events: none;
+}
+
+.activity-title {
+  margin: 0;
+  font-family: var(--heavy);
+  font-style: italic;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.activity-sub {
+  margin: 4px 0 0;
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.activity-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #fff4;
+  background: #0008;
+  color: #fff;
+  font-size: 18px;
+}
+
 /* ---- Effect overlay and toast ---- */
 
 .effect-overlay {
