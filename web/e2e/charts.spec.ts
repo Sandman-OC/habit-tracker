@@ -69,7 +69,7 @@ test('the data page opens on charts: filtered bars and pie, the race to the podi
     await expect(page.getByTestId('bar-water').getByTestId('bar-value')).toHaveText('0');
     await page.getByTestId('source-any').tap();
 
-    // Consistency: nights or weeks met since each habit's first tick, tonight's open ones aside.
+    // Consistency: nights or weeks met since each habit started, tonight's open ones aside.
     await page.getByTestId('metric-consistency').tap();
     await expect.poll(() => bars(page)).toEqual([
       'check-in 100%',
@@ -84,6 +84,9 @@ test('the data page opens on charts: filtered bars and pie, the race to the podi
       'food-prep 0%',
       'clean —',
     ]);
+    await expect(page.getByTestId('bar-water').locator('.bar-detail')).toHaveText('12 / 14 nights');
+    // Clean spaces was added after this fortnight, so it has no week to count yet.
+    await expect(page.getByTestId('bar-clean').locator('.bar-detail')).toHaveText('not started');
     await page.screenshot({ path: info.outputPath('charts-bars-consistency.png'), fullPage: true, animations: 'disabled' });
 
     // Weekly keeps the five weekly habits; one habit's chip takes it back out.

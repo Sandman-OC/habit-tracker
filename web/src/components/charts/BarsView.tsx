@@ -16,7 +16,10 @@ export function BarsView({ habits, all, ticks, filter, tonight }: ViewProps) {
           habit: s.habit,
           value: s.consistency.ratio ?? 0,
           label: s.consistency.ratio === null ? '—' : `${Math.round(s.consistency.ratio * 100)}%`,
-          detail: `${s.consistency.met} / ${s.consistency.periods} ${s.habit.period === 'week' ? 'weeks' : 'nights'}`,
+          detail:
+            s.consistency.periods === 0
+              ? 'not started'
+              : `${s.consistency.met} / ${s.consistency.periods} ${s.habit.period === 'week' ? 'weeks' : 'nights'}`,
         }));
   const max = metric === 'ticks' ? Math.max(1, ...rows.map((r) => r.value)) : 1;
 
