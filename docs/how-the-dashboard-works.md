@@ -95,7 +95,8 @@ Play button once its activity is unlocked, and a real switch.
   So far the evening check-in's Strike the Slacker, job applications'
   Résumé Shuriken, gym's Iron Slam, drink water's Tidal Cannon, friends
   hang out's Tag Team, slept 7.5 hours' Lights Out, 30 minutes walking's
-  Couch Escape and clean spaces' Scrub Down are built.
+  Couch Escape, clean spaces' Scrub Down and eat within diet's Craving
+  Cutter are built.
 - The DAILY heading counts the daily habits done, such as `2 / 6`.
 
 The rules for what a row shows and what a tap does are pure functions in
@@ -138,6 +139,8 @@ the first time it plays.
   Couch Escape below).
 - `sparkle-sweep`, clean spaces', is Sparkle Sweep (see Sparkle Sweep and
   Scrub Down below).
+- `clean-plate`, eat within diet's, is Clean Plate (see Clean Plate and
+  Craving Cutter below).
 - A habit whose effect is not built yet plays the **colour burst**
   (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
   its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
@@ -540,6 +543,53 @@ into play; the first touch unlocks sound. There is no score and no timer.
 The wiping rules live in `effects/clean/rules.ts`, the drawings of the
 Tyrant, junk, broom and sponge in `art.ts`, and the game in `scrub.ts`.
 
+## Clean Plate and Craving Cutter
+
+Eat within diet's tick and activity live in `web/src/effects/diet/`.
+
+**Clean Plate** (`plate.ts`, about 2 seconds) plays when you tick eat within
+diet:
+
+1. The screen dims and a white plate spins down from the top onto the row,
+   wobbling, with speed lines behind it (0 to 0.48 s).
+2. It lands with a squash, a white dust ring and a small shake.
+3. A pair of chopsticks swings in from the upper right, open over the plate,
+   and snaps shut at 0.76 s: the screen flashes white and amber spokes burst
+   from the row.
+4. A bright band sweeps across the plate, three glints sparkle on it, and
+   キラッ ("kira", the sound word for a glint) pops up, then the tick's line,
+   DONE TONIGHT.
+5. Its sounds are a whir, a plop on landing, the chopsticks' snap and a
+   glinting chime. A tap skips it.
+
+Once eat within diet is ticked, its Play button opens **Craving Cutter**
+against the Craving, a grinning burger-bun imp with horns and a toothy grin
+(`components/CutterScreen.tsx`, `effects/diet/cutter.ts`). There is no score
+and no timer, and it opens straight into play: the first touch unlocks sound.
+
+1. The Craving bobs over a night kitchen and lobs burgers, fries and
+   doughnuts, in turn, down at the plate on the counter, about one a second.
+2. Swipe through a piece to cut it. A cut needs a moving finger, at least
+   450 phone units a second; a resting or slow-dragging thumb cuts nothing.
+   The cut follows the swipe's whole line, so a fast swipe cannot skip over
+   a piece between two touch samples.
+3. Each cut splits the piece into two flat halves along the swipe, with a
+   white cut edge and white sparks; the halves part sideways and flutter
+   down like paper. スパッ ("supa", a clean slice) pops on some cuts.
+4. Ten slots under the title light up, one per cut. At ten the Craving sags
+   and wobbles flat (プシュー, air escaping), then pops into paper confetti
+   with パンッ and CRAVING CUT. About 2.4 seconds later it puffs back up
+   with its slots empty and starts throwing again.
+5. A piece that reaches the plate lands with a plop and fades in a white
+   puff. Nothing is lost for it. As chosen for every activity, there is no
+   blood: sparks, paper halves and confetti only.
+
+`rules.ts` holds the numbers and the pure rules, unit tested: ten cuts to
+pop, the swipe speed, whether a swipe step passes through a piece, which way
+the halves part, the lob that lands a piece on the plate, and the order of
+the junk. `junk.ts` draws the plate, chopsticks, junk food and the Craving.
+Leave Craving Cutter with the ✕.
+
 ## Sound and vibration
 
 - **Sound** is made in code with the Web Audio API (`sound.ts`): oscillators
@@ -570,6 +620,8 @@ Tyrant, junk, broom and sponge in `art.ts`, and the game in `scrub.ts`.
   they have sound only.
 - Scrub Down has no start button, so it has sound only: a squeak as you
   scrub, a clonk for each piece of junk and a shine for the polish.
+- Craving Cutter's cuts are swipes, so they have sound only: a slice for
+  each cut, a falling whistle as the Craving deflates, a pop and a puff.
 
 ## Add to Home Screen
 
@@ -608,8 +660,11 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   alternating thumbs are strides and one thumb stumbles, 5 taps a second
   kick after about 5 seconds at top speed, 3 a second keep the Wraith back
   but never kick, and standing still it catches you in 2 seconds,
-  Sparkle Sweep's gold and extra lines, and Scrub Down's wiping: one pass leaves grime, back and forth polishes, and
-  which patches count as clean.
+  Sparkle Sweep's gold and extra lines, Scrub Down's wiping: one pass leaves grime, back and forth polishes, and
+  which patches count as clean, and Craving Cutter's rules: a swipe cuts
+  what its line passes through, a slow drag cuts nothing, the halves part
+  sideways, a lob lands where it was aimed, and the tenth cut deflates the
+  Craving.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -663,6 +718,11 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   SPOTLESS, then plays Scrub Down with touch strokes: a tap wipes nothing,
   a clean patch knocks junk off, back and forth to the polish flash, and
   the Tyrant returning under fresh grime.
+  `diet.spec.ts` ticks eat within diet and steps Clean Plate through its
+  spin, landing, white flash and gleam, takes the tick back, ticks again and
+  skips it with a tap; then it plays Craving Cutter: burgers, fries and
+  doughnuts fly, a swipe cuts one into two halves, ten cuts deflate and pop
+  the Craving, and it puffs back up and throws again.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
   takes about 10 minutes.
@@ -702,6 +762,8 @@ web/src/effects/walk/         Stride Dash and Couch Escape: rules, drawings, gam
 web/src/components/CouchScreen.tsx  Couch Escape's screen
 web/src/effects/clean/        Sparkle Sweep and Scrub Down: rules, drawings, game
 web/src/components/ScrubScreen.tsx  Scrub Down's screen
+web/src/effects/diet/         Clean Plate and Craving Cutter: rules, drawings, game
+web/src/components/CutterScreen.tsx  Craving Cutter's screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests

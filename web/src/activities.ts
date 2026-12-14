@@ -3,6 +3,7 @@ import type { TierStatus } from '@habit/shared';
 import type { HabitToday } from './api.ts';
 import { CannonScreen } from './components/CannonScreen.tsx';
 import { CouchScreen } from './components/CouchScreen.tsx';
+import { CutterScreen } from './components/CutterScreen.tsx';
 import { FightScreen } from './components/FightScreen.tsx';
 import { ShurikenScreen } from './components/ShurikenScreen.tsx';
 import { IronSlamScreen } from './components/IronSlamScreen.tsx';
@@ -38,6 +39,7 @@ export const ACTIVITIES: Record<string, ActivityEntry> = {
   'lights-out': { name: 'Lights Out', Screen: LightsOutScreen },
   'couch-escape': { name: 'Couch Escape', Screen: CouchScreen },
   'scrub-down': { name: 'Scrub Down', Screen: ScrubScreen },
+  'craving-cutter': { name: 'Craving Cutter', Screen: CutterScreen },
 };
 
 export const activityOf = (h: HabitToday): ActivityEntry | null => (h.minigame ? (ACTIVITIES[h.minigame] ?? null) : null);
