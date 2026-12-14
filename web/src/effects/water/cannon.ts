@@ -199,7 +199,9 @@ export async function startCannon(o: CannonOptions): Promise<Cannon> {
     view.position.set(clamp(x, half, W - half), y);
     view.rotation = opts.rot ?? (Math.random() - 0.5) * 0.3;
     words.addChild(view);
-    floaters.push({ view, age: 0, life, vy: opts.vy ?? -30, pop: opts.pop ?? 1.8 });
+    // The pop-in starts larger than the word; capped so even that first frame, which hit-stop holds, stays inside the screen.
+    const pop = Math.min(opts.pop ?? 1.8, Math.max(1, (W - 12) / t.width));
+    floaters.push({ view, age: 0, life, vy: opts.vy ?? -30, pop });
   };
 
   const spawn = (x: number, y: number, n: number, k: { a?: number; spread?: number; v0: number; v1: number; colours: number[]; r0: number; r1: number; gravity: number; life: number; shape: 'drop' | 'chunk' | 'spark'; floor?: boolean }) => {
