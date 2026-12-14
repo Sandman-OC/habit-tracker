@@ -23,7 +23,9 @@ export type Cue =
   | 'smash'
   | 'whiff'
   | 'bell'
-  | 'ko';
+  | 'ko'
+  | 'burst'
+  | 'full-clear';
 
 const MUTE_KEY = 'habit.muted';
 
@@ -235,6 +237,19 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.osc('sine', 90, 24, t, 1.6, 1);
     k.noise('lowpass', 3000, 60, t, 1.4, 1, 2);
     for (const [i, f] of [392, 311.13, 261.63].entries()) k.osc('sawtooth', f, f * 0.98, t + 0.5 + i * 0.18, 0.5, 0.08);
+  },
+  burst(k, t) {
+    k.noise('bandpass', 500, 4200, t, 0.22, 0.6, 2);
+    k.osc('sine', 220, 70, t + 0.05, 0.35, 0.8);
+    for (const [i, f] of [659.25, 987.77].entries()) k.osc('triangle', f, f, t + 0.08 + i * 0.07, 0.4, 0.12);
+  },
+  'full-clear'(k, t) {
+    k.osc('sine', 150, 32, t, 0.9, 1);
+    k.noise('lowpass', 6000, 100, t, 0.6, 1);
+    const run = [523.25, 659.25, 783.99, 1046.5];
+    run.forEach((f, i) => k.osc('sawtooth', f, f, t + 0.25 + i * 0.1, 0.25, 0.08));
+    for (const f of [523.25, 659.25, 783.99, 1046.5, 1318.5]) k.osc('triangle', f, f * 1.003, t + 0.7, 1.3, 0.1);
+    k.noise('bandpass', 7000, 12000, t + 0.7, 1.1, 0.15, 5);
   },
   fanfare(k, t) {
     const chords = [

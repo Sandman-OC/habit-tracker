@@ -18,7 +18,7 @@ async function checkedInServer(streak: number) {
 }
 
 async function enterFight(page: Page) {
-  await page.getByTestId('slacker').tap();
+  await page.getByTestId('play-check-in').tap();
   await expect(page.getByTestId('fight')).toHaveAttribute('data-step', 'ready');
   await page.getByTestId('fight-start').tap();
   const stage = page.getByTestId('fight-stage');
@@ -60,8 +60,8 @@ test('a full pull at the head lands a hit: hit-stop, impact frame, damage, and a
   const server = await checkedInServer(4);
   try {
     await openAt(page, server.url, TEN_PM);
-    await expect(page.getByTestId('slacker')).toBeEnabled();
-    await page.getByTestId('slacker').tap();
+    await expect(page.getByTestId('play-check-in')).toBeEnabled();
+    await page.getByTestId('play-check-in').tap();
     await expect(page.getByTestId('fight-best')).toHaveText('No K.O. yet');
     await expect(page.getByTestId('fight-power')).toHaveText('IGNITE POWER ×1.08');
     expect(await page.getByTestId('fight-switch').evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.hasAttribute('switch')])).toEqual([
@@ -169,7 +169,7 @@ test('a KO plays the slow-motion finisher and K.O. banner, keeps the best time, 
     // The best time stays on the phone after a reload.
     await page.reload();
     await expect(page.getByTestId('dashboard')).toBeVisible({ timeout: 20_000 });
-    await page.getByTestId('slacker').tap();
+    await page.getByTestId('play-check-in').tap();
     await expect(page.getByTestId('fight-best')).toHaveText(`Best K.O. ${(koMs / 1000).toFixed(1)} s`);
   } finally {
     await server.close();

@@ -2,7 +2,8 @@
 // screen with the streak and tier, a flame that flickers after 6 PM and warns
 // STREAK IN DANGER after 9 PM while tonight is open, the next-tier countdown,
 // tonight's check-in as a real iOS switch that checks in on tap, Strike the
-// Slacker locked until then, 26 weeks of nights, best and total.
+// Slacker playable only after it (since the HAT-20 checklist, from the
+// check-in row's Play button), 26 weeks of nights, best and total.
 import { expect, test } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { breakSeal, openAt, runClock } from './helpers.ts';
@@ -14,7 +15,7 @@ const NINE_OH_FIVE_PM = '2026-12-14T10:05:00.000Z';
 const TEN_PM = '2026-12-14T11:00:00.000Z';
 const ONE_AM = '2026-12-14T14:00:00.000Z'; // 1 AM Tuesday still belongs to Monday's night
 
-test('the check-in is a real switch; tapping it checks in, plays the seal slam and unlocks Strike the Slacker', async ({ page }, info) => {
+test('the check-in is a real switch; tapping its row checks in, plays the seal slam and unlocks Strike the Slacker', async ({ page }, info) => {
   const server = await startHabitServer({ now: TEN_PM, streak: 4, checkedTonight: false, earlierRun: 9 });
   try {
     await openAt(page, server.url, TEN_PM);
@@ -23,13 +24,13 @@ test('the check-in is a real switch; tapping it checks in, plays the seal slam a
     await expect(page.getByTestId('countdown')).toHaveText('3 nights to FURY (7)');
     await expect(page.getByTestId('danger')).toHaveText('STREAK IN DANGER');
     await expect(page.getByTestId('totals')).toHaveText('Best 9 · Total 13');
-    await expect(page.getByTestId('slacker')).toBeDisabled();
+    await expect(page.getByTestId('play-check-in')).toHaveCount(0);
     await expect(page.getByTestId('sealed-reward')).toHaveCount(0);
     await expect(page.locator('[data-night].lit')).toHaveCount(13);
     await expect(page.locator('[data-night="2026-12-14"]')).toHaveClass(/tonight open/);
     await page.screenshot({ path: info.outputPath('before-check-in-10pm.png') });
 
-    const target = page.getByTestId('checkin-switch');
+    const target = page.getByTestId('switch-check-in');
     expect(await target.evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.hasAttribute('switch')])).toEqual([
       'INPUT',
       'checkbox',
@@ -37,7 +38,7 @@ test('the check-in is a real switch; tapping it checks in, plays the seal slam a
     ]);
     await expect(target).not.toBeChecked();
 
-    await page.getByTestId('checkin-row').tap();
+    await page.getByTestId('row-check-in').getByText('Evening check-in').tap();
     const effect = page.getByTestId('effect');
     await expect(effect).toHaveAttribute('data-tier', 'Ignite');
     await expect(effect).toHaveAttribute('data-night', '5');
@@ -46,10 +47,9 @@ test('the check-in is a real switch; tapping it checks in, plays the seal slam a
 
     await expect(page.getByTestId('streak-number')).toHaveText('5');
     await expect(target).toBeChecked();
-    await expect(target).toBeDisabled();
     await expect(page.getByTestId('danger')).toHaveCount(0);
     await expect(page.getByTestId('flame')).toHaveAttribute('data-state', 'lit');
-    await expect(page.getByTestId('slacker')).toBeEnabled();
+    await expect(page.getByTestId('play-check-in')).toBeVisible();
     await expect(page.locator('[data-night="2026-12-14"]')).toHaveClass(/lit/);
     await expect(page.getByTestId('totals')).toHaveText('Best 9 · Total 14');
     await page.screenshot({ path: info.outputPath('after-check-in-10pm.png') });
@@ -144,19 +144,37 @@ test('any tap skips the effect and still marks the reward seen', async ({ page }
   }
 });
 
-// Intent (HAT-20 plan): until the checklist screen gives each habit its own
-// effect, a habit logged by chat must not play the check-in's seal slam.
-test('water logged by chat beside a seen check-in shows no sealed reward and stays unseen', async ({ page }) => {
+// Intent (HAT-20 plan, checklist piece): "Sealed rewards from chat work per
+// habit": each habit with ticks logged by chat waits behind its own seal, in
+// checklist order, and breaking it plays that habit's reward, not the
+// check-in's seal slam.
+test('ticks logged by chat wait behind one seal per habit, each playing its own reward', async ({ page }, info) => {
   const server = await startHabitServer({ now: TEN_PM, streak: 4, checkedTonight: true, tonightSource: 'tap' });
   try {
     for (const c of server.service.today().celebrations) server.service.markSeen(c.id);
     server.service.checkIn('chat', 'water');
+    server.service.checkIn('chat', 'job-applications');
+    server.service.checkIn('chat', 'job-applications');
     await openAt(page, server.url, TEN_PM);
     await expect(page.getByTestId('streak-number')).toHaveText('4');
-    await expect(page.getByTestId('sealed-reward')).toHaveCount(0);
-    await expect(page.getByTestId('effect')).toHaveCount(0);
+
+    const seal = page.getByTestId('sealed-reward');
+    await expect(seal).toHaveAttribute('data-habit', 'water');
+    await expect(seal).toContainText('DRINK WATER REWARD');
+    await page.screenshot({ path: info.outputPath('sealed-water.png') });
+    await breakSeal(page);
+    await expect(page.getByTestId('effect')).toHaveAttribute('data-effect', 'burst');
+    await runClock(page, 1400);
+
+    await expect(seal).toHaveAttribute('data-habit', 'job-applications');
+    await expect(seal).toContainText('×2');
+    await expect(seal).toContainText('2 / 5 THIS WEEK');
+    await breakSeal(page);
+    await expect(page.getByTestId('effect')).toHaveAttribute('data-effect', 'burst');
+    await runClock(page, 1400);
+    await expect(seal).toHaveCount(0);
     const today = await (await page.request.get(`${server.url}/api/today`)).json();
-    expect(today.celebrations.map((c: { habitId: string }) => c.habitId)).toEqual(['water']);
+    expect(today.celebrations).toEqual([]);
   } finally {
     await server.close();
   }

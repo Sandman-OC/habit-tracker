@@ -1,7 +1,8 @@
 # How the dashboard works
 
 This guide explains the front end of the habit tracker: the one phone screen,
-the check-in effects, sound and vibration, and how it is tested. Read
+tonight's habit checklist, the effects, sound and vibration, and how it is
+tested. Read
 `how-it-works.md` first for the server side.
 
 ## The big picture
@@ -11,20 +12,21 @@ the check-in effects, sound and vibration, and how it is tested. Read
  +--------------------------------------------+
  |  React screen (web/src/App.tsx)            |
  |    Hero: streak, tier, flame, countdown    |
- |    Tonight: check-in switch, minigame entry|
+ |    Tonight: six habit rows, Play buttons   |
  |    Calendar: the last 26 weeks             |
  |                                            |
  |  Effect stage (web/src/effects/stage.ts)   |
  |    PixiJS canvas over the screen           |
  +--------------------------------------------+
           |  fetch /api/today, /api/history
-          |  POST /api/checkins, /api/celebrations/:id/seen
+          |  POST /api/checkins, DELETE /api/checkins/:id
+          |  POST /api/celebrations/:id/seen
           v
      the habit server (serves this page at / too)
 ```
 
 - **React** draws the screen from data. Each part is a *component*, a function
-  that takes data and returns what to show: `Hero`, `Tonight`, `Calendar` in
+  that takes data and returns what to show: `Hero`, `Checklist`, `Calendar` in
   `web/src/components/`. When data changes, React redraws only what changed.
 - **Vite** turns the TypeScript and React source into plain files a browser
   can load. `npm run build` writes them to `web/dist/`, and the server serves
@@ -54,7 +56,7 @@ the page on every save and passes `/api` calls to the server.
 | Tier and streak | The tier name in its colour and the night streak | `Hero.tsx` |
 | Flame | Calm before 6 PM, flickering from 6 PM, pulsing red with STREAK IN DANGER from 9 PM until the night ends at 4 AM, while tonight is unchecked; blazing once checked | `Flame.tsx`, `clock.ts` |
 | Countdown | Nights to the next tier and a bar for progress within this one | `Hero.tsx` |
-| Tonight | The Evening check-in switch and the Strike the Slacker entry, locked until tonight's check-in | `Tonight.tsx` |
+| Tonight | One row per habit, and how many of the daily habits are done | `Checklist.tsx`, `habits.ts` |
 | Calendar | 26 columns of weeks, Monday at the top; lit cells are nights you checked in | `Calendar.tsx` |
 | Best and total | Your longest streak ever and every check-in so far | `App.tsx` |
 | Data | A link under the totals to the data page | `App.tsx` |
@@ -63,27 +65,76 @@ A streak of 0 has nothing to lose, so its flame stays grey and it never shows
 STREAK IN DANGER. The screen reads the server again every 30 seconds and
 whenever you switch back to it, so a chat check-in appears without a reload.
 
-## One check-in, step by step
+## Tonight's checklist
 
-1. **By tap:** you tap the Evening check-in row. The page sends
-   `POST /api/checkins` with `{"source": "tap"}` and plays the effect at once.
-2. **By chat:** you say "checking in" and the chat calls the server's
-   `check_in` tool. Your phone is not involved, so it cannot play anything
-   yet. The next time you open the dashboard, `/api/today` lists the check-in
-   under `celebrations`, and the screen shows a sealed reward: "Tap to break
-   the seal".
+The Tonight card lists every habit the server has, in its order: evening
+check-in, drink water, daily stretches, journaling, gym workout and job
+applications. Each row has the habit's icon and colour, its name, a hint,
+a Play button once its activity is unlocked, and a real switch.
+
+| Kind | Rows | What the row shows | What a tap on the switch does |
+| --- | --- | --- | --- |
+| Daily | check-in, water, stretches, journaling | On once tonight's target is met (water needs more than one glass only if its target is raised) | Off: adds a tick. On: takes back tonight's last tick |
+| Weekly, once a night | gym | "N / T this week" and a pip per workout; on once ticked tonight | Off: adds a tick. On: takes back tonight's tick |
+| Weekly, no nightly limit | job applications | "N / T this week · K tonight"; on once any are ticked tonight | Always adds another tick. A minus button beside it takes back tonight's last one |
+
+- **Taking a tick back** calls `DELETE /api/checkins/:id` with the habit's
+  `lastTickId`, which removes the row from the database, so a mistaken tap
+  leaves no trace in the counts. It plays nothing. Ticking again plays the
+  effect again. Taking back the evening check-in takes tonight out of the
+  streak until you tick it again.
+- **Optional extra:** once a weekly quota is met, the row keeps its switch,
+  gets a dashed border and an OPTIONAL EXTRA badge, and the server saves the
+  next tick with `extra = 1`. A row that is met and cannot take another tick
+  tonight shows QUOTA MET instead. Extra ticks show as hollow pips.
+- **Play** appears once a habit has a tick tonight and its activity is built.
+  It opens the activity, which stays playable until the night ends at 4 AM.
+  So far only the evening check-in's Strike the Slacker is built.
+- The heading counts the daily habits done, such as `3 / 4 DAILY`.
+
+The rules for what a row shows and what a tap does are pure functions in
+`web/src/habits.ts`, read straight from the server's numbers.
+
+## One tick, step by step
+
+1. **By tap:** you tap a row. The page sends `POST /api/checkins` with
+   `{"source": "tap", "habitId": "water"}` and plays the habit's effect at once.
+2. **By chat:** you say "checking in", or log another habit, and the chat
+   calls the server's tools. Your phone is not involved, so it cannot play
+   anything yet. The next time you open the dashboard, `/api/today` lists
+   the tick under `celebrations`, and the screen shows a sealed reward: "Tap
+   to break the seal". Each habit with ticks waiting gets its own seal, one
+   after another in checklist order; a seal holding several ticks of one
+   habit says so, such as ×2.
 3. Either way, when the effect ends (or you tap to skip it) the page sends
    `POST /api/celebrations/:id/seen`, so the reward plays once.
-
-`celebrations` also lists ticks of the other habits, such as water logged by
-chat. This screen plays only the evening check-in's reward and leaves the
-others unseen until the checklist screen gives each habit its own effect.
 
 The sealed reward is not only for show. iPhones allow sound and the haptic
 tick only after a real finger tap, so the tap that breaks the seal is what
 lets the reward play with sound.
 
-## The effects
+## Which effect a tick plays
+
+`web/src/effects/registry.ts` maps each habit's `effect` name from the
+server's `habits` table to the code that plays it. An effect loads its code
+the first time it plays.
+
+- `seal-slam`, the evening check-in's, is the seal slam below.
+- A habit whose effect is not built yet plays the **colour burst**
+  (`burst.ts`): a ring, rays and sparks in the habit's colour from its row,
+  its name and a line such as `QUOTA MET · 2 / 2 THIS WEEK`, about 1.3
+  seconds.
+- Ticking the last of the four daily habits plays **FULL CLEAR** after that
+  habit's effect: bands in each daily habit's colour sweep in and meet in a
+  white impact flash, and FULL CLEAR slams down. Taking one back and ticking
+  it again plays it again.
+
+Likewise `web/src/activities.ts` maps each habit's `minigame` name to its
+activity screen. A habit's own effect or activity is one entry in each
+file; `effects/overlay.ts` runs a timeline of tracks for new effects, the
+same way the seal slam's does.
+
+## The seal slam
 
 `web/src/effects/plan.ts` decides *what* plays; `stage.ts` draws it.
 
@@ -120,8 +171,8 @@ effect on any frame.
 
 ## Strike the Slacker
 
-Once tonight's check-in is done, the Tonight card unlocks **Strike the
-Slacker**: a short fight against the Slacker, a hoodie-and-slides thug drawn
+Once tonight's check-in is done, the check-in row's Play button opens
+**Strike the Slacker**: a short fight against the Slacker, a hoodie-and-slides thug drawn
 in code who stands for the urge to skip. You can fight him as often as you
 like that night.
 
@@ -172,7 +223,8 @@ A new thug is a new fighter file passed to the same engine.
 - **Vibration:** iPhone browsers ignore the web's vibrate command. The one
   thing that works is a real `<input type="checkbox" switch>`: when a finger
   toggles it, iOS gives a short haptic tick. That is why the check-in row,
-  the sealed reward and the Sound control are real switches. A tick started
+  every checklist row, the sealed reward and the Sound control are real
+  switches. A tick started
   by code, or a look-alike control, gets nothing.
 - In the fight, the FIGHT and REMATCH buttons are such switches, so they
   tick. A punch is a drag, not a switch toggle, so iOS gives it no tick;
@@ -203,7 +255,7 @@ path is `/data`; it lives in `components/DataPage.tsx`.
 
 - `npm test` also runs `web/test/`: the Critical rate and effect lengths, and
   the fight's rules: drag to power and aim, tier damage, round length and the
-  best K.O. time.
+  best K.O. time, and a water target above one glass on the checklist.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
   WebKit, the engine every iPhone browser uses, at an iPhone 15 Pro's size
   with touch. Each test starts the real server on an in-memory database
@@ -219,9 +271,12 @@ path is `/data`; it lives in `components/DataPage.tsx`.
   muted NULL, `weekly_progress`'s met and extras, and that nothing can be
   edited; its server keeps the database in a temporary file, because the
   data page's second connection cannot see an in-memory one.
+  `checklist.spec.ts` ticks every row, sees FULL CLEAR and an optional
+  extra saved as an extra, takes ticks back with the switch and the minus,
+  and ticks them again.
 - The e2e tests run one page at a time: WebKit on Windows draws WebGL in
   software, and several pages drawing at once starve each other. A full run
-  takes about 9 minutes.
+  takes about 10 minutes.
 - The test machine's WebKit has no Web Audio, so sound is checked by ear on
   the phone, not by the tests.
 
@@ -233,10 +288,15 @@ web/public/                   manifest and icons, copied as they are
 web/src/App.tsx               loads data, handles taps, starts effects
 web/src/api.ts                the calls to the server
 web/src/clock.ts              6 PM and 9 PM rules for the flame
+web/src/habits.ts             each habit's colour and icon, and the row rules
+web/src/activities.ts         which activity each habit's Play opens
 web/src/components/           the screen's parts
 web/src/effects/plan.ts       which layers and how long
 web/src/effects/stage.ts      the PixiJS drawing of every layer
 web/src/effects/kit.ts        the shared PixiJS app, easing and text helpers
+web/src/effects/registry.ts   which effect each habit's tick plays
+web/src/effects/overlay.ts    the timeline runner for the checklist's effects
+web/src/effects/burst.ts      the colour burst and FULL CLEAR
 web/src/effects/fight/        Strike the Slacker: rules, engine, thugs
 web/src/components/FightScreen.tsx  the fight's ready and result screens
 web/src/effects/sound.ts      the synthesised sounds

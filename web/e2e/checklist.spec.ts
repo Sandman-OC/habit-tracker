@@ -1,0 +1,221 @@
+// Intent (HAT-20 plan, checklist piece, and the captain's words): tonight's
+// card is a checklist of the six habits, each a real iOS switch. Daily rows
+// tick once a night; weekly rows show "N / T this week" and, once the quota
+// is met, stay tappable with a dashed border and an OPTIONAL EXTRA badge, the
+// tick saved as an extra. "I want the option to uncheck an incorrectly checked
+// habit, preferably by clicking the check box again. It can repeat the
+// animation/sounds etc as well when checked again. Obviously not skewing the
+// data": tapping a ticked switch takes back tonight's last tick and removes
+// its row; rows where a tap adds another tick get a separate minus. A habit
+// without its own effect yet plays a burst in its colour and shows no Play
+// button; ticking all four daily habits plays FULL CLEAR.
+import { expect, test, type Page } from '@playwright/test';
+import { startHabitServer } from './habit-server.ts';
+import { openAt, runClock } from './helpers.ts';
+
+// Thursday 17 December 2026, 10 PM Sydney summer time: the week began Monday.
+const THU_10PM = '2026-12-17T11:00:00.000Z';
+const MON_9PM = '2026-12-14T10:00:00.000Z';
+const TUE_9PM = '2026-12-15T10:00:00.000Z';
+const WED_9PM = '2026-12-16T10:00:00.000Z';
+
+const BURST_RUN_MS = 1400;
+const SEAL_SLAM_RUN_MS = 2600;
+const FULL_CLEAR_RUN_MS = 2500;
+
+/**
+ * A streak of 4 with tonight open. Earlier this week: gym on Monday and
+ * Tuesday (its quota of 2 met) and three job applications on Wednesday,
+ * all by tap with their rewards seen.
+ */
+async function weekServer() {
+  const server = await startHabitServer({ now: THU_10PM, streak: 4, checkedTonight: false });
+  const tickAt = (at: string, habit: string) => {
+    server.setNow(at);
+    server.service.markSeen(server.service.checkIn('tap', habit).checkin.id);
+  };
+  tickAt(MON_9PM, 'gym');
+  tickAt(TUE_9PM, 'gym');
+  for (let i = 0; i < 3; i++) tickAt(WED_9PM, 'job-applications');
+  server.setNow(THU_10PM);
+  return server;
+}
+
+async function habit(page: Page, url: string, id: string) {
+  const today = await (await page.request.get(`${url}/api/today`)).json();
+  return today.habits.find((h: { id: string }) => h.id === id);
+}
+
+/**
+ * Taps a row's switch, sees its effect start, and jumps the clock past its
+ * end. Jumping fires one frame instead of stepping every frame, which keeps
+ * a run of many ticks quick in WebKit's software renderer; the frames
+ * themselves are stepped where a test takes a picture.
+ */
+async function tickAndPlay(page: Page, id: string, effect: 'burst' | 'seal-slam') {
+  await page.getByTestId(`switch-${id}`).tap();
+  const fx = page.getByTestId('effect');
+  if (effect === 'burst') await expect(fx).toHaveAttribute('data-effect', 'burst');
+  else await expect(fx).toHaveAttribute('data-tier', /.+/);
+  await page.clock.fastForward(effect === 'burst' ? BURST_RUN_MS : SEAL_SLAM_RUN_MS);
+  await expect(fx).toHaveCount(0);
+}
+
+test('every row ticks: four daily habits play FULL CLEAR, a met gym quota takes an optional extra, job applications count each tap', async ({ page }, info) => {
+  test.slow();
+  const server = await weekServer();
+  try {
+    await openAt(page, server.url, THU_10PM);
+    const ids = ['check-in', 'water', 'stretches', 'journal', 'gym', 'job-applications'];
+    await expect(page.locator('[data-testid^="row-"]')).toHaveCount(6);
+    for (const id of ids) {
+      const sw = page.getByTestId(`switch-${id}`);
+      expect(await sw.evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.hasAttribute('switch')])).toEqual(['INPUT', 'checkbox', true]);
+      await expect(sw).not.toBeChecked();
+      await expect(page.getByTestId(`play-${id}`)).toHaveCount(0);
+    }
+    await expect(page.getByTestId('daily-count')).toHaveText('0 / 4 DAILY');
+    await expect(page.getByTestId('hint-gym')).toHaveText('2 / 2 this week');
+    await expect(page.getByTestId('badge-gym')).toHaveText('OPTIONAL EXTRA');
+    await expect(page.getByTestId('row-gym')).toHaveClass(/extra/);
+    await expect(page.getByTestId('hint-job-applications')).toHaveText('3 / 5 this week');
+    await expect(page.getByTestId('badge-job-applications')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('checklist-start.png'), fullPage: true });
+
+    // The check-in keeps its seal slam, and its Play opens Strike the Slacker.
+    await page.getByTestId('row-check-in').getByText('Evening check-in').tap();
+    await expect(page.getByTestId('effect')).toHaveAttribute('data-night', '5');
+    await page.clock.fastForward(SEAL_SLAM_RUN_MS);
+    await expect(page.getByTestId('effect')).toHaveCount(0);
+    await expect(page.getByTestId('streak-number')).toHaveText('5');
+    await expect(page.getByTestId('switch-check-in')).toBeChecked();
+    await expect(page.getByTestId('play-check-in')).toBeVisible();
+
+    // Water, stretches and journaling have no effect of their own yet: a burst, and no Play.
+    await tickAndPlay(page, 'water', 'burst');
+    await tickAndPlay(page, 'stretches', 'burst');
+    await expect(page.getByTestId('daily-count')).toHaveText('3 / 4 DAILY');
+
+    await page.getByTestId('switch-journal').tap();
+    const fx = page.getByTestId('effect');
+    await expect(fx).toHaveAttribute('data-effect', 'burst');
+    await runClock(page, 500);
+    await page.screenshot({ path: info.outputPath('burst-journal.png') });
+    await page.clock.fastForward(BURST_RUN_MS - 500);
+    await expect(fx).toHaveAttribute('data-effect', 'full-clear');
+    await runClock(page, 1000);
+    await page.screenshot({ path: info.outputPath('full-clear.png') });
+    await page.clock.fastForward(FULL_CLEAR_RUN_MS - 1000);
+    await expect(fx).toHaveCount(0);
+    await expect(page.getByTestId('daily-count')).toHaveText('4 / 4 DAILY');
+    for (const id of ['water', 'stretches', 'journal']) {
+      await expect(page.getByTestId(`switch-${id}`)).toBeChecked();
+      await expect(page.getByTestId(`play-${id}`)).toHaveCount(0);
+    }
+
+    // Gym past its quota: the tick plays and is saved as an extra.
+    await page.getByTestId('switch-gym').tap();
+    await expect(fx).toHaveAttribute('data-effect', 'burst');
+    await expect(fx).toHaveAttribute('aria-label', /OPTIONAL EXTRA · 3 \/ 2 THIS WEEK/);
+    await page.clock.fastForward(BURST_RUN_MS);
+    await expect(page.getByTestId('switch-gym')).toBeChecked();
+    await expect(page.getByTestId('hint-gym')).toHaveText('3 / 2 this week · +1 extra');
+    await expect(page.getByTestId('badge-gym')).toHaveText('QUOTA MET');
+    const gymHistory = await (await page.request.get(`${server.url}/api/history?habit=gym`)).json();
+    expect(gymHistory.checkins.map((c: { extra: boolean }) => c.extra)).toEqual([false, false, true]);
+
+    // Job applications: every tap adds one, so the switch stays on and a minus appears.
+    await tickAndPlay(page, 'job-applications', 'burst');
+    await expect(page.getByTestId('switch-job-applications')).toBeChecked();
+    await expect(page.getByTestId('minus-job-applications')).toBeVisible();
+    await page.getByTestId('switch-job-applications').tap();
+    await expect(fx).toHaveAttribute('aria-label', /QUOTA MET · 5 \/ 5 THIS WEEK/);
+    await page.clock.fastForward(BURST_RUN_MS);
+    await expect(page.getByTestId('hint-job-applications')).toHaveText('5 / 5 this week · 2 tonight');
+    await expect(page.getByTestId('badge-job-applications')).toHaveText('OPTIONAL EXTRA');
+    await expect(page.getByTestId('row-job-applications')).toHaveClass(/extra/);
+    await expect(page.getByTestId('switch-job-applications')).toBeEnabled();
+    await page.screenshot({ path: info.outputPath('checklist-all-ticked.png'), fullPage: true });
+
+    const today = await (await page.request.get(`${server.url}/api/today`)).json();
+    expect(today.habits.map((h: { id: string; tonight: number }) => [h.id, h.tonight])).toEqual([
+      ['check-in', 1],
+      ['water', 1],
+      ['stretches', 1],
+      ['journal', 1],
+      ['gym', 1],
+      ['job-applications', 2],
+    ]);
+    expect(today.celebrations).toEqual([]);
+  } finally {
+    await server.close();
+  }
+});
+
+test('tapping a ticked switch takes the tick back without a trace, and ticking again replays the effect; the minus takes back one application', async ({ page }, info) => {
+  const server = await weekServer();
+  try {
+    await openAt(page, server.url, THU_10PM);
+    await tickAndPlay(page, 'water', 'burst');
+    await expect(page.getByTestId('switch-water')).toBeChecked();
+
+    await page.getByTestId('switch-water').tap();
+    await expect(page.getByTestId('switch-water')).not.toBeChecked();
+    await expect(page.getByTestId('effect')).toHaveCount(0);
+    expect(await habit(page, server.url, 'water')).toMatchObject({ tonight: 0, met: false, lastTickId: null });
+    const waterHistory = await (await page.request.get(`${server.url}/api/history?habit=water`)).json();
+    expect(waterHistory.total).toBe(0);
+    await expect(page.getByTestId('switch-water')).toBeEnabled();
+    await page.screenshot({ path: info.outputPath('water-taken-back.png'), fullPage: true });
+
+    await tickAndPlay(page, 'water', 'burst');
+    await expect(page.getByTestId('switch-water')).toBeChecked();
+    expect(await habit(page, server.url, 'water')).toMatchObject({ tonight: 1, met: true });
+
+    // Gym, once a night: the switch takes it back too, and the extra goes with it.
+    await tickAndPlay(page, 'gym', 'burst');
+    await page.getByTestId('switch-gym').tap();
+    await expect(page.getByTestId('switch-gym')).not.toBeChecked();
+    await expect(page.getByTestId('badge-gym')).toHaveText('OPTIONAL EXTRA');
+    expect(await habit(page, server.url, 'gym')).toMatchObject({ tonight: 0, week: 2, extras: 0 });
+
+    // Job applications: the switch only adds, so the minus takes back tonight's last one.
+    await tickAndPlay(page, 'job-applications', 'burst');
+    await tickAndPlay(page, 'job-applications', 'burst');
+    await expect(page.getByTestId('hint-job-applications')).toHaveText('5 / 5 this week · 2 tonight');
+    await page.getByTestId('minus-job-applications').tap();
+    await expect(page.getByTestId('hint-job-applications')).toHaveText('4 / 5 this week · 1 tonight');
+    await expect(page.getByTestId('effect')).toHaveCount(0);
+    await page.getByTestId('minus-job-applications').tap();
+    await expect(page.getByTestId('hint-job-applications')).toHaveText('3 / 5 this week');
+    await expect(page.getByTestId('minus-job-applications')).toHaveCount(0);
+    await expect(page.getByTestId('switch-job-applications')).not.toBeChecked();
+    const jobs = await (await page.request.get(`${server.url}/api/history?habit=job-applications`)).json();
+    expect(jobs.total).toBe(3);
+
+    // The evening check-in taken back loses tonight from the streak, and comes back on a retick.
+    await tickAndPlay(page, 'check-in', 'seal-slam');
+    await expect(page.getByTestId('streak-number')).toHaveText('5');
+    await page.getByTestId('switch-check-in').tap();
+    await expect(page.getByTestId('streak-number')).toHaveText('4');
+    await expect(page.getByTestId('play-check-in')).toHaveCount(0);
+    await tickAndPlay(page, 'check-in', 'seal-slam');
+    await expect(page.getByTestId('streak-number')).toHaveText('5');
+  } finally {
+    await server.close();
+  }
+});
+
+test('Play on the check-in row opens Strike the Slacker without touching the switch', async ({ page }) => {
+  const server = await startHabitServer({ now: THU_10PM, streak: 4, checkedTonight: true, tonightSource: 'tap' });
+  try {
+    for (const c of server.service.today().celebrations) server.service.markSeen(c.id);
+    await openAt(page, server.url, THU_10PM);
+    await expect(page.getByTestId('switch-check-in')).toBeChecked();
+    await page.getByTestId('play-check-in').tap();
+    await expect(page.getByTestId('fight')).toHaveAttribute('data-step', 'ready');
+    expect(await habit(page, server.url, 'check-in')).toMatchObject({ tonight: 1 });
+  } finally {
+    await server.close();
+  }
+});

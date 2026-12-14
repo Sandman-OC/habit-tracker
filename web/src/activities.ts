@@ -1,0 +1,29 @@
+import type { ComponentType } from 'react';
+import type { TierStatus } from '@habit/shared';
+import type { HabitToday } from './api.ts';
+import { FightScreen } from './components/FightScreen.tsx';
+import type { Sound } from './effects/sound.ts';
+
+/**
+ * The activity a habit's Play button opens, keyed by the habit's `minigame`
+ * slug from the server's habits table. A habit whose slug has no entry here
+ * shows no Play button.
+ */
+
+export interface ActivityProps {
+  habit: HabitToday;
+  tier: TierStatus | null;
+  sound: Sound;
+  onClose(): void;
+}
+
+export interface ActivityEntry {
+  name: string;
+  Screen: ComponentType<ActivityProps>;
+}
+
+export const ACTIVITIES: Record<string, ActivityEntry> = {
+  'strike-the-slacker': { name: 'Strike the Slacker', Screen: FightScreen },
+};
+
+export const activityOf = (h: HabitToday): ActivityEntry | null => (h.minigame ? (ACTIVITIES[h.minigame] ?? null) : null);
