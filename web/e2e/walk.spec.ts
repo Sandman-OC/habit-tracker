@@ -23,6 +23,19 @@ async function stepUntil(page: Page, stage: Locator, attr: string, value: string
   await expect(stage).toHaveAttribute(attr, value);
 }
 
+/**
+ * Moves past 4 AM and runs the clock to the next 30-second refresh, returning once the page holds both of its
+ * answers. They are network round trips, which a busy PC can stretch past an assertion's few seconds.
+ */
+async function refreshAfter4am(page: Page, server: { setNow(now: string): void }) {
+  server.setNow(AFTER_4AM);
+  const read = (path: string) =>
+    page.waitForRequest((r) => new URL(r.url()).pathname === path).then(async (r) => (await r.response())?.finished());
+  const answers = Promise.all([read('/api/today'), read('/api/history')]);
+  await page.clock.fastForward(31_000);
+  await answers;
+}
+
 /** Taps `n` times, every `everyMs`, on alternating thumbs (or one side), stepping the paused clock between taps. */
 async function run(page: Page, n: number, everyMs: number, sides: 'alternate' | 'left' = 'alternate', until?: () => Promise<boolean>) {
   const { width, height } = page.viewportSize()!;
@@ -191,8 +204,7 @@ test('Couch Escape: alternating thumbs outrun the Couch Wraith, slowing lets its
     await expect(stage).toHaveAttribute('data-state', 'running');
 
     // At 4 AM the night is over: the next read closes the game and the Play button goes.
-    server.setNow(AFTER_4AM);
-    await page.clock.fastForward(31_000);
+    await refreshAfter4am(page, server);
     await expect(page.getByTestId('activity')).toHaveCount(0);
     await expect(page.getByTestId('play-walk')).toHaveCount(0);
   } finally {
@@ -230,8 +242,7 @@ test('an older refresh answering late does not bring back a game that 4 AM close
     await staleAnswered;
 
     // A newer refresh after 4 AM closes the game.
-    server.setNow(AFTER_4AM);
-    await page.clock.fastForward(31_000);
+    await refreshAfter4am(page, server);
     await expect(page.getByTestId('activity')).toHaveCount(0);
 
     // Then the older answer arrives; a fetch of the page's own after it means the dashboard has read it.
