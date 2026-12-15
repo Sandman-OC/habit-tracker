@@ -220,6 +220,18 @@ test('an older refresh answering late does not bring back a game that 4 AM close
   try {
     server.service.checkIn('tap', 'walk');
     for (const c of server.service.today().celebrations) server.service.markSeen(c.id);
+    // Counts the page's reads of /api/today; this runs before the dashboard's own read of the same answer.
+    await page.addInitScript(() => {
+      const json = Response.prototype.json;
+      const w = window as unknown as { todayReads: number };
+      w.todayReads = 0;
+      Response.prototype.json = function () {
+        const read = json.call(this);
+        if (new URL(this.url).pathname === '/api/today') void read.then(() => w.todayReads++, () => {});
+        return read;
+      };
+    });
+    const todayReads = () => page.evaluate(() => (window as unknown as { todayReads: number }).todayReads);
     await openAt(page, server.url, TEN_PM);
     await page.getByTestId('play-walk').tap();
     await expect(page.getByTestId('activity')).toHaveCount(1);
@@ -245,11 +257,19 @@ test('an older refresh answering late does not bring back a game that 4 AM close
     await refreshAfter4am(page, server);
     await expect(page.getByTestId('activity')).toHaveCount(0);
 
-    // Then the older answer arrives; a fetch of the page's own after it means the dashboard has read it.
+    // Then the older answer arrives and the dashboard reads it. A message posted after that read arrives after
+    // the render React schedules from it, so the checks below see what the stale answer did.
+    const before = await todayReads();
     release();
-    await page.evaluate(async () => {
-      await (await fetch('/api/health')).json();
-    });
+    await expect.poll(todayReads).toBe(before + 1);
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          const channel = new MessageChannel();
+          channel.port1.onmessage = () => done();
+          channel.port2.postMessage(null);
+        }),
+    );
     await expect(page.getByTestId('activity')).toHaveCount(0);
     await expect(page.getByTestId('play-walk')).toHaveCount(0);
   } finally {
