@@ -1,9 +1,14 @@
 // Intent (Strike the Slacker brief): drag length sets power and angle sets aim;
 // damage grows with the streak tier; a round lasts about 20-40 s; the best KO
 // time is kept on the phone.
+// Intent (second round, the captain's words for the punching game): "higher
+// impact feeling punches, very slow punch rate ... make it feel very strong and
+// powerful each punch". The approved plan sets it: one punch at a time, the fist
+// locked 2.5 s from release to ready, a pull while locked does nothing, and full
+// pulls to the head K.O. in 6 at Spark and 4 at Transcend.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { damageFor, punchFromDrag, readBest, recordKo, ROUND_MS, THUG_HP } from '../src/effects/fight/rules.ts';
+import { COMBO_WINDOW_MS, damageFor, FistLock, punchFromDrag, readBest, recordKo, ROUND_MS, THUG_HP } from '../src/effects/fight/rules.ts';
 
 test('a longer pull gives more power, and the fist flies opposite the drag', () => {
   // Pulled 60 px straight down with 120 px of room: half power, straight up.
@@ -21,17 +26,57 @@ test('a flick, or a drag towards the thug, throws no punch', () => {
   assert.equal(punchFromDrag(80, 0, 120), null);
 });
 
-test('the same punch hits harder at each streak tier', () => {
+test('the same punch hits harder at each streak tier, from x1.00 at Spark to x1.64 at Transcend', () => {
   const punch = { power: 1, zone: 'body', combo: 1 } as const;
-  // Base 42 at Spark; Fury (3) is 1.16 times that, Transcend (9) 1.64 times.
-  assert.equal(damageFor({ ...punch, tierLevel: 1 }), 42);
-  assert.equal(damageFor({ ...punch, tierLevel: 3 }), 49);
-  assert.equal(damageFor({ ...punch, tierLevel: 9 }), 69);
+  // Base 145 at Spark; Fury (3) is 1.16 times that, 168.2; Transcend (9) 1.64 times, 237.8.
+  assert.equal(damageFor({ ...punch, tierLevel: 1 }), 145);
+  assert.equal(damageFor({ ...punch, tierLevel: 3 }), 168);
+  assert.equal(damageFor({ ...punch, tierLevel: 9 }), 238);
+});
+
+/** Full pulls to the head, one after another, until the thug falls; how many it took. */
+function fullHeadPullsToKo(tierLevel: number, keepCombo: boolean): number {
+  let hp = THUG_HP;
+  let n = 0;
+  while (hp > 0) {
+    n++;
+    hp -= damageFor({ power: 1, zone: 'head', combo: keepCombo ? n : 1, tierLevel });
+  }
+  return n;
+}
+
+test('full pulls to the head K.O. in 6 at Spark and 4 at Transcend, with or without the combo', () => {
+  for (const keepCombo of [true, false]) {
+    assert.equal(fullHeadPullsToKo(1, keepCombo), 6, `Spark, combo kept: ${keepCombo}`);
+    assert.equal(fullHeadPullsToKo(9, keepCombo), 4, `Transcend, combo kept: ${keepCombo}`);
+  }
+});
+
+test('after a release the fist is locked for 2.5 s, a release while locked is ignored, then it is ready again', () => {
+  const lock = new FistLock();
+  assert.equal(lock.ready(0), true);
+  assert.equal(lock.release(1000), true);
+  assert.equal(lock.ready(1000), false);
+  assert.equal(lock.charge(1000), 0);
+  assert.equal(lock.charge(2250), 0.5);
+  // A second punch 2.4 s later is ignored, and does not restart the recharge.
+  assert.equal(lock.release(3400), false);
+  assert.equal(lock.ready(3499), false);
+  assert.equal(lock.ready(3500), true);
+  assert.equal(lock.charge(3500), 1);
+  assert.equal(lock.release(3500), true);
+  assert.equal(lock.ready(3500), false);
+});
+
+test('punching again as soon as the fist is ready keeps the combo', () => {
+  // The fist is ready 2.5 s after a release; a full pull takes under a second more.
+  assert.ok(COMBO_WINDOW_MS >= 2500 + 900, `combo window ${COMBO_WINDOW_MS} ms`);
+  assert.equal(COMBO_WINDOW_MS, 3500);
 });
 
 test('a Spark round of solid punches lasts between 20 and 40 seconds', () => {
-  // One punch every 1.1 s: about 0.7 s to pull back, the fist's flight and its recoil.
-  const cadenceMs = 1100;
+  // One punch every 3.2 s: the fist's 2.5 s recharge and about 0.7 s to pull back again.
+  const cadenceMs = 3200;
   let hp = THUG_HP;
   let combo = 0;
   let ms = 0;

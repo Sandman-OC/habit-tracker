@@ -8,8 +8,12 @@
 export const THUG_HP = 1200;
 /** A round ends at this many milliseconds after FIGHT! if the thug still stands. */
 export const ROUND_MS = 40_000;
-/** A hit within this long after the last one keeps the combo going. */
-export const COMBO_WINDOW_MS = 1400;
+/**
+ * A hit within this long after the last one keeps the combo going: longer
+ * than the fist's recharge plus a pull, so punching again as soon as the
+ * fist is ready keeps it.
+ */
+export const COMBO_WINDOW_MS = 3500;
 /** Each extra combo hit adds this much damage, up to COMBO_MAX_BONUS. */
 export const COMBO_STEP = 0.08;
 export const COMBO_MAX_BONUS = 0.6;
@@ -19,12 +23,45 @@ export const MIN_DRAG_PX = 18;
 export const MIN_POWER = 0.12;
 /** Power at or above this lands as a MAX hit: bigger number, bigger effect. */
 export const MAX_POWER = 0.95;
-/** Damage of a full-power body hit at Spark, before combo and head bonus. */
-export const BASE_DAMAGE = 42;
+/**
+ * Damage of a full-power body hit at Spark, before combo and head bonus. Set
+ * so full pulls to the head K.O. in 6 at Spark and 4 at Transcend, with or
+ * without the combo bonus: a Spark head hit is 145 × 1.4 = 203, and
+ * 5 × 203 < THUG_HP ≤ 6 × 203.
+ */
+export const BASE_DAMAGE = 145;
 export const HEAD_BONUS = 1.4;
 export const LEGS_FACTOR = 0.6;
 /** How much harder each tier above Spark hits: Transcend (9) hits 1.64 times as hard. */
 export const TIER_STEP = 0.08;
+
+/** Milliseconds from a punch's release until the fist is ready to pull again. */
+export const RECHARGE_MS = 2500;
+
+/**
+ * One punch at a time: after a release the fist is locked until it has
+ * recharged, and a pull while it is locked does nothing. Times are the
+ * page's real milliseconds, so a freeze or slow motion never stretches it.
+ */
+export class FistLock {
+  private releasedAt = -Infinity;
+
+  ready(now: number): boolean {
+    return now - this.releasedAt >= RECHARGE_MS;
+  }
+
+  /** How full the recharge ring is at `now`: 0 at the release, 1 when ready. */
+  charge(now: number): number {
+    return Math.min(1, Math.max(0, (now - this.releasedAt) / RECHARGE_MS));
+  }
+
+  /** Throws a punch at `now` and locks the fist. False, changing nothing, while it is locked. */
+  release(now: number): boolean {
+    if (!this.ready(now)) return false;
+    this.releasedAt = now;
+    return true;
+  }
+}
 
 /** The part of the thug a punch landed on, or a miss. */
 export type Zone = 'head' | 'body' | 'legs' | 'miss';
