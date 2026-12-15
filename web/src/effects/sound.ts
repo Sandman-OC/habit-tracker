@@ -64,7 +64,10 @@ export type Cue =
   | 'kira'
   | 'slice'
   | 'plop'
-  | 'deflate'
+  | 'dizzy'
+  | 'finish-drum'
+  | 'zuba'
+  | 'thud'
   | 'pop'
   | 'puff'
   | 'sizzle'
@@ -637,7 +640,7 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.noise('highpass', 3000, 9000, t, 0.5, 0.4);
     for (const [i, f] of [783.99, 1046.5, 1318.5, 1568, 2093].entries()) k.osc('sine', f, f, t + i * 0.05, 1.2, 0.12);
   },
-  // Clean Plate and Craving Cutter: a spinning plate, chopsticks, a gleam, a blade, a balloon.
+  // Clean Plate and Craving Cutter: a spinning plate, chopsticks, a gleam, a blade, a pop and a puff.
   whir(k, t) {
     for (let i = 0; i < 5; i++) k.osc('triangle', 520 - i * 40, 480 - i * 40, t + i * 0.08, 0.09, 0.12);
     k.noise('bandpass', 1200, 2400, t, 0.42, 0.25, 3);
@@ -658,9 +661,31 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
   plop(k, t) {
     k.osc('sine', 260, 120, t, 0.1, 0.3);
   },
-  deflate(k, t) {
-    k.osc('sawtooth', 520, 140, t, 0.65, 0.12);
-    k.noise('bandpass', 2200, 600, t, 0.65, 0.3, 4);
+  // Craving Cutter's finish: a dizzy wobble, the drum under FINISH HIM, the one slice and the pieces landing.
+  dizzy(k, t) {
+    for (let i = 0; i < 4; i++) k.osc('triangle', i % 2 ? 1300 : 900, i % 2 ? 900 : 1300, t + i * 0.12, 0.12, 0.12);
+  },
+  'finish-drum'(k, t) {
+    // Two big drum strikes, the second the louder: a skin's thump over a low body that rings on.
+    for (const [at, peak] of [
+      [0, 0.75],
+      [0.16, 1],
+    ] as const) {
+      k.osc('sine', 140, 42, t + at, 0.9, peak);
+      k.osc('triangle', 220, 70, t + at, 0.25, peak * 0.5);
+      k.noise('lowpass', 1400, 120, t + at, 0.18, peak * 0.9);
+    }
+  },
+  zuba(k, t) {
+    // A long blade ring over a tearing rush of air, louder and longer than a plain slice.
+    k.noise('bandpass', 7000, 900, t, 0.5, 1, 1.5);
+    k.osc('sawtooth', 4200, 600, t, 0.22, 0.12);
+    for (const f of [2093, 3136]) k.osc('sine', f, f * 0.98, t + 0.03, 1.2, 0.08);
+  },
+  thud(k, t) {
+    k.osc('sine', 95, 35, t, 0.5, 1);
+    k.noise('lowpass', 900, 80, t, 0.35, 0.9);
+    k.noise('bandpass', 600, 300, t + 0.02, 0.2, 0.4, 2);
   },
   pop(k, t) {
     k.noise('highpass', 3000, 1200, t, 0.08, 1);

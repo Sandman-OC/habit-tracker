@@ -646,22 +646,45 @@ and no timer, and it opens straight into play: the first touch unlocks sound.
    450 phone units a second; a resting or slow-dragging thumb cuts nothing.
    The cut follows the swipe's whole line, so a fast swipe cannot skip over
    a piece between two touch samples.
-3. Each cut splits the piece into two flat halves along the swipe, with a
-   white cut edge and white sparks; the halves part sideways and flutter
-   down like paper. スパッ ("supa", a clean slice) pops on some cuts.
-4. Ten slots under the title light up, one per cut. At ten the Craving sags
-   and wobbles flat (プシュー, air escaping), then pops into paper confetti
-   with パンッ and CRAVING CUT. About 2.4 seconds later it puffs back up
-   with its slots empty and starts throwing again.
-5. A piece that reaches the plate lands with a plop and fades in a white
-   puff. Nothing is lost for it. As chosen for every activity, there is no
-   blood: sparks, paper halves and confetti only.
+3. Each cut lands a Light hit (see the impact kit under Bug Fry): the
+   kitchen freezes for 120 ms on two impact frames of the piece's outline
+   with the cut line through it, and the camera punches in. Then the piece's
+   two flat halves part sideways along the swipe, with a white cut edge and
+   white sparks, and flutter down like paper. A third cut within a second is
+   a Heavy hit instead: four frames in a 320 ms freeze, more sparks and
+   ザンッ ("zan", a hard slash). スパッ ("supa", a clean slice) pops on some
+   other cuts.
+4. Ten slots under the title light up, one per cut. At ten the Craving
+   stops throwing and reels dizzy, with spiral eyes and stars circling its
+   horns; the kitchen dims, and what is still in the air drops away. Half a
+   second later FINISH HIM slams in over its head in big red letters with a
+   white outline, over a double drum hit, and waits.
+5. One swipe through its body at cutting speed is the slice. The swipe must
+   pass through the inner 80% of the body; a swipe that misses or only
+   clips its edge does nothing, and FINISH HIM keeps waiting.
+6. The slice is a Finisher: a 720 ms freeze on eight impact frames of the
+   Craving's outline split by a white line (one of them red on black), then
+   a still beat of 0.8 s with only a thin white line glowing along the cut.
+   Then, in slow motion, the part above the line slides off along it with
+   ズバァッ ("zubaa", a big slash) and white sparks, showing a clean cream
+   bun-crumb face; both pieces fall to the counter with a thud and a puff
+   of dust, and CRAVING CUT comes up.
+7. The cut follows the swipe's own line at any angle: the game draws the
+   Craving into a texture once and shows it twice, each copy under a mask of
+   everything on one side of that line.
+8. The pieces puff into paper confetti with パンッ. About 2.4 seconds later
+   the Craving puffs back up with its slots empty and starts throwing again.
+9. A piece of junk that reaches the plate lands with a plop and fades in a
+   white puff. Nothing is lost for it. As chosen for every activity, there
+   is no blood: sparks, paper halves, crumb and confetti only.
 
-`rules.ts` holds the numbers and the pure rules, unit tested: ten cuts to
-pop, the swipe speed, whether a swipe step passes through a piece, which way
-the halves part, the lob that lands a piece on the plate, and the order of
-the junk. `junk.ts` draws the plate, chopsticks, junk food and the Craving.
-Leave Craving Cutter with the ✕.
+`rules.ts` holds the numbers and the pure rules, unit tested: FINISH HIM at
+ten cuts and not before, a third cut within a second being Heavy, the swipe
+speed, whether a swipe step passes through a piece, whether a swipe slices
+the body, which side of the line each piece is on, which way the halves part,
+the lob that lands a piece on the plate, and the order of the junk. `junk.ts`
+draws the plate, chopsticks, junk food and the Craving, dizzy or not, and
+their one-colour outlines for impact frames. Leave Craving Cutter with the ✕.
 
 ## Let Him Cook and Bug Fry
 
@@ -713,8 +736,8 @@ the game in `fry.ts`.
 ### The impact kit
 
 `effects/impact.ts` is the freeze and impact-frame code every reworked game
-shares; Bug Fry was the first to use it, Tag Team's Twin Wave uses it
-too, and Strike the Slacker's punches are built on it.
+shares; Bug Fry was the first to use it, Craving Cutter and Tag Team's Twin
+Wave use it too, and Strike the Slacker's punches are built on it.
 
 - **Two clocks.** Real time is the browser's animation clock. World time is
   what a game moves its bugs, fists and sparks by: it stops in a freeze and
@@ -842,8 +865,10 @@ timeout), `data-meal`, `data-needs`, `data-in`, `data-ticked`,
   they have sound only.
 - Scrub Down has no start button, so it has sound only: a squeak as you
   scrub, a clonk for each piece of junk and a shine for the polish.
-- Craving Cutter's cuts are swipes, so they have sound only: a slice for
-  each cut, a falling whistle as the Craving deflates, a pop and a puff.
+- Craving Cutter's cuts are swipes, so they have sound only: a slice and an
+  impact boom for each cut, a dizzy warble, a double drum hit under FINISH
+  HIM, a long blade ring for the slice, a thud as each piece lands, a pop and
+  a puff.
 - Bug Fry's COOK button is a switch; flicks and fries have sound only.
 - Kitchen Rush's COOK is a switch; its taps have sound only: a squeak as
   each ingredient hops, a boing off the rim, the lid, a cheer, and a droopy
@@ -930,8 +955,10 @@ Motion on, each shows its final picture straight away.
   Sparkle Sweep's gold and extra lines, Scrub Down's wiping: one pass leaves grime, back and forth polishes, and
   which patches count as clean, Craving Cutter's rules: a swipe cuts
   what its line passes through, a slow drag cuts nothing, the halves part
-  sideways, a lob lands where it was aimed, and the tenth cut deflates the
-  Craving, Bug Fry's rules: a tap catches the
+  sideways, a lob lands where it was aimed, FINISH HIM comes at the tenth cut
+  and no earlier, a third cut within a second is Heavy, a swipe through the
+  body slices it while one that misses or clips its rim does not, and the
+  slice's line puts the two pieces on opposite sides, Bug Fry's rules: a tap catches the
   nearest bug within a finger's reach, a flicked bug lands in the wok, each
   fried bug loosens one strand and the twelfth straightens them all, the
   impact kit's clock: which impact frame shows at a given time for Light,
@@ -1013,8 +1040,11 @@ Motion on, each shows its final picture straight away.
   `diet.spec.ts` ticks eat within diet and steps Clean Plate through its
   spin, landing, white flash and gleam, takes the tick back, ticks again and
   skips it with a tap; then it plays Craving Cutter: burgers, fries and
-  doughnuts fly, a swipe cuts one into two halves, ten cuts deflate and pop
-  the Craving, and it puffs back up and throws again.
+  doughnuts fly, a swipe cuts one into two halves on two impact frames in a
+  freeze, ten cuts bring FINISH HIM while it stops throwing, a swipe that
+  misses changes nothing, the slice plays eight impact frames and a still
+  beat, its two pieces fall either side of the swipe's line to the counter,
+  and it puffs back up and throws again.
   `cook.spec.ts` ticks softdev and steps Let Him Cook through its drop,
   impact frame, toss, flare, COOKING and DONE TONIGHT, skips it with a tap,
   then plays Bug Fry with touch taps: a miss that lands no hit, a bug tap

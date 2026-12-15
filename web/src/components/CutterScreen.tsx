@@ -33,7 +33,7 @@ export function CutterScreen({ sound, onClose }: ActivityProps) {
       <div className="fight-stage" ref={hostRef} data-testid="cutter-stage" />
       <header className="activity-head" ref={headRef}>
         <h2 className="activity-title">CRAVING CUTTER</h2>
-        <p className="activity-sub">vs the Craving. Swipe through the junk food to cut it in half. Ten cuts pop it.</p>
+        <p className="activity-sub">vs the Craving. Swipe through the junk food to cut it in half. Ten cuts, then finish him with one slice.</p>
       </header>
       <button type="button" className="activity-close" onClick={onClose} aria-label="Close Craving Cutter" data-testid="activity-close">
         ✕
