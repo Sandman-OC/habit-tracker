@@ -274,9 +274,9 @@ like that night.
    higher the punch: a weak one lands on his legs, a full pull at his head.
    The angle of the drag aims it; the fist flies the opposite way.
 3. **The pull.** The further back, the darker the screen's edges, the louder
-   and higher a low rumble, and the closer white speed lines close in. At a
-   full pull the fist trembles with a white rim and a white rim flickers
-   round the screen.
+   and higher a low rumble (`pullRumble()` in `sound.ts`), and the closer
+   white speed lines close in. At a full pull the fist trembles with a white
+   rim and a white rim flickers round the screen.
 4. **The release.** The fist covers the distance in 120 ms as a smear (a
    streak and fading copies of the fist) while the camera punches in toward
    his head.
