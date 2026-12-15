@@ -11,7 +11,8 @@
 // violent water jet, pushing away and knocking back the ground around him
 // individually. Mix in some impact frames for some of the water jets he
 // emits"): the tick unlocks Hydro Hunk. A wide toss lands in the sand; a
-// flick into his hands is caught, and he grows at every third catch while
+// flick into his hands is caught, even after the thumb rests on the bottle
+// first (the live game first measured that as a weak toss), and he grows at every third catch while
 // people gather from the third catch, one a catch, up to ten. The twelfth sets
 // off a Finisher and the jet, which knocks the bystanders back one at a time,
 // each with its own freeze and impact frame, tears up the sand and lands its
@@ -28,12 +29,13 @@ const data = (stage: Locator, key: string) => stage.evaluate((el, k) => (el as H
 const num = async (stage: Locator, key: string) => Number(await data(stage, key));
 
 /**
- * A finger flick from the bottle: down, held `ms`, then up `dx`, `dy` phone
- * units away (the plan's 360 x 700 phone, stretched to the screen).
+ * A finger flick from the bottle: down, resting still for `restMs`, held
+ * `ms`, then up `dx`, `dy` phone units away (the plan's 360 x 700 phone,
+ * stretched to the screen).
  * Playwright's touchscreen only taps, so the flick is dispatched as the
  * pointer events an iPhone finger sends.
  */
-async function flick(page: Page, stage: Locator, dx: number, dy: number, ms: number) {
+async function flick(page: Page, stage: Locator, dx: number, dy: number, ms: number, restMs = 0) {
   const { width: W, height: H } = page.viewportSize()!;
   const from = { x: await num(stage, 'bottleX'), y: await num(stage, 'bottleY') };
   const to = { x: from.x + (dx * W) / 360, y: from.y + (dy * H) / 700 };
@@ -44,6 +46,7 @@ async function flick(page: Page, stage: Locator, dx: number, dy: number, ms: num
       { type, p },
     );
   await send('pointerdown', from);
+  if (restMs) await runClock(page, restMs);
   await runClock(page, ms);
   await send('pointermove', to);
   await send('pointerup', to);
@@ -141,9 +144,10 @@ test('Hydro Hunk by touch: a wide toss misses, twelve catches grow him and draw 
     await page.screenshot({ path: info.outputPath('hunk-miss-puff.png') });
     await expect(stage).toHaveAttribute('data-catches', '0');
 
-    // A flick straight up into his hands: caught, chugged, crumpled, then a flex.
+    // A thumb that rests on the bottle for most of a second before flicking straight up still tosses it into his
+    // hands: the toss takes the finger's speed as it lets go. Caught, chugged, crumpled, then a flex.
     await stepUntil(page, stage, 'bottleReady', '1');
-    await flick(page, stage, 0, -150, 100);
+    await flick(page, stage, 0, -150, 100, 900);
     await runClock(page, 160);
     await page.screenshot({ path: info.outputPath('hunk-toss-up.png') });
     await stepUntil(page, stage, 'state', 'chug');

@@ -658,20 +658,37 @@ export async function startHydro(o: HydroOptions): Promise<Hydro> {
   };
 
   // ---- Input: a flick tosses the waiting bottle ----
-  const downs = new Map<number, { x: number; y: number; t: number }>();
+  // Each touch's recent points: a flick's speed is its finger's speed over the last FLICK_WINDOW_MS before it
+  // lets go, so a thumb that rests on the bottle before flicking tosses as hard as one that flicks at once.
+  const FLICK_WINDOW_MS = 120;
+  const trails = new Map<number, { x: number; y: number; t: number }[]>();
   const onDown = (e: PointerEvent) => {
     e.preventDefault();
     // A tap is what lets iOS play sound; unlock inside it.
     sound.unlock();
-    downs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+    trails.set(e.pointerId, [{ x: e.clientX, y: e.clientY, t: performance.now() }]);
+  };
+  const onMove = (e: PointerEvent) => {
+    const trail = trails.get(e.pointerId);
+    if (!trail) return;
+    const now = performance.now();
+    trail.push({ x: e.clientX, y: e.clientY, t: now });
+    // Keep one point older than the window, so the flick's speed is measured across the whole window.
+    while (trail.length > 2 && trail[1]!.t < now - FLICK_WINDOW_MS) trail.shift();
   };
   const onUp = (e: PointerEvent) => {
     sound.unlock();
-    const d = downs.get(e.pointerId);
-    downs.delete(e.pointerId);
-    if (!d || e.type === 'pointercancel') return;
+    const trail = trails.get(e.pointerId);
+    trails.delete(e.pointerId);
+    if (!trail || e.type === 'pointercancel') return;
     if (phase !== 'ready' || bottleIn > 0) return;
-    const v = tossFromFlick((e.clientX - d.x) / sx, (e.clientY - d.y) / sy, (performance.now() - d.t) / 1000);
+    const now = performance.now();
+    const cut = now - FLICK_WINDOW_MS;
+    // The last point before the window, timed from the window's start: a finger still on it until then was resting.
+    const i = trail.findIndex((p) => p.t >= cut);
+    const prev = i === -1 ? trail[trail.length - 1]! : trail[Math.max(0, i - 1)]!;
+    const startT = i === 0 ? prev.t : Math.max(prev.t, cut);
+    const v = tossFromFlick((e.clientX - prev.x) / sx, (e.clientY - prev.y) / sy, (now - startT) / 1000);
     if (!v) return;
     tosses++;
     bottle = { v, out: tossOutcome(v, handsOf(stageOf(catches), FEET)), t: 0, rot: 0 };
@@ -679,6 +696,7 @@ export async function startHydro(o: HydroOptions): Promise<Hydro> {
     sound.layer([{ cue: 'whoosh', at: 0 }]);
   };
   host.addEventListener('pointerdown', onDown);
+  host.addEventListener('pointermove', onMove);
   host.addEventListener('pointerup', onUp);
   host.addEventListener('pointercancel', onUp);
 
@@ -1070,6 +1088,7 @@ export async function startHydro(o: HydroOptions): Promise<Hydro> {
       stopped = true;
       cancelAnimationFrame(raf);
       host.removeEventListener('pointerdown', onDown);
+      host.removeEventListener('pointermove', onMove);
       host.removeEventListener('pointerup', onUp);
       host.removeEventListener('pointercancel', onUp);
       hiss?.stop();

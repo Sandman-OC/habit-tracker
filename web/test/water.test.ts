@@ -71,11 +71,14 @@ test('a flick off to the side is a wide toss: it lands in the sand, kept on scre
   assert.equal(out.x, 336);
 });
 
-test('a weak flick falls short in the sand in front of him', () => {
-  // 600 a second is raised to the slowest toss, 800, which climbs only 800² / (2 × 1400) ≈ 229 units: to y 411, under his hands at 194.
+test('a gentle flick straight up still reaches him', () => {
+  // HAT-63: "Toss bottles of water to a man at the beach"; only a wide toss lands in the sand. A gentle flick of
+  // 60 units in 0.1 s (600 a second) still climbs 1200² / (2 × 1400) ≈ 514 units, past his hands, and is caught.
   const out = tossOutcome(tossFromFlick(0, -60, 0.1)!, handsOf(0));
-  assert.equal(out.kind, 'wide');
+  assert.equal(out.kind, 'caught');
   assert.equal(out.x, 180);
+  // Huge, his hands are 42 units higher, and it still reaches them.
+  assert.equal(tossOutcome(tossFromFlick(0, -60, 0.1)!, handsOf(3)).kind, 'caught');
 });
 
 test('a tap, a slow drag or a downward flick tosses nothing', () => {

@@ -393,13 +393,15 @@ habits are unchanged. There is no score or timer.
    hands up; a water bottle waits at the bottom, and twelve empty bottle
    pips sit under the title.
 2. Flick up from anywhere to toss the bottle; it spins along an arc. A tap,
-   a slow drag or a downward flick tosses nothing. The flick's speed sets
-   how high it flies (kept between 800 and 1,500 phone units a second) and
-   its direction sets where.
+   a slow drag or a downward flick tosses nothing. The flick's speed is the
+   finger's over its last 120 ms before letting go, so resting a thumb on the
+   bottle first does not weaken it. It sets how high the bottle flies, kept
+   between 1,200 and 1,500 phone units a second: even the slowest toss rises
+   past his hands, so its direction alone decides a catch.
 3. If the bottle passes within reach of his raised hands he catches it,
    chugs it (ゴクッ ゴクッ, "goku goku", gulping, with three glugs) and
-   crumples it, tosses it away and flexes with a white flash. A wide or weak
-   toss lands in the sand with a puff and MISS, and a new bottle pops up.
+   crumples it, tosses it away and flexes with a white flash. A wide toss
+   lands in the sand with a puff and MISS, and a new bottle pops up.
 4. He grows with every catch. His drawing changes at the 3rd, 6th and 9th
    catch (skinny, fit, buff, huge), each change landing a light hit from the
    impact kit with his new silhouette and FIT!, BUFF! or HUGE!; in between,

@@ -50,7 +50,13 @@ export const LAND_Y = 540;
 const FLICK_SPEED = 250;
 /** A flick must rise at least this fast to toss. */
 const FLICK_RISE = 150;
-export const MIN_TOSS_SPEED = 800;
+/**
+ * The slowest toss. Straight up it climbs 1200² / (2 × 1400) ≈ 514 units, past
+ * his hands at their highest (y 152, so 488 above the bottle): any flick that
+ * tosses at all reaches his height, and only its aim decides a catch. A
+ * comfortable thumb flick on a phone measures about 1000 a second.
+ */
+export const MIN_TOSS_SPEED = 1200;
 export const MAX_TOSS_SPEED = 1500;
 
 export interface Velocity {
