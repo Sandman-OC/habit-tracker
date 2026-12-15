@@ -95,7 +95,7 @@ Play button once its activity is unlocked, and a real switch.
 - **Play** appears once a habit has a tick tonight and its activity is built.
   It opens the activity, which stays playable until the night ends at 4 AM.
   So far the evening check-in's Strike the Slacker, job applications'
-  Résumé Shuriken, gym's Iron Slam, drink water's Tidal Cannon, friends
+  Résumé Shuriken, gym's Iron Slam, drink water's Hydro Hunk, friends
   hang out's Tag Team, slept 7.5 hours' Lights Out, 30 minutes walking's
   Couch Escape, clean spaces' Scrub Down, eat within diet's Craving
   Cutter and food prep's Kitchen Rush are built.
@@ -131,8 +131,8 @@ the first time it plays.
 - `seal-slam`, the evening check-in's, is the seal slam below.
 - `resume-strike`, job applications', is Résumé Strike below.
 - `iron-drop`, gym's, is **Iron Drop**: see Iron Slam below.
-- `tidal-burst`, drink water's, is Tidal Burst (see Tidal Burst and Tidal
-  Cannon below).
+- `tidal-burst`, drink water's, is Tidal Burst (see Tidal Burst and Hydro
+  Hunk below).
 - `squad-up`, friends hang out's, is Squad Up (see Squad Up and Tag Team
   below).
 - `full-recharge`, slept 7.5 hours', is Full Recharge (see Full Recharge
@@ -370,7 +370,7 @@ Gym's check-off and activity live in `web/src/effects/iron/`.
 the barbell and crack drawing both share. `components/IronSlamScreen.tsx`
 is its start screen.
 
-## Tidal Burst and Tidal Cannon
+## Tidal Burst and Hydro Hunk
 
 Drink water's tick plays **Tidal Burst** (`effects/water/tidal.ts`), about
 2.1 seconds:
@@ -384,31 +384,52 @@ Drink water's tick plays **Tidal Burst** (`effects/water/tidal.ts`), about
    or GLASS 2 / 3 if the water target is ever raised above one glass a night.
 4. Its sounds are a surge for the wave, then a splash, a boom and bubbles.
 
-Once water is ticked, its Play button opens **Tidal Cannon** against the
-Drought Ghoul, a cracked clay husk that stands for the thirst you ignore
-(`components/CannonScreen.tsx`, `effects/water/`). There is no score or
-timer.
+Once water is ticked, its Play button opens **Hydro Hunk** on a sunny beach
+(`components/HydroScreen.tsx`, `effects/water/`). Its slug is still
+`tidal-cannon`, the name of the game it replaced, so the server and saved
+habits are unchanged. There is no score or timer.
 
-1. Tap **SPRAY**. The ghoul climbs out of the ground and drifts from side to
-   side.
-2. Hold a finger anywhere to spray. The stream fires from the cannon at the
-   bottom toward your finger, so dragging aims it.
-3. While the stream is on the ghoul, pressure builds on the PSI gauge at the
-   left: steady spray takes about 2.6 seconds to reach 120 PSI. The ghoul's
-   skin turns from dry clay to soaked blue, blisters grow where the water
-   hits, and it swells to 1.75 times its width. Each gulp bends its body on
-   the same bendable mesh as the Slacker's (`fight/body.ts`).
-4. At each third of the gauge it gurgles: ゴボッ ("gobo"), a short
-   black-and-white impact frame, a ripple and a shake.
-5. At 120 PSI it bursts. The game freezes for 120 ms with a black-and-white
-   impact frame, then a shockwave, water, dry clay chunks and white sparks
-   fly, with パァンッ ("paan", a pop) and HYDRATED. As chosen for every
-   activity, there is no blood.
-6. About 3 seconds later a new ghoul rises. Spray it as often as you like;
-   ✕ goes back to tonight's list.
+1. Tap **TOSS**. A skinny man in board shorts stands in the middle with his
+   hands up; a water bottle waits at the bottom, and twelve empty bottle
+   pips sit under the title.
+2. Flick up from anywhere to toss the bottle; it spins along an arc. A tap,
+   a slow drag or a downward flick tosses nothing. The flick's speed sets
+   how high it flies (kept between 800 and 1,500 phone units a second) and
+   its direction sets where.
+3. If the bottle passes within reach of his raised hands he catches it,
+   chugs it (ゴクッ ゴクッ, "goku goku", gulping, with three glugs) and
+   crumples it, tosses it away and flexes with a white flash. A wide or weak
+   toss lands in the sand with a puff and MISS, and a new bottle pops up.
+4. He grows with every catch. His drawing changes at the 3rd, 6th and 9th
+   catch (skinny, fit, buff, huge), each change landing a light hit from the
+   impact kit with his new silhouette and FIT!, BUFF! or HUGE!; in between,
+   his upper body swells smoothly on a bending mesh, and each flex pumps it.
+5. From the third catch, men and women walk in from both sides, one more a
+   catch, up to ten. They cheer, hop, throw hearts and flash phone cameras,
+   and stand closer the bigger he gets.
+6. The twelfth catch fills him. He freezes, his cheeks balloon and his
+   stomach gurgles (ゴロゴロ, "goro goro") while the crowd leans in. Then a
+   Finisher from the impact kit (eight impact frames, a long freeze and slow
+   motion) as a jet of clear water bursts from his mouth (ブシャアアアッ,
+   "bushaa", a gush) over the hiss of the spray.
+7. He swings his head: the jet blasts down to his left, sweeps across to his
+   right and back to the middle, about 3.6 seconds of game time. Each person
+   it reaches is knocked back on their own: a short freeze with one impact
+   frame of their silhouette, a splash, a sound word, then they tumble,
+   bounce and lie flat. Only one person is knocked in a frame; a second
+   waits for the next. Fourteen patches of sand are torn up one by one where
+   the jet lands, each leaving a crater and throwing sand. Its three
+   strongest bursts (ドバァッ, "dobaa") each land two impact frames, six in
+   all.
+8. Then he shrinks back to skinny, coughs twice (ゲホッ, "geho") and gives a
+   thumbs up: HYDRATED. The crowd sits up dazed under spinning stars and
+   wanders off, and it starts again with AGAIN. ✕ goes back to tonight's
+   list. As chosen for every activity, there is no blood: only water and
+   sand.
 
-The numbers live in `effects/water/rules.ts`, the ghoul's drawing in
-`ghoul.ts` and the game in `cannon.ts`.
+The rules (a toss's flight and whether it is caught, size stages, the crowd
+count and the jet's sweep) live in `effects/water/rules.ts`, the drawings of
+the man, the crowd and the bottle in `hunk.ts`, and the game in `hydro.ts`.
 
 ## Squad Up and Tag Team
 
@@ -808,9 +829,9 @@ the game in `fry.ts`.
 
 `effects/impact.ts` is the freeze and impact-frame code every reworked game
 shares; Bug Fry was the first to use it, Craving Cutter, Résumé Shuriken,
-Scrub Down and Tag Team's Twin Wave use it too, Strike the Slacker's
-punches are built on it, and Couch Escape's kick uses it for its wind-up,
-contact and x-ray beats.
+Scrub Down, Hydro Hunk and Tag Team's Twin Wave use it too, Strike the
+Slacker's punches are built on it, and Couch Escape's kick uses it for its
+wind-up, contact and x-ray beats.
 
 - **Two clocks.** Real time is the browser's animation clock. World time is
   what a game moves its bugs, fists and sparks by: it stops in a freeze and
@@ -834,7 +855,12 @@ contact and x-ray beats.
   | Finisher | 8 of 90 ms | 720 ms | 1.5 s at 0.2 speed |
 
   A weaker hit that lands while a stronger one is still frozen or slowed is
-  left out, so a stray tap never cuts a Finisher short.
+  left out, so a stray tap never cuts a Finisher short. A game may also
+  make its own preset: Hydro Hunk's knock on a bystander is one black frame
+  of 80 ms in a 130 ms freeze, and each strong burst of its jet is two of
+  80 ms in a 180 ms freeze. Hydro Hunk holds a knocked-back person's hit until
+  no freeze is playing and no stronger hit is still slowed, so every one
+  gets a freeze of their own.
 - **Camera punch and shake.** Each hit zooms the scene toward the hit point,
   holds it through the freeze and eases back; the zoom's pull toward the
   middle never uncovers the screen's edge by itself. The shake starts at the preset's size
@@ -926,12 +952,12 @@ timeout), `data-meal`, `data-needs`, `data-in`, `data-ticked`,
 - Résumé Shuriken's circling and throws are drags and flicks, not switch toggles, so they have
   sound only too. Iron Slam's LIFT is a switch; its reps and the slam have
   sound only.
-- Tidal Cannon's SPRAY button is a switch too; the spray itself has sound
-  only: a hiss that rises in pitch as the pressure builds.
+- Hydro Hunk's TOSS button is a switch too; its flicks are touches on the
+  canvas, so they have sound only, as do the jet's hiss and the crowd.
 - Tag Team's TEAM UP is a switch; its high-fives and the held charge are
   touches on the canvas, so they have sound only: a clap, or a whiff on a
   miss, and a hum that rises as the ball fills (`hum()` in `sound.ts`, a
-  loop like the water cannon's hiss).
+  loop like Hydro Hunk's jet hiss).
 - Lights Out has no start switch; its swipes and slams are touches, not
   switch toggles, so they have sound only.
 - Couch Escape's footfalls are taps on its stage, not switch toggles, so
@@ -1015,7 +1041,11 @@ Motion on, each shows its final picture straight away.
   Tidal Burst's GLASS line, Résumé Shuriken's spin build and drain, tiers,
   curve, damage, one-throw-at-a-time and flick rules,
   Iron Slam's pace: fast taps get the bar overhead, one a second never does,
-  where Tidal Cannon's stream meets the ghoul, Tag Team's timing grades
+  Hydro Hunk's rules: a toss into his hands is caught and a wide or weak
+  one lands in the sand, his drawing changes every third catch and the
+  crowd grows one a catch from the third up to ten, the twelfth sets off the
+  jet, and its sweep reaches each of ten bystanders once, one at a time,
+  Tag Team's timing grades
   and how many high-fives fill the meter for one, three and five friends,
   the Twin Wave's charge by time held (full at 1.5 seconds), a short tap or
   an early release not firing, and its 10 impact frames over 1.2 seconds
@@ -1085,9 +1115,12 @@ Motion on, each shows its final picture straight away.
   then plays Iron Slam: taps lift the bar, it sinks when left, a swipe down
   crushes the Excuse under an impact frame, and it springs back.
   `water.spec.ts` ticks water and steps Tidal Burst through its wave, impact
-  frame and splash, then plays Tidal Cannon. It sprays beside the ghoul with
-  no effect, then follows it with the stream until the gauge builds, it
-  swells and bends, and it bursts and a new ghoul rises.
+  frame and splash, then plays Hydro Hunk with touch flicks: a tap tosses
+  nothing, a wide toss lands in the sand, twelve catches change his drawing
+  at 3, 6 and 9 and gather a crowd of ten, the twelfth sets off the Finisher
+  and the jet, which knocks the ten back one at a time, each with its own
+  freeze and impact frame, tears up the sand and lands six impact frames on
+  its bursts; then HYDRATED, and it starts again.
   `friends.spec.ts` ticks friends to meet the week and past it (Squad Up's
   leap, clap, SQUAD UP, QUOTA MET and OPTIONAL EXTRA, and a tap to skip),
   then plays Tag Team by touch: a mistimed tap misses, on-time taps
@@ -1182,8 +1215,8 @@ web/src/components/FightScreen.tsx  the fight's ready and result screens
 web/src/components/ShurikenScreen.tsx  Résumé Shuriken's screen
 web/src/effects/iron/         gym's Iron Drop and Iron Slam
 web/src/components/IronSlamScreen.tsx  Iron Slam's start screen
-web/src/effects/water/        Tidal Burst and Tidal Cannon: rules, ghoul, cannon
-web/src/components/CannonScreen.tsx  Tidal Cannon's start screen
+web/src/effects/water/        Tidal Burst and Hydro Hunk: rules, drawings, game
+web/src/components/HydroScreen.tsx  Hydro Hunk's start screen
 web/src/effects/friends/      Squad Up and Tag Team
 web/src/components/TagTeamScreen.tsx  Tag Team's start screen
 web/src/effects/sleep/        Full Recharge and Lights Out: rules, moon, game
