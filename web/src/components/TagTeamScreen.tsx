@@ -52,7 +52,7 @@ export function TagTeamScreen({ habit, sound, onClose }: ActivityProps) {
           <p className="fight-kicker">TONIGHT’S REWARD</p>
           <h2 className="fight-title">TAG TEAM</h2>
           <p className="fight-blurb">
-            The Loner Shade drains the colour out of everything. Tap as each friend’s hand reaches the ring to high-five. Clean timing charges the team blast.
+            The Loner Shade drains the colour out of everything. Tap as each friend’s hand reaches the ring to high-five. Clean timing charges your energy; once it is full, hold to charge the Twin Wave and let go.
           </p>
           <p className="fight-power" data-testid="tag-friends">
             {friends} {friends === 1 ? 'FRIEND' : 'FRIENDS'}

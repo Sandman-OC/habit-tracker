@@ -4,9 +4,14 @@
 // MET on the tick that meets it, OPTIONAL EXTRA past it); a tap skips it.
 // Once ticked, Play opens Tag Team against the Loner Shade: friends' hands
 // slide in from the sides, a tap as one reaches the centre ring lands a
-// high-five, clean timing charges a team meter, and a full meter fires a
-// team blast that scatters the shade into confetti; each hang-out this week
-// adds one friend. The captain chose clean: white sparks and confetti.
+// high-five, clean timing charges a meter; each hang-out this week adds one
+// friend. The captain chose clean: white sparks and confetti, no blood.
+// HAT-63 plan, part 7, from the captain's "make the high 5s charge your
+// energy, once completed, me and a friend charge do a Kamehameha wave against
+// the enemy. Very dramatic, many crazy impact frames": a full ENERGY meter
+// shows HOLD TO CHARGE, a short tap does not fire, holding then letting go
+// fires the Twin Wave, its break-through shows 10 impact frames, the shade
+// blows apart into dark fragments and re-forms.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
@@ -96,8 +101,21 @@ test('a friends tick past the week’s quota plays Squad Up with its OPTIONAL EX
   }
 });
 
-test('Tag Team by touch: three hang-outs bring three friends; a mistimed tap misses, six on-time high-fives fill the meter, the team blast scatters the Loner Shade and it re-forms', async ({ page }, info) => {
-  test.setTimeout(240_000);
+
+/**
+ * One finger pressed on (or lifted from) the stage, as touch pointer events.
+ * Playwright's touchscreen only taps, so a hold is dispatched as the events
+ * the iPhone's browser sends, as clean.spec.ts does for a stroke.
+ */
+async function touch(stage: Locator, type: 'pointerdown' | 'pointerup', x: number, y: number) {
+  await stage.evaluate(
+    (el, e) => el.dispatchEvent(new PointerEvent(e.type, { pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: e.x, clientY: e.y, bubbles: true, cancelable: true })),
+    { type, x, y },
+  );
+}
+
+test('Tag Team by touch: three hang-outs bring three friends; a mistimed tap misses, six on-time high-fives fill the ENERGY meter, a short tap does not fire, a held charge let go fires the Twin Wave through 10 impact frames, the Loner Shade blows apart into fragments and re-forms', async ({ page }, info) => {
+  test.setTimeout(300_000);
   const server = await friendsServer([MON_9PM, TUE_9PM, THU_10PM]);
   try {
     await openAt(page, server.url, THU_10PM);
@@ -130,7 +148,7 @@ test('Tag Team by touch: three hang-outs bring three friends; a mistimed tap mis
     expect(Number((await stageData(stage)).saturation)).toBeGreaterThan(grey);
     await page.screenshot({ path: info.outputPath('tag-high-five.png') });
 
-    // Five more on time: with three friends, six PERFECT high-fives fire the team blast.
+    // Four more on time, then a look at the grown aura before the sixth.
     for (let i = 0; i < 4; i++) {
       await tapOnHand(page, stage, 0);
       await expect(stage).toHaveAttribute('data-grade', 'perfect');
@@ -142,20 +160,75 @@ test('Tag Team by touch: three hang-outs bring three friends; a mistimed tap mis
     await runClock(page, 200);
     await page.touchscreen.tap(Number(s.ringX), Number(s.ringY));
     await runClock(page, 16);
-    await expect(stage).toHaveAttribute('data-state', 'blast');
+
+    // With three friends the sixth PERFECT fills the meter: the hands stop and HOLD TO CHARGE asks for a hold.
     await expect(stage).toHaveAttribute('data-perfects', '6');
+    await expect(stage).toHaveAttribute('data-state', 'ready');
+    await expect(stage).toHaveAttribute('data-prompt', 'HOLD TO CHARGE');
+    await runClock(page, 700);
+    await expect(stage).toHaveAttribute('data-next-arrive-ms', '');
+    await page.screenshot({ path: info.outputPath('tag-hold-to-charge.png') });
+
+    // A short tap does not fire.
+    await page.touchscreen.tap(Number(s.ringX), Number(s.ringY));
+    await runClock(page, 300);
+    await expect(stage).toHaveAttribute('data-state', 'ready');
+    await expect(stage).toHaveAttribute('data-blasts', '0');
+    await expect(stage).toHaveAttribute('data-prompt', 'HOLD TO CHARGE');
+
+    // Holding grows the ball; at 1.5 s it is full and asks to be let go.
+    await touch(stage, 'pointerdown', 200, 300);
+    await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-state', 'charging');
+    await runClock(page, 750);
+    const half = Number((await stageData(stage)).charge);
+    expect(half).toBeGreaterThan(0.4);
+    expect(half).toBeLessThan(0.6);
+    await page.screenshot({ path: info.outputPath('tag-charging.png') });
+    await runClock(page, 800);
+    await expect(stage).toHaveAttribute('data-charge', '1.00');
+    await expect(stage).toHaveAttribute('data-prompt', 'LET GO!');
+    await page.screenshot({ path: info.outputPath('tag-let-go.png') });
+
+    // Letting go fires the Twin Wave; the shade braces and is driven back.
+    const framesBefore = Number((await stageData(stage)).impactFrames);
+    await touch(stage, 'pointerup', 200, 300);
+    await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-state', 'wave');
     await expect(stage).toHaveAttribute('data-blasts', '1');
+    await runClock(page, 400);
+    expect(Number((await stageData(stage)).push)).toBeGreaterThan(0);
+    await page.screenshot({ path: info.outputPath('tag-twin-wave.png') });
 
-    // The beam reaches the shade and it bursts: a white flash, then confetti.
-    for (let i = 0; i < 30 && (await stage.getAttribute('data-flash')) !== '1'; i++) await runClock(page, 16);
-    await expect(stage).toHaveAttribute('data-flash', '1');
-    await runClock(page, 350);
-    await page.screenshot({ path: info.outputPath('tag-team-blast.png') });
+    // It breaks through: a freeze with 10 impact frames over 1.2 s.
+    for (let i = 0; i < 40 && (await stage.getAttribute('data-hitstop')) !== '1'; i++) await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-state', 'burst');
+    await expect(stage).toHaveAttribute('data-hitstop', '1');
+    for (let t = 0; t < 1250; t += 16) {
+      await runClock(page, 16);
+      if (t === 480) await page.screenshot({ path: info.outputPath('tag-impact-frame.png') });
+    }
+    expect(Number((await stageData(stage)).impactFrames) - framesBefore).toBe(10);
+    await expect(stage).toHaveAttribute('data-hitstop', '0');
 
-    // The shade gathers itself again and the hands come back, the meter empty.
-    await runClock(page, 3500);
+    // It blows apart into dozens of dark fragments across the screen, under a white-out.
+    expect(Number((await stageData(stage)).fragments)).toBeGreaterThanOrEqual(24);
+    await expect(stage).toHaveAttribute('data-crater', '1');
+    await page.screenshot({ path: info.outputPath('tag-white-out.png') });
+    await runClock(page, 1200);
+    await page.screenshot({ path: info.outputPath('tag-blown-apart.png') });
+    await runClock(page, 1800);
+    await page.screenshot({ path: info.outputPath('tag-crater.png') });
+
+    // About 3 s later it gathers itself back from its fragments; the hands come back, the meter empty.
+    for (let i = 0; i < 120 && (await stage.getAttribute('data-state')) !== 'reform'; i++) await runClock(page, 50);
+    await expect(stage).toHaveAttribute('data-state', 'reform');
+    await runClock(page, 500);
+    await page.screenshot({ path: info.outputPath('tag-re-forming.png') });
+    await runClock(page, 800);
     await expect(stage).toHaveAttribute('data-state', 'play');
     await expect(stage).toHaveAttribute('data-meter', '0.000');
+    await expect(stage).toHaveAttribute('data-fragments', '0');
     await runClock(page, 400);
     await page.screenshot({ path: info.outputPath('tag-again.png') });
 

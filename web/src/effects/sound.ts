@@ -80,7 +80,9 @@ export type Cue =
   | 'wilt'
   | 'impact-light'
   | 'impact-heavy'
-  | 'impact-finisher';
+  | 'impact-finisher'
+  | 'beam'
+  | 'rumble';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -196,6 +198,52 @@ export class Sound {
         stopped = true;
         g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04);
         src.stop(ctx.currentTime + 0.3);
+      },
+    };
+  }
+
+  /**
+   * Starts the Twin Wave's charging hum: two detuned saws and a sub under a
+   * low-pass that set() opens and raises in pitch as the ball fills, 0 to 1.
+   * Like spray(), only the Loop's own stop() ends it.
+   */
+  hum(): Loop {
+    if (this.muted || !this.ctx) return SILENT_LOOP;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 300;
+    low.Q.value = 4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22, t + 0.12);
+    low.connect(g).connect(ctx.destination);
+    const oscs = [
+      { type: 'sawtooth' as const, f: 55, k: 1 },
+      { type: 'sawtooth' as const, f: 55.7, k: 1 },
+      { type: 'sine' as const, f: 41, k: 0.5 },
+    ].map(({ type, f, k }) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f;
+      o.connect(low);
+      o.start(t);
+      return { o, f, k };
+    });
+    let stopped = false;
+    return {
+      set: (v) => {
+        const now = ctx.currentTime;
+        low.frequency.setTargetAtTime(300 + v * 2600, now, 0.05);
+        for (const { o, f, k } of oscs) o.frequency.setTargetAtTime(f * (1 + v * 2.2 * k), now, 0.05);
+        g.gain.setTargetAtTime(0.22 + v * 0.2, now, 0.05);
+      },
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
+        for (const { o } of oscs) o.stop(ctx.currentTime + 0.4);
       },
     };
   }
@@ -581,6 +629,18 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.noise('lowpass', 2000, 50, t, 1.4, 1, 2);
     // A second, lower boom at 720 ms, as the Finisher's freeze lets go.
     k.osc('sine', 80, 25, t + 0.72, 1.2, 0.9);
+  },
+  // Tag Team's Twin Wave: the beam's roar as it leaves the hands, and the ドドドドド of the shade holding it back.
+  beam(k, t) {
+    k.noise('bandpass', 400, 2400, t, 1.1, 0.9, 1.5);
+    k.osc('sawtooth', 110, 330, t, 1, 0.25);
+    k.osc('sine', 70, 45, t, 1.1, 0.8);
+  },
+  rumble(k, t) {
+    for (let i = 0; i < 5; i++) {
+      k.osc('sine', 95, 40, t + i * 0.15, 0.18, 0.9);
+      k.noise('lowpass', 900, 150, t + i * 0.15, 0.12, 0.6);
+    }
   },
   // Knife Rush: a blade on a board, the blade's ring, a box lid.
   chop(k, t) {

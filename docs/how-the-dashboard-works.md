@@ -394,27 +394,54 @@ has no score or timer.
 
 1. Tap **TEAM UP**, a real switch, so the tap gives the haptic tick and
    unlocks sound. The team is one friend per hang-out this week, at least
-   one and at most five; they stand along the bottom.
+   one and at most five. You (in orange) and your first friend stand
+   side by side at the bottom, seen from behind; the others wait either
+   side, smaller.
 2. Friends' hands slide in from the left and right in turn, one reaching
    the centre ring every second. Tap anywhere as a hand reaches the ring:
    within 70 ms of its arrival is PERFECT, within 160 ms GOOD, and further
    off is a MISS. A hand left past the ring is a miss too. A tap nowhere
    near a hand does nothing.
-3. Each high-five charges the TEAM meter and brings colour back to the
-   grey scene. With one friend eight PERFECT high-fives fill it; each friend
+3. Each high-five charges the ENERGY meter and brings colour back to the
+   grey scene, and a blue-white aura grows round you and your first
+   friend. With one friend eight PERFECT high-fives fill it; each friend
    past the first adds a quarter to every high-five, so three friends need
    six and five friends four. GOOD counts half, and a miss drains a
    little back.
-4. A full meter fires the team blast: a beam in every friend's colour
-   climbs to the shade, a white flash, a shockwave, ドンッ ("don", a blast)
-   and TEAM BLAST, and the shade scatters into confetti and white sparks.
-   As chosen for every activity, there is no blood.
-5. About two seconds later the shade gathers itself again, the meter is
-   empty, the colour drains, and the hands come back. Play as long as you
-   like; ✕ goes back to tonight's list.
+4. A full meter stops the hands. FULL ENERGY pops, and you and your friend
+   step forward and cup your hands at your sides: **HOLD TO CHARGE**.
+5. Hold a finger anywhere. A ball of blue-white light grows between your
+   hands, the sky darkens, the ground shakes harder and harder, rocks lift
+   off the ground, lightning crackles round the ball, and streaks in the
+   other friends' colours stream into it (the party lights' colours, with
+   one friend), over a rising hum. At 1.5 seconds the ball is full: it
+   trembles and **LET GO!** shows. Letting go sooner, or a short tap,
+   fires nothing: the ball fades and the next hold starts from empty.
+6. Let go of a full ball and the **Twin Wave** fires: TWIN WAVE, and one
+   thick beam from both of your hands reaches the Loner Shade, which
+   braces with two shadow arms and holds it back for 0.8 seconds while
+   the beam drives it backwards, under ドドドドド ("dododododo", a menacing
+   rumble), a shaking screen and a roar.
+7. Then it breaks through: the impact kit's freeze with 10 impact frames
+   of 120 ms (1.2 seconds), each the shade's outline with light breaking
+   through cracks that spread across it, followed by slow motion.
+8. As the freeze lets go the shade blows apart into 64 dark fragments
+   flung across the whole screen, a dome of light swells, a white ring
+   races out with a shockwave ripple, the screen whites out, and ズドォォン
+   ("zudooon", a huge blast) pops. Smoke rolls out and clears to show a
+   crater on the ground. As chosen for every activity, there is no blood.
+9. About 3 seconds after it blew apart, the shade pulls its fragments back
+   to where they were and gathers itself again. The meter is empty, the
+   colour drains, the two of you step back and the hands return. Play as
+   long as you like; ✕ goes back to tonight's list.
 
-The numbers live in `effects/friends/rules.ts`, the drawings of the
-friends, hands and shade in `figures.ts`, and the game in `tag.ts`.
+The numbers live in `effects/friends/rules.ts` (with `TWIN_WAVE_HIT`, the
+kit's Finisher stretched to ten frames), the drawings of the friends,
+hands, fighters and shade in `figures.ts`, and the game in `tag.ts`. The
+stage reports `data-state` (`play`, `ready`, `charging`, `wave`, `burst`
+or `reform`), `data-prompt`, `data-charge`, `data-push` (how far the beam
+has driven the shade back), `data-fragments` and `data-crater` beside the
+impact kit's attributes.
 ## Full Recharge and Lights Out
 
 Slept 7.5 hours' tick plays **Full Recharge** (`effects/sleep/recharge.ts`),
@@ -646,7 +673,8 @@ the game in `fry.ts`.
 ### The impact kit
 
 `effects/impact.ts` is the freeze and impact-frame code every reworked game
-shares; Bug Fry is the first to use it.
+shares; Bug Fry was the first to use it, and Tag Team's Twin Wave uses it
+too.
 
 - **Two clocks.** Real time is the browser's animation clock. World time is
   what a game moves its bugs, fists and sparks by: it stops in a freeze and
@@ -763,8 +791,10 @@ timeout), `data-meal`, `data-needs`, `data-in`, `data-ticked`,
   sound only.
 - Tidal Cannon's SPRAY button is a switch too; the spray itself has sound
   only: a hiss that rises in pitch as the pressure builds.
-- Tag Team's TEAM UP is a switch; its high-fives are taps on the canvas, so
-  they have sound only: a clap, or a whiff on a miss.
+- Tag Team's TEAM UP is a switch; its high-fives and the held charge are
+  touches on the canvas, so they have sound only: a clap, or a whiff on a
+  miss, and a hum that rises as the ball fills (`hum()` in `sound.ts`, a
+  loop like the water cannon's hiss).
 - Lights Out has no start switch; its swipes and slams are touches, not
   switch toggles, so they have sound only.
 - Couch Escape's footfalls are taps on its stage, not switch toggles, so
@@ -843,6 +873,9 @@ Motion on, each shows its final picture straight away.
   Iron Slam's pace: fast taps get the bar overhead, one a second never does,
   where Tidal Cannon's stream meets the ghoul, Tag Team's timing grades
   and how many high-fives fill the meter for one, three and five friends,
+  the Twin Wave's charge by time held (full at 1.5 seconds), a short tap or
+  an early release not firing, and its 10 impact frames over 1.2 seconds
+  at 60 and 120 steps a second,
   Lights Out's rules: a
   tap flops and a held pillow slams, a quick swipe through a bubble sends it
   away while one beside it or a resting finger does not, and the third
@@ -903,9 +936,13 @@ Motion on, each shows its final picture straight away.
   swells and bends, and it bursts and a new ghoul rises.
   `friends.spec.ts` ticks friends to meet the week and past it (Squad Up's
   leap, clap, SQUAD UP, QUOTA MET and OPTIONAL EXTRA, and a tap to skip),
-  then plays Tag Team with touch taps: a mistimed tap misses, on-time taps
-  land PERFECT and bring the colour back, six fill the meter for three
-  friends, the team blast scatters the shade, and it re-forms.
+  then plays Tag Team by touch: a mistimed tap misses, on-time taps
+  land PERFECT and bring the colour back, six fill the ENERGY meter for
+  three friends and HOLD TO CHARGE shows, a short tap does not fire, a
+  held finger (dispatched as touch pointer events) charges to LET GO!,
+  letting go fires the Twin Wave and drives the shade back, the break
+  through shows 10 impact frames, the shade blows apart into fragments
+  over a crater, and it re-forms with the meter empty.
   `sleep.spec.ts` ticks sleep and steps Full Recharge through the dusk,
   the moon, the battery charging, the flash and FULLY RESTED, then ticks it
   again and taps to skip. It then plays Lights Out: it swipes each wave's
