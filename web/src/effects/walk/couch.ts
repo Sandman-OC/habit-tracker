@@ -306,7 +306,7 @@ export async function startCouch(o: CouchOptions): Promise<CouchGame> {
     // One word on screen at a time: each break's replaces the last, the contact's ドッ included.
     for (const fl of floaters.filter((x) => x.view.label === 'xray-word')) fl.age = fl.life;
     const size = Math.min(W * (0.12 + 0.015 * breaks), 50 + 6 * breaks);
-    floatText(BREAK_WORD[breaks - 1]!, size, 0xe8f6ff, 0x0a2a6a, W * (0.3 + 0.2 * breaks), H * 0.17, 1.1, { jp: true, vy: -6, pop: 1.8, rot: breaks % 2 ? -0.14 : 0.12, label: 'xray-word' });
+    floatText(BREAK_WORD[breaks - 1]!, size, 0xe8f6ff, 0x0a2a6a, W * (0.42 + 0.04 * breaks), H * 0.17, 1.1, { jp: true, vy: -6, pop: 1.8, rot: breaks % 2 ? -0.14 : 0.12, label: 'xray-word' });
   };
 
   /** Back to colour: the Wraith folds round the foot and flies off. */
