@@ -83,7 +83,8 @@ export type Cue =
   | 'impact-finisher'
   | 'beam'
   | 'rumble'
-  | 'tier-up';
+  | 'tier-up'
+  | 'sub-boom';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -281,6 +282,53 @@ export class Sound {
         g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
         o.stop(ctx.currentTime + 0.2);
         wobble.stop(ctx.currentTime + 0.2);
+      },
+    };
+  }
+
+  /**
+   * Starts Strike the Slacker's pull rumble: a low drone that set() makes
+   * louder and higher the further back the fist is pulled, 0 to 1. Like
+   * spray(), only the Loop's own stop() ends it.
+   */
+  pullRumble(): Loop {
+    if (this.muted || !this.ctx) return SILENT_LOOP;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 120;
+    low.Q.value = 3;
+    const hum = ctx.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 38;
+    const humLow = ctx.createBiquadFilter();
+    humLow.type = 'lowpass';
+    humLow.frequency.value = 200;
+    const g = ctx.createGain();
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    src.connect(low).connect(g);
+    hum.connect(humLow).connect(g);
+    g.connect(ctx.destination);
+    src.start(t, Math.random() * 0.5);
+    hum.start(t);
+    let stopped = false;
+    return {
+      set: (v) => {
+        const now = ctx.currentTime;
+        g.gain.setTargetAtTime(0.02 + 0.5 * v * v, now, 0.05);
+        low.frequency.setTargetAtTime(90 + 260 * v, now, 0.05);
+        hum.frequency.setTargetAtTime(34 + 40 * v, now, 0.05);
+      },
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
+        src.stop(ctx.currentTime + 0.3);
+        hum.stop(ctx.currentTime + 0.3);
       },
     };
   }
@@ -684,6 +732,12 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.noise('bandpass', 600, 3200, t, 0.28, 0.7, 1.2);
     k.osc('triangle', 700, 1800, t + 0.04, 0.22, 0.22);
     k.osc('sine', 1400, 2800, t + 0.1, 0.25, 0.12);
+  },
+  // Strike the Slacker's contact: a sub-bass drop felt more than heard, under the impact kit's boom.
+  'sub-boom'(k, t) {
+    k.osc('sine', 62, 24, t, 1.4, 1);
+    k.osc('sine', 45, 20, t + 0.02, 1.2, 0.8);
+    k.noise('lowpass', 400, 40, t, 0.9, 0.9, 1.5);
   },
   // Knife Rush: a blade on a board, the blade's ring, a box lid.
   chop(k, t) {

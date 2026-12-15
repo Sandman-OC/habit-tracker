@@ -273,33 +273,55 @@ like that night.
    further you pull (up to about a third of the screen), the harder and
    higher the punch: a weak one lands on his legs, a full pull at his head.
    The angle of the drag aims it; the fist flies the opposite way.
-3. Every hit freezes the fight for about 100 ms (hit-stop), flashes 2 or 3
-   black-and-white impact frames, shakes the screen, sends a shockwave and
-   speed lines, and shows the damage. Hits within 1.4 seconds of each other
-   build a combo that adds up to 60% damage. His body squashes, bulges in
-   at the hit, leans and twists, then springs back.
-4. Your streak tier makes every punch hit harder: Spark ×1.00 up to
+3. **The pull.** The further back, the darker the screen's edges, the louder
+   and higher a low rumble, and the closer white speed lines close in. At a
+   full pull the fist trembles with a white rim and a white rim flickers
+   round the screen.
+4. **The release.** The fist covers the distance in 120 ms as a smear (a
+   streak and fading copies of the fist) while the camera punches in toward
+   his head.
+5. **Contact.** Every hit is the impact kit's Heavy hit: 4 impact frames in a
+   320 ms freeze. A full pull (power 0.95 and up) holds 6 frames in a 500 ms
+   freeze. The frames show the Slacker and the fist as one-colour
+   silhouettes, the Slacker bent as the punch left him. Then a shockwave,
+   cracks torn in the floor, a much deeper dent in his body, a slide back
+   with dust trailing from his feet, a big sound word (バキッ on the head,
+   ドゴォッ on the body, ズドン on the legs), a sub-bass boom, 0.6 s of slow
+   motion as he reels, and a stagger.
+6. **One punch at a time.** After a release the fist is locked for 2.5 s
+   while a ring round it fills; it sits dimmed, and a pull does nothing. A
+   flash and a ping say it is ready. A fumbled drag (too short, or towards
+   him) throws nothing and does not lock it.
+7. Hits within 3.5 seconds of each other build a combo that adds up to 60%
+   damage, so punching again as soon as the fist is ready keeps it going.
+   Your streak tier makes every punch hit harder: Spark ×1.00 up to
    Transcend ×1.64, shown under the health bar.
-5. At 0 health the K.O. blow plays in slow motion and he flies off, then the
+8. **K.O.** The K.O. blow is the kit's Finisher (8 frames in a 720 ms
+   freeze) with 2 s of slow motion; the screen cracks like glass from the
+   hit, he flies far off, spinning down to a twinkle (キラーン), then the
    K.O. banner. If 40 seconds run out first, it is TIME! and he walks away.
-6. The result shows your K.O. time. The fastest is kept on the phone
+9. The result shows your K.O. time. The fastest is kept on the phone
    (`localStorage`) and shown before the next fight. REMATCH starts again.
 
-How long a round takes depends on your tier and aim. Punching about once a
-second with solid pulls, a K.O. takes about 26 seconds at Spark and 16 at
-Transcend; a run of full pulls to the head can finish in about 11.
+Full pulls to the head K.O. in 6 at Spark and 4 at Transcend, combo or not
+(a full head hit at Spark is 145 × 1.4 = 203 of his 1,200). Solid pulls
+about every 3 seconds K.O. in about 29 seconds at Spark.
 
 The game sits in `web/src/effects/fight/`, built to take more thugs later
 (a gym thug, say):
 
-- `rules.ts`: the numbers: drag to punch, damage, combo, tier bonus, round
-  length and the best time. Pure functions, unit tested.
+- `rules.ts`: the numbers: drag to punch, damage, combo, tier bonus, the
+  fist's lock (`FistLock`, 2.5 s), round length and the best time. Pure
+  functions, unit tested.
 - `fighter.ts`: what a thug is: size, drawing for each mood (idle, hurt,
   knocked out), hit zones and lines.
 - `body.ts`: draws a thug's picture on a bendable mesh and moves its points
-  with springs, which is the squash, bulge, lean and twist.
-- `engine.ts`: the round itself: input, fist, hit-stop, effects, HUD, K.O.
-  and TIME!. It takes any fighter.
+  with springs, which is the squash, bulge, lean and twist. A copy of the
+  mesh on the same points gives the impact frames his bent silhouette.
+- `engine.ts`: the round itself: input, the fist and its lock, the pull's
+  screen effects, the hit presets on the impact kit (`PUNCH_HIT`,
+  `MAX_PUNCH_HIT`, `KO_HIT`), effects, HUD, K.O. and TIME!. It takes any
+  fighter.
 - `slacker.ts`: the Slacker's drawing, zones and taunts.
 
 A new thug is a new fighter file passed to the same engine.
@@ -691,8 +713,8 @@ the game in `fry.ts`.
 ### The impact kit
 
 `effects/impact.ts` is the freeze and impact-frame code every reworked game
-shares; Bug Fry was the first to use it, and Tag Team's Twin Wave uses it
-too.
+shares; Bug Fry was the first to use it, Tag Team's Twin Wave uses it
+too, and Strike the Slacker's punches are built on it.
 
 - **Two clocks.** Real time is the browser's animation clock. World time is
   what a game moves its bugs, fists and sparks by: it stops in a freeze and
@@ -886,7 +908,9 @@ Motion on, each shows its final picture straight away.
 ## Tests
 
 - `npm test` also runs `web/test/`: the Critical rate and effect lengths, and
-  the fight's rules: drag to power and aim, tier damage, round length and the
+  the fight's rules: drag to power and aim, tier damage, full head pulls
+  K.O. in 6 at Spark and 4 at Transcend, the fist locked 2.5 s with a
+  release ignored while locked, the combo window, round length and the
   best K.O. time, a water target above one glass on the checklist and in
   Tidal Burst's GLASS line, Résumé Shuriken's spin build and drain, tiers,
   curve, damage, one-throw-at-a-time and flick rules,
@@ -928,9 +952,11 @@ Motion on, each shows its final picture straight away.
   the tap check-in, the sealed reward, the milestone cutscene, a Critical,
   skipping, the Sound switch (remembered after a reload, and at an iPhone
   switch's size clear of the word Sound) and the home-screen manifest. `slacker.spec.ts`
-  drags and releases the fist to land a hit (hit-stop, impact frames,
-  damage, the body bending and springing back) and punches until a K.O.
-  (slow motion, banner, best time kept after a reload, rematch).
+  pulls and releases the fist by touch: a hit holds the Heavy freeze and its
+  4 impact frames, the fist locks and a pull does nothing until it is ready
+  2.5 s later, a full pull holds 6 frames in 500 ms, and full pulls to the
+  head K.O. at Transcend in 4 (Finisher, slow motion, banner, best time kept
+  after a reload, rematch).
   `data.spec.ts` follows the footer's Data link and checks the Charts tab
   comes first, each table's tab, the
   muted NULL, `weekly_progress`'s met and extras, and that nothing can be

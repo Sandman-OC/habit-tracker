@@ -46,6 +46,8 @@ export interface HitShape {
   dir: { x: number; y: number };
   /** About 0.3 to 1 for an ordinary hit; up to 1.6 for a MAX hit or the KO blow. */
   force: number;
+  /** How much deeper than usual the fist dents the body: 1 when left out. */
+  depth?: number;
 }
 
 export class DeformBody {
@@ -103,6 +105,21 @@ export class DeformBody {
     return skin;
   }
 
+  /**
+   * A copy of the body on the same bending grid, for a one-colour silhouette
+   * drawn elsewhere, such as on an impact frame's sheet. It is added nowhere:
+   * the caller places it and copies the view's transform onto its parent.
+   */
+  silhouette(): Mesh {
+    const m = new Mesh({ geometry: this.mesh.geometry, texture: this.mesh.texture });
+    m.position.copyFrom(this.mesh.position);
+    return m;
+  }
+
+  get texture(): Texture {
+    return this.mesh.texture;
+  }
+
   get currentMood(): Mood {
     return this.mood;
   }
@@ -122,7 +139,8 @@ export class DeformBody {
     this.squash.kick(0.2 * f + 0.14 * (1 - high) * f);
     this.lean.kick(side * (0.2 + 0.35 * high) * f);
     this.twist.kick(side * 0.6 * f);
-    this.dent.kick(Math.min(1.6, f));
+    const depth = h.depth ?? 1;
+    this.dent.kick(Math.min(1.6 * depth, f * depth));
     if (!this.limp) this.setMood('hurt', now + 380);
   }
 
