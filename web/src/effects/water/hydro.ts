@@ -458,7 +458,10 @@ export async function startHydro(o: HydroOptions): Promise<Hydro> {
     knockOrder.push(p.slot);
     const c = toScreen(chestOf(p));
     spawn(c.x, c.y, 26, { v0: 160, v1: 520, colours: [0xffffff, 0xbfeaff, 0x7fd4ff], r0: 2, r1: 5, gravity: 900, life: 0.8, shape: 'drop' });
-    floatText(['バシャッ', 'ドンッ', 'ザバッ'][knocked % 3]!, Math.min(W * 0.07, 28), 0xffffff, 0x0a3d91, c.x + (knocked % 2 ? 40 : -40) * k, c.y - (40 + (knocked % 3) * 34) * k, 0.6, { jp: true, vy: -20, pop: 1.5 });
+    // Four fixed rows, more than a popped word's height apart: people stand at different depths, so a row taken
+    // from each one's chest let two words still showing land on each other. Knocks come at most one per freeze
+    // and its wait, about 0.15 s, so a row comes round again as its last word fades.
+    floatText(['バシャッ', 'ドンッ', 'ザバッ'][knocked % 3]!, Math.min(W * 0.07, 28), 0xffffff, 0x0a3d91, c.x, Y(220 + (knocked % 4) * 48), 0.6, { jp: true, vy: -20, pop: 1.5 });
     sound.layer([{ cue: 'splash', at: 0 }]);
   };
 
