@@ -62,6 +62,7 @@ export type Cue =
   | 'spritz'
   | 'slump'
   | 'fizz'
+  | 'deflate'
   | 'whir'
   | 'snap'
   | 'kira'
@@ -675,7 +676,7 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.noise('highpass', 3000, 9000, t, 0.5, 0.4);
     for (const [i, f] of [783.99, 1046.5, 1318.5, 1568, 2093].entries()) k.osc('sine', f, f, t + i * 0.05, 1.2, 0.12);
   },
-  // Scrub Down's cleaner: a pressurised spritz, the Tyrant slumping into a puddle, the puddle fizzing away.
+  // Scrub Down's cleaner: a pressurised spritz, the Tyrant sagging and slumping into a puddle, the puddle fizzing away.
   spritz(k, t) {
     k.noise('highpass', 2500, 6000, t, 0.22, 0.9);
     k.noise('bandpass', 4000, 1500, t + 0.02, 0.35, 0.5, 1.5);
@@ -685,6 +686,10 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.noise('lowpass', 1200, 80, t, 0.8, 1, 1.5);
     k.osc('sine', 110, 32, t, 0.9, 0.9);
     for (let i = 0; i < 5; i++) k.osc('sine', 220 + Math.random() * 120, 90, t + 0.1 + Math.random() * 0.5, 0.12, 0.35);
+  },
+  deflate(k, t) {
+    k.osc('sawtooth', 520, 140, t, 0.65, 0.12);
+    k.noise('bandpass', 2200, 600, t, 0.65, 0.3, 4);
   },
   fizz(k, t) {
     k.noise('highpass', 4000, 6000, t, 1.4, 0.3);

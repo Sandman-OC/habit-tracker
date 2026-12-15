@@ -904,7 +904,8 @@ timeout), `data-meal`, `data-needs`, `data-in`, `data-ticked`,
   they have sound only.
 - Scrub Down has no start button, so it has sound only: a squeak as you
   scrub, a clonk for each piece of junk, a spritz for each spray, the
-  scream, a wet slump, a fizz and a shine at the end.
+  scream, a sagging deflate each time it shrinks, a wet slump, a fizz and a
+  shine at the end.
 - Craving Cutter's cuts are swipes, so they have sound only: a slice and an
   impact boom for each cut, a dizzy warble, a double drum hit under FINISH
   HIM, a long blade ring for the slice, a thud as each piece lands, a pop and
