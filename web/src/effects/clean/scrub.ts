@@ -457,7 +457,7 @@ export async function startScrub(o: ScrubOptions): Promise<ScrubGame> {
     impact.shake(8);
     bottle.visible = true;
     sprayWord.visible = true;
-    floatText('Wait. Is that cleaner?', Math.min(W * 0.042, 17), 0xffe0b0, 0x000000, W / 2, floorY - 250 * tyrantScale, 2, { vy: -10, pop: 1.2, rot: 0 });
+    floatText('Wait. Is that cleaner?', Math.min(W * 0.042, 17), 0xffe0b0, 0x000000, W * 0.42, floorY - 212 * tyrantScale, 2, { vy: -10, pop: 1.2, rot: 0 });
     sound.layer([
       { cue: 'knock', at: 0 },
       { cue: 'whoosh', at: 120 },
