@@ -672,9 +672,9 @@ shares; Bug Fry is the first to use it.
   A weaker hit that lands while a stronger one is still frozen or slowed is
   left out, so a stray tap never cuts a Finisher short.
 - **Camera punch and shake.** Each hit zooms the scene toward the hit point,
-  holds it through the freeze and eases back; the pull toward the middle
-  never uncovers the screen's edge. The shake starts at the preset's size
-  and dies away.
+  holds it through the freeze and eases back; the zoom's pull toward the
+  middle never uncovers the screen's edge by itself. The shake starts at the preset's size
+  and dies away; like the old whole-screen shake, it can show a few pixels at an edge.
 - **Sound.** Each preset plays its own boom from `sound.ts`
   (`impact-light`, `impact-heavy`, `impact-finisher`): a deep boom under a
   sharp crack, heavier and longer each step up.

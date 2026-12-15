@@ -291,7 +291,8 @@ export function createImpact(o: ImpactOptions): Impact {
       const sy = (Math.random() * 2 - 1) * shake * 0.8;
       shake = shake < 0.3 ? 0 : shake * Math.exp((-7 * realMs) / 1000);
       // Zoom about the hit point and draw it toward the screen's middle, further the harder the punch.
-      // The pull stays within what the zoom adds at each edge, so the scene never uncovers the screen's edge.
+      // The pull stays within what the zoom adds at each edge, so the zoom alone never uncovers the screen's edge;
+      // the shake added after it can still show a few pixels there, as a whole-stage shake always has.
       const { x, y } = hit.at;
       const pull = (from: number, size: number) => Math.min(from * zoom, Math.max(-(size - from) * zoom, (size / 2 - from) * zoom * 1.25));
       for (const c of [scene, layer]) {
