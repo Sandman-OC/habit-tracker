@@ -2,15 +2,21 @@
 // gold on the Clean spaces tick that meets its quota of 1 and marked as an
 // optional extra past it; Scrub Down is "scrub back and forth to wipe it":
 // a pad's single pass leaves grime behind, going back over it wipes it, each
-// patch wiped clean counts towards knocking the Tyrant's junk off, and about
-// 90% clean polishes it away. The end-to-end run scrubs one board at a
+// patch wiped clean counts towards knocking the Tyrant's junk off, and
+// enough of the screen clean ends it. The end-to-end run scrubs one board at a
 // phone's size; this covers the wiping rules a page clock cannot judge.
+//
+// Intent (HAT-63 plan, part 8, the captain's words): "The cleaning game,
+// reduce the required whipping to 70%, at the end, I spray the monster with
+// cleaning product, and they scream and howl loudly, they writhe, and squirm
+// and burn (no flames) ... Make the animation oddly long." The plan made that
+// about 15 seconds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDatabase } from '../../server/src/db.ts';
 import { createHabitService } from '../../server/src/service.ts';
 import { tickLine } from '../src/habits.ts';
-import { CELL_PX, cleanPatches, cleanShare, newGrime, polished, scrub, sweepTone, type Grime } from '../src/effects/clean/rules.ts';
+import { acidStage, CELL_PX, cleanPatches, cleanShare, newGrime, polished, scrub, sweepTone, type Grime } from '../src/effects/clean/rules.ts';
 
 // Thursday and Friday 17 and 18 December 2026, 10 PM Sydney summer time, in one Monday week.
 const THU_10PM = new Date('2026-12-17T11:00:00.000Z');
@@ -58,7 +64,7 @@ function wipeScreen(g: Grime, gap: number, back: boolean) {
 test('one pass over the whole phone screen leaves it short of the polish; back and forth polishes it and cleans every patch', () => {
   const once = newGrime(PHONE.w, PHONE.h);
   wipeScreen(once, 60, false);
-  assert.ok(cleanShare(once) < 0.9, `one pass: ${cleanShare(once)}`);
+  assert.ok(cleanShare(once) < 0.7, `one pass: ${cleanShare(once)}`);
   assert.equal(polished(once), false);
 
   const twice = newGrime(PHONE.w, PHONE.h);
@@ -75,4 +81,32 @@ test('scrubbing only the top-left of the screen cleans the first of the twelve p
     scrub(g, { x: 125, y }, { x: 0, y });
   }
   assert.deepEqual(cleanPatches(g), [true, ...new Array(11).fill(false)]);
+});
+
+/** A phone screen of grime with its first `wiped` cells wiped spotless and the rest untouched. */
+function wipedCells(wiped: number): Grime {
+  const g = newGrime(PHONE.w, PHONE.h);
+  g.dirt.fill(0, 0, wiped);
+  return g;
+}
+
+test('the bottle comes out at 70% clean and not at 69%: the bar’s whole percent decides', () => {
+  // A phone screen is 17 x 36 = 612 cells: 429 clean is 70.1%, 428 is 69.9% and the bar reads 69%.
+  const at70 = wipedCells(429);
+  const at69 = wipedCells(428);
+  assert.equal(Math.floor(cleanShare(at70) * 100), 70);
+  assert.equal(Math.floor(cleanShare(at69) * 100), 69);
+  assert.equal(polished(at70), true);
+  assert.equal(polished(at69), false);
+});
+
+test('the spray reaction runs about 15 seconds: spray, howl, writhe, burn, gurgle, puddle, sparkle, then it is over', () => {
+  const seen: (string | null)[] = [];
+  for (let t = 0; t <= 16; t += 0.1) {
+    const s = acidStage(t);
+    if (seen[seen.length - 1] !== s) seen.push(s);
+  }
+  assert.deepEqual(seen, ['spray', 'howl', 'writhe', 'burn', 'gurgle', 'puddle', 'sparkle', null]);
+  assert.equal(acidStage(14.5), 'sparkle');
+  assert.equal(acidStage(15.5), null);
 });

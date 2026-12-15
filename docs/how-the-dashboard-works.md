@@ -606,14 +606,52 @@ into play; the first touch unlocks sound. There is no score and no timer.
 3. The screen is split into 12 patches. Each patch wiped clean knocks a
    piece of junk off the Tyrant: it flies off spinning, with ポイッ ("poi",
    a toss), white sparkles and paper scraps.
-4. At 90% clean the game holds still for 120 ms, then a white polish flash,
-   rays, sparkles, キラーン and SPOTLESS. The rest of the grime melts away
-   and the Tyrant shines white and shrinks to nothing.
-5. About 2.8 seconds later it returns with its junk under fresh grime.
-   Scrub as often as you like; ✕ goes back to tonight's list.
+4. At 70% clean the grime stops: whatever junk is left flies off, the
+   Tyrant asks "Wait. Is that cleaner?" and a trigger bottle of pale green
+   cleaner slides in above it with **SPRAY**. Scrubbing now wipes nothing.
+5. A tap sprays it: three spritzes of green-white mist (シュッ, シュッ,
+   シューッ!), each through the impact kit (see the impact kit below), Light,
+   Light, then Heavy, with the Tyrant's silhouette in the impact frames. The
+   mist takes the rest of the grime with it.
+6. Then the Tyrant reacts, for about 15 seconds on purpose: the spray is
+   meant to be uncomfortable to watch. The stages and their times are
+   `ACID_STAGES` in `rules.ts`:
+   - howl (1.6 s): its jagged grin tears open into a howl (ギャアアアッ, a
+     Light hit); the heap becomes the fight's bending mesh (`fight/body.ts`)
+     and the scream starts.
+   - writhe (4 s): uneven spasms throw, twist and jerk its body, its face
+     flickers between the howl and a wide-eyed shriek, two dust claws scrabble
+     at the floor and score it, and its crown slides off and clatters down.
+   - burn (7.4 s), with no flames: foam bubbles up and pops on it, white-grey
+     smoke curls off it, dark scorch patches spread and then pits eat into it
+     (two skins on the same mesh), grey sludge drips, and it sags and
+     shrinks in four steps, each with a deflating sound.
+   - gurgle (10.6 s): the howls weaken into gurgles (ゴボゴボ…), its face goes
+     slack and it only twitches.
+   - puddle (12.6 s): it collapses into a fizzing grey puddle (ベチャッ, a
+     Heavy hit).
+   - sparkle (14 s): the puddle evaporates into sparkles under a white flash
+     and rays, キラーン and SPOTLESS.
+   A sickly green edge pulses round the screen while it suffers. Taps do
+   nothing until it is over; ✕ still leaves at any point.
+7. At 15.2 seconds of game time (about 16 seconds of real time, with the
+   freezes) it returns with its junk under fresh grime. Scrub as often as
+   you like; ✕ goes back to tonight's list.
 
-The wiping rules live in `effects/clean/rules.ts`, the drawings of the
-Tyrant, junk, broom and sponge in `art.ts`, and the game in `scrub.ts`.
+The scream (`Sound.scream()` in `sound.ts`) is made up in code: sawtooth
+voices through three vowel bands, with vibrato, pitch cracks and breath
+noise, eight howls that start long, break into shrieks, then weaken and go
+hoarse, three bubbling gurgles, and a crackling sizzle under it all. It is
+the loudest sound in the app on purpose: it runs through its own hard
+limiter (-2 dBFS, 20:1, 1 ms) instead of the cue bus's compressor, with its
+output at 0.75 so the limiter's overshoot never clips. Rendered offline,
+its loudest 400 ms is about -8.6 dBFS RMS with peaks near -1 dBFS; the next
+loudest sound, the Finisher's impact boom, is about -11.4 dBFS RMS.
+No blood or gore anywhere: dust, foam, smoke and sludge.
+
+The wiping rules and the reaction's stages live in `effects/clean/rules.ts`,
+the drawings of the Tyrant and its faces, junk, broom, sponge, crown, claws,
+scorch and cleaner bottle in `art.ts`, and the game in `scrub.ts`.
 
 ## Clean Plate and Craving Cutter
 
@@ -736,9 +774,9 @@ the game in `fry.ts`.
 ### The impact kit
 
 `effects/impact.ts` is the freeze and impact-frame code every reworked game
-shares; Bug Fry was the first to use it, Craving Cutter, Résumé Shuriken and
-Tag Team's Twin Wave use it too, and Strike the Slacker's punches are built
-on it.
+shares; Bug Fry was the first to use it, Craving Cutter, Résumé Shuriken,
+Scrub Down and Tag Team's Twin Wave use it too, and Strike the Slacker's
+punches are built on it.
 
 - **Two clocks.** Real time is the browser's animation clock. World time is
   what a game moves its bugs, fists and sparks by: it stops in a freeze and
@@ -865,7 +903,8 @@ timeout), `data-meal`, `data-needs`, `data-in`, `data-ticked`,
 - Couch Escape's footfalls are taps on its stage, not switch toggles, so
   they have sound only.
 - Scrub Down has no start button, so it has sound only: a squeak as you
-  scrub, a clonk for each piece of junk and a shine for the polish.
+  scrub, a clonk for each piece of junk, a spritz for each spray, the
+  scream, a wet slump, a fizz and a shine at the end.
 - Craving Cutter's cuts are swipes, so they have sound only: a slice and an
   impact boom for each cut, a dizzy warble, a double drum hit under FINISH
   HIM, a long blade ring for the slice, a thud as each piece lands, a pop and
@@ -953,8 +992,9 @@ Motion on, each shows its final picture straight away.
   alternating thumbs are strides and one thumb stumbles, 5 taps a second
   kick after about 5 seconds at top speed, 3 a second keep the Wraith back
   but never kick, and standing still it catches you in 2 seconds,
-  Sparkle Sweep's gold and extra lines, Scrub Down's wiping: one pass leaves grime, back and forth polishes, and
-  which patches count as clean, Craving Cutter's rules: a swipe cuts
+  Sparkle Sweep's gold and extra lines, Scrub Down's wiping: one pass leaves grime, back and forth polishes,
+  which patches count as clean, the bottle at 70% and not 69%, and the spray reaction's seven stages over
+  about 15 seconds, Craving Cutter's rules: a swipe cuts
   what its line passes through, a slow drag cuts nothing, the halves part
   sideways, a lob lands where it was aimed, FINISH HIM comes at the tenth cut
   and no earlier, a third cut within a second is Heavy, a swipe through the
@@ -1036,8 +1076,11 @@ Motion on, each shows its final picture straight away.
   `clean.spec.ts` ticks clean spaces to meet its quota and past it and
   steps Sparkle Sweep through its dust, two strokes, sparkles and
   SPOTLESS, then plays Scrub Down with touch strokes: a tap wipes nothing,
-  a clean patch knocks junk off, back and forth to the polish flash, and
-  the Tyrant returning under fresh grime.
+  a clean patch knocks junk off, back and forth until the bottle comes out
+  at 70% and the grime stops; a tap sprays three spritzes (two Light hits
+  and a Heavy one), the seven stages run in order over about 15 seconds
+  with a tap mid-writhe doing nothing, and the Tyrant returns under fresh
+  grime; ✕ leaves in the middle of the reaction.
   `diet.spec.ts` ticks eat within diet and steps Clean Plate through its
   spin, landing, white flash and gleam, takes the tick back, ticks again and
   skips it with a tap; then it plays Craving Cutter: burgers, fries and

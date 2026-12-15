@@ -1,7 +1,8 @@
 /**
  * The numbers behind Clean spaces' tick and its activity, Scrub Down: a grid of grime over
  * the screen that a finger wipes as it moves, the patches that count as clean,
- * and when the Dust Tyrant is polished away. Pure functions, so the unit tests
+ * when the cleaner bottle comes out, and the stages of the Dust Tyrant's
+ * reaction to the spray. Pure functions, so the unit tests
  * read the same numbers the game uses.
  */
 
@@ -29,10 +30,43 @@ export const PATCH_ROWS = 4;
 export const JUNK = PATCH_COLS * PATCH_ROWS;
 /** A patch is clean once its grime averages this or less. */
 export const PATCH_CLEAN_AT = 0.2;
-/** The polish flash shines the Tyrant away once this share of the screen is clean. */
-export const POLISH_AT = 0.9;
-/** Seconds from the polish until fresh grime and the Tyrant return. */
-export const RETURN_S = 2.8;
+/** Once this share of the screen is clean the grime stops and the cleaner bottle slides in. */
+export const POLISH_AT = 0.7;
+
+/**
+ * The Tyrant's reaction to the spray, in seconds of game time from the tap
+ * that sprays. Long on purpose: the spray is meant to be uncomfortable to
+ * watch, not a quick win.
+ * - spray: three heavy spritzes of mist.
+ * - howl: the grin tears open into a scream.
+ * - writhe: twisting, jerking spasms; it claws at the floor and its crown slides off.
+ * - burn: foam, smoke, scorch and pits; it sags and shrinks in steps.
+ * - gurgle: the howls weaken into gurgles and it twitches.
+ * - puddle: it collapses into a fizzing grey puddle.
+ * - sparkle: the puddle evaporates into sparkles, キラーン, SPOTLESS.
+ */
+export const ACID_STAGES = [
+  { stage: 'spray', at: 0 },
+  { stage: 'howl', at: 1.6 },
+  { stage: 'writhe', at: 4 },
+  { stage: 'burn', at: 7.4 },
+  { stage: 'gurgle', at: 10.6 },
+  { stage: 'puddle', at: 12.6 },
+  { stage: 'sparkle', at: 14 },
+] as const;
+export type AcidStage = (typeof ACID_STAGES)[number]['stage'];
+/** Seconds from the spray until fresh grime and the Tyrant return. */
+export const ACID_S = 15.2;
+/** When each of the three spritzes lands, in seconds from the tap. */
+export const SPRITZ_AT = [0, 0.45, 0.9] as const;
+
+/** The reaction's stage `t` seconds after the spray, or null once it is over. */
+export function acidStage(t: number): AcidStage | null {
+  if (t < 0 || t >= ACID_S) return null;
+  let at: AcidStage = 'spray';
+  for (const s of ACID_STAGES) if (t >= s.at) at = s.stage;
+  return at;
+}
 
 export interface Grime {
   cols: number;

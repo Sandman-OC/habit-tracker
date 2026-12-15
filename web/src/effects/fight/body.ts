@@ -233,6 +233,21 @@ export class DeformBody {
     this.mesh.geometry.getBuffer('aPosition').update();
   }
 
+  /**
+   * Where the drawing's point (x, y), in its own units from its top left, is
+   * now on the bent grid, in the view's units: the nearest grid point, so
+   * something stuck on the body moves with it.
+   */
+  track(x: number, y: number): { x: number; y: number } {
+    const w = this.def.width + PAD * 2;
+    const h = this.def.height + PAD * 2;
+    const i = Math.max(0, Math.min(COLS - 1, Math.round(((x + PAD) / w) * (COLS - 1))));
+    const j = Math.max(0, Math.min(ROWS - 1, Math.round(((y + PAD) / h) * (ROWS - 1))));
+    const pos = this.mesh.geometry.positions;
+    const k = (j * COLS + i) * 2;
+    return { x: pos[k]! + this.mesh.position.x, y: pos[k + 1]! + this.mesh.position.y };
+  }
+
   destroy() {
     this.view.destroy({ children: true });
     for (const t of [...Object.values(this.textures), ...this.skins]) t.destroy(true);

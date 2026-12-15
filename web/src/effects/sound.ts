@@ -59,6 +59,9 @@ export type Cue =
   | 'scrub'
   | 'knock'
   | 'polish'
+  | 'spritz'
+  | 'slump'
+  | 'fizz'
   | 'whir'
   | 'snap'
   | 'kira'
@@ -332,6 +335,38 @@ export class Sound {
         g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
         src.stop(ctx.currentTime + 0.3);
         hum.stop(ctx.currentTime + 0.3);
+      },
+    };
+  }
+
+  /**
+   * Starts the Dust Tyrant's scream under the cleaner (Scrub Down): about 11
+   * seconds of made-up howls that waver and crack, shrieks in uneven bursts,
+   * weaker hoarse howls, then gurgles, all over a crackling sizzle. It is the
+   * loudest sound in the app, so it runs through its own hard limiter rather
+   * than the cue bus's gentler compressor: pushed into the limiter, it stays
+   * loud without clipping into distortion. Like spray(), only the Loop's own
+   * stop() ends it.
+   */
+  scream(): Loop {
+    if (this.muted || !this.ctx) return SILENT_LOOP;
+    const ctx = this.ctx;
+    const post = ctx.createGain();
+    post.gain.value = SCREAM_CEILING;
+    post.connect(ctx.destination);
+    const sources = scheduleScream(ctx, this.noise!, screamLimiter(ctx, post), ctx.currentTime + 0.02);
+    let stopped = false;
+    return {
+      set() {},
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        post.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
+        // Each source already has its own stop scheduled; cutting the output is enough.
+        setTimeout(() => {
+          post.disconnect();
+          for (const s of sources) s.disconnect();
+        }, 500);
       },
     };
   }
@@ -640,6 +675,24 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.noise('highpass', 3000, 9000, t, 0.5, 0.4);
     for (const [i, f] of [783.99, 1046.5, 1318.5, 1568, 2093].entries()) k.osc('sine', f, f, t + i * 0.05, 1.2, 0.12);
   },
+  // Scrub Down's cleaner: a pressurised spritz, the Tyrant slumping into a puddle, the puddle fizzing away.
+  spritz(k, t) {
+    k.noise('highpass', 2500, 6000, t, 0.22, 0.9);
+    k.noise('bandpass', 4000, 1500, t + 0.02, 0.35, 0.5, 1.5);
+    k.osc('sine', 180, 70, t, 0.12, 0.6);
+  },
+  slump(k, t) {
+    k.noise('lowpass', 1200, 80, t, 0.8, 1, 1.5);
+    k.osc('sine', 110, 32, t, 0.9, 0.9);
+    for (let i = 0; i < 5; i++) k.osc('sine', 220 + Math.random() * 120, 90, t + 0.1 + Math.random() * 0.5, 0.12, 0.35);
+  },
+  fizz(k, t) {
+    k.noise('highpass', 4000, 6000, t, 1.4, 0.3);
+    for (let i = 0; i < 22; i++) {
+      const f = 400 + Math.random() * 800;
+      k.osc('sine', f, f * 2.2, t + Math.random() * 1.3, 0.05, 0.18);
+    }
+  },
   // Clean Plate and Craving Cutter: a spinning plate, chopsticks, a gleam, a blade, a pop and a puff.
   whir(k, t) {
     for (let i = 0; i < 5; i++) k.osc('triangle', 520 - i * 40, 480 - i * 40, t + i * 0.08, 0.09, 0.12);
@@ -803,3 +856,192 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     });
   },
 };
+
+/** The scream's output level after its limiter: a little under full scale, so the limiter's brief overshoot never clips. */
+export const SCREAM_CEILING = 0.75;
+
+/**
+ * A hard limiter: anything over -2 dBFS is held there at 20:1 within a
+ * millisecond. The scream is driven well into it, which is what makes it
+ * loud: it sits at the ceiling for whole seconds instead of peaking briefly.
+ */
+export function screamLimiter(ctx: BaseAudioContext, to: AudioNode): AudioNode {
+  const lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -2;
+  lim.knee.value = 0;
+  lim.ratio.value = 20;
+  lim.attack.value = 0.001;
+  lim.release.value = 0.12;
+  lim.connect(to);
+  return lim;
+}
+
+/**
+ * The howls, in seconds from the scream's start: start, length, starting,
+ * peak and closing pitch in Hz, strength 0 to 1, hoarseness (breath noise)
+ * and brightness (0 an open "aah", 1 a thin "eee" shriek). The first is the
+ * long howl as the grin tears open; then shrieks in uneven bursts while it
+ * writhes; then weaker, lower and hoarser howls as it burns. The stages they
+ * match are ACID_STAGES in clean/rules.ts, from the howl at 1.6 s.
+ */
+const HOWLS: readonly (readonly [number, number, number, number, number, number, number, number])[] = [
+  [0, 2.3, 300, 620, 420, 1, 0.2, 0],
+  [2.35, 0.9, 520, 900, 600, 1, 0.3, 1],
+  [3.3, 0.55, 600, 980, 500, 1, 0.35, 1],
+  [3.95, 1.3, 450, 820, 380, 1, 0.35, 0.6],
+  [5.35, 0.5, 700, 1000, 640, 0.95, 0.4, 1],
+  [5.95, 1.4, 380, 560, 300, 0.8, 0.55, 0.3],
+  [7.5, 1.1, 340, 480, 260, 0.6, 0.65, 0.2],
+  [8.7, 0.6, 300, 380, 220, 0.45, 0.75, 0],
+];
+/** The gurgles after the howls give out: start, length and strength. */
+const GURGLES: readonly (readonly [number, number, number])[] = [
+  [9.1, 0.8, 0.55],
+  [10, 0.6, 0.4],
+  [10.7, 0.5, 0.25],
+];
+/** The sizzle under it all runs this long, loudest while it burns. */
+const SIZZLE_S = 12;
+/** Curve points a second for the pitch and loudness curves. */
+const CURVE_RATE = 120;
+
+/** Schedules the whole scream into `out` from time `t0`; returns its sources, each with its stop already set. */
+export function scheduleScream(ctx: BaseAudioContext, noise: AudioBuffer, out: AudioNode, t0: number): AudioScheduledSourceNode[] {
+  const sources: AudioScheduledSourceNode[] = [];
+  const start = (s: AudioScheduledSourceNode, t: number, d: number) => {
+    if (s instanceof AudioBufferSourceNode) s.start(t, Math.random() * 0.5);
+    else s.start(t);
+    s.stop(t + d + 0.05);
+    sources.push(s);
+  };
+  const noiseSource = () => {
+    const s = ctx.createBufferSource();
+    s.buffer = noise;
+    s.loop = true;
+    return s;
+  };
+  const band = (type: BiquadFilterType, f: number, q: number) => {
+    const b = ctx.createBiquadFilter();
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    return b;
+  };
+
+  for (const [at, d, f0, fp, f1, strength, hoarse, bright] of HOWLS) {
+    const t = t0 + at;
+    const n = Math.max(2, Math.ceil(d * CURVE_RATE));
+    const freq = new Float32Array(n);
+    const amp = new Float32Array(n);
+    const vibRate = 5 + Math.random() * 3;
+    // Where the voice cracks: a sudden jump up in pitch with a drop in strength, like a throat giving way.
+    const cracks = Array.from({ length: 1 + Math.floor(d * 1.5) }, () => ({ at: d * (0.15 + Math.random() * 0.7), len: 0.04 + Math.random() * 0.09, up: 1.45 + Math.random() * 0.4 }));
+    let wander = 0;
+    for (let i = 0; i < n; i++) {
+      const q = i / (n - 1);
+      const s = q * d;
+      const contour = q < 0.3 ? f0 + (fp - f0) * (1 - (1 - q / 0.3) ** 2) : fp + (f1 - fp) * ((q - 0.3) / 0.7);
+      wander = wander * 0.96 + (Math.random() - 0.5) * 0.012;
+      const vib = 1 + (0.015 + 0.05 * q) * Math.sin(2 * Math.PI * vibRate * s) + wander;
+      const crack = cracks.find((c) => s >= c.at && s < c.at + c.len);
+      freq[i] = contour * vib * (crack ? crack.up : 1);
+      const env = Math.min(1, s / 0.06) * Math.min(1, (d - s) / 0.25);
+      const tremor = 0.82 + 0.18 * Math.sin(2 * Math.PI * 11 * s + Math.random() * 0.6);
+      amp[i] = Math.max(0.0001, strength * env * tremor * (crack ? 0.55 : 1));
+    }
+    const voice = ctx.createGain();
+    voice.gain.value = 0;
+    voice.gain.setValueCurveAtTime(amp, t, d);
+    for (const [type, mul, level] of [
+      ['sawtooth', 1, 1],
+      ['sawtooth', 1.007, 0.8],
+      ['square', 0.5, 0.3],
+    ] as const) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueCurveAtTime(freq.map((f) => f * mul), t, d);
+      const g = ctx.createGain();
+      g.gain.value = level;
+      o.connect(g).connect(voice);
+      start(o, t, d);
+    }
+    // The mouth: three formant bands, an open "aah" moving toward a thin "eee" as it shrieks.
+    for (const [f, q, level] of [
+      [800 - 200 * bright, 5, 1],
+      [1150 + 850 * bright, 7, 0.75],
+      [2900, 9, 0.45],
+    ] as const) {
+      const g = ctx.createGain();
+      g.gain.value = level * 5;
+      voice.connect(band('bandpass', f, q)).connect(g).connect(out);
+    }
+    // Breath and rasp riding the same loudness curve.
+    const breath = noiseSource();
+    const bg = ctx.createGain();
+    bg.gain.value = 0;
+    bg.gain.setValueCurveAtTime(amp.map((a) => Math.max(0.0001, a * hoarse * 0.7)), t, d);
+    breath.connect(band('bandpass', 1800, 0.8)).connect(bg).connect(out);
+    start(breath, t, d);
+  }
+
+  for (const [at, d, strength] of GURGLES) {
+    const t = t0 + at;
+    const n = Math.ceil(d * CURVE_RATE);
+    const amp = new Float32Array(n);
+    // Bubbling: a low voice chopped into wet pulses at an unsteady rate.
+    let phase = 0;
+    for (let i = 0; i < n; i++) {
+      const s = (i / (n - 1)) * d;
+      phase += (2 * Math.PI * (12 + Math.random() * 8)) / CURVE_RATE;
+      const env = Math.min(1, s / 0.05) * Math.min(1, (d - s) / 0.15);
+      amp[i] = Math.max(0.0001, strength * env * Math.abs(Math.sin(phase)) ** 3);
+    }
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(85, t + d);
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    g.gain.setValueCurveAtTime(amp, t, d);
+    const lift = ctx.createGain();
+    lift.gain.value = 3;
+    o.connect(band('lowpass', 700, 4)).connect(g).connect(lift).connect(out);
+    start(o, t, d);
+    for (let i = 0; i < 6; i++) {
+      const b = ctx.createOscillator();
+      const bt = t + Math.random() * d;
+      b.frequency.setValueAtTime(180 + Math.random() * 80, bt);
+      b.frequency.exponentialRampToValueAtTime(520, bt + 0.06);
+      const bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.0001, bt);
+      bg.gain.exponentialRampToValueAtTime(strength * 0.5, bt + 0.01);
+      bg.gain.exponentialRampToValueAtTime(0.0001, bt + 0.07);
+      b.connect(bg).connect(out);
+      start(b, bt, 0.08);
+    }
+  }
+
+  // The sizzle: a hiss swelling while it burns, with crackles scattered through it, thickest in the middle.
+  const hiss = noiseSource();
+  const hg = ctx.createGain();
+  hg.gain.setValueAtTime(0.0001, t0);
+  hg.gain.exponentialRampToValueAtTime(0.3, t0 + 0.3);
+  hg.gain.linearRampToValueAtTime(0.35, t0 + 5.8);
+  hg.gain.linearRampToValueAtTime(0.5, t0 + 7.5);
+  hg.gain.linearRampToValueAtTime(0.15, t0 + 11);
+  hg.gain.linearRampToValueAtTime(0.0001, t0 + SIZZLE_S);
+  hiss.connect(band('highpass', 3200, 0.7)).connect(hg).connect(out);
+  start(hiss, t0, SIZZLE_S);
+  for (let i = 0; i < 140; i++) {
+    const spread = (Math.random() - 0.5) * Math.abs(Math.random() * 2 - 1) * 1.9;
+    const ct = t0 + Math.max(0, Math.min(SIZZLE_S - 0.1, SIZZLE_S * (0.5 + spread)));
+    const c = noiseSource();
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.0001, ct);
+    cg.gain.exponentialRampToValueAtTime(0.6, ct + 0.003);
+    cg.gain.exponentialRampToValueAtTime(0.0001, ct + 0.03);
+    c.connect(band('bandpass', 2500 + Math.random() * 4500, 6)).connect(cg).connect(out);
+    start(c, ct, 0.04);
+  }
+  return sources;
+}
