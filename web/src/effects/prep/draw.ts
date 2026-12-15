@@ -1,8 +1,8 @@
 import type { Graphics } from 'pixi.js';
 
 /**
- * Drawings Knife Rush and Prep Rhythm share: the chef's knife, the
- * vegetables, their slices and the meal box. Each draws around (0, 0) into a
+ * Knife Rush's drawings: the chef's knife, the carrot and onion, their
+ * slices and the meal box. Each draws around (0, 0) into a
  * Graphics the caller positions.
  */
 
@@ -49,25 +49,6 @@ export function drawOnion(g: Graphics, s: number) {
   g.moveTo(0, -s * 0.55).lineTo(-s * 0.08, -s * 0.85).lineTo(s * 0.06, -s * 0.8).closePath().fill(0xa8d86a);
   for (const r of [0.25, 0.42]) g.arc(0, 0, s * r, -2.6, -0.5).stroke({ width: 1.5, color: 0xffffff, alpha: 0.55 });
 }
-
-export function drawTomato(g: Graphics, s: number) {
-  g.circle(0, 0, s * 0.5).fill(0xff4d4d).stroke({ width: 2, color: 0x000000 });
-  g.star(0, -s * 0.42, 5, s * 0.2, s * 0.08).fill(LEAF);
-  g.circle(-s * 0.18, -s * 0.15, s * 0.1).fill({ color: 0xffffff, alpha: 0.5 });
-}
-
-export function drawPepper(g: Graphics, s: number) {
-  g.roundRect(-s * 0.45, -s * 0.4, s * 0.9, s * 0.85, s * 0.3).fill(0x3fbf4a).stroke({ width: 2, color: 0x000000 });
-  g.rect(-s * 0.06, -s * 0.62, s * 0.12, s * 0.25).fill(0x2d7a2d);
-  g.moveTo(-s * 0.15, -s * 0.3).lineTo(-s * 0.15, s * 0.3).stroke({ width: 2, color: 0xffffff, alpha: 0.4 });
-}
-
-export type Veg = 'carrot' | 'onion' | 'tomato' | 'pepper';
-export const VEGS: readonly Veg[] = ['carrot', 'onion', 'tomato', 'pepper'];
-const DRAW: Record<Veg, (g: Graphics, s: number) => void> = { carrot: drawCarrot, onion: drawOnion, tomato: drawTomato, pepper: drawPepper };
-export const drawVeg = (g: Graphics, veg: Veg, s: number) => DRAW[veg](g, s);
-/** The colour a vegetable's slices show. */
-export const SLICE: Record<Veg, number> = { carrot: CARROT, onion: ONION_FLESH, tomato: 0xff6b5b, pepper: 0x7ad86a };
 
 /**
  * A paper-thin slice, seen at `turn` (0 face on, 1 edge on), at (x, y).

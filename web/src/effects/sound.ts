@@ -75,6 +75,9 @@ export type Cue =
   | 'chop'
   | 'shing'
   | 'lid'
+  | 'squeak'
+  | 'boing'
+  | 'wilt'
   | 'impact-light'
   | 'impact-heavy'
   | 'impact-finisher';
@@ -579,7 +582,7 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     // A second, lower boom at 720 ms, as the Finisher's freeze lets go.
     k.osc('sine', 80, 25, t + 0.72, 1.2, 0.9);
   },
-  // Knife Rush and Prep Rhythm: a blade on a board, the blade's ring, a box lid.
+  // Knife Rush: a blade on a board, the blade's ring, a box lid.
   chop(k, t) {
     k.osc('sine', 260, 90, t, 0.09, 0.9);
     k.noise('bandpass', 2200, 900, t, 0.05, 0.8, 2);
@@ -592,6 +595,20 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.osc('square', 150, 60, t, 0.12, 0.35);
     k.osc('sine', 110, 45, t, 0.3, 0.9);
     k.noise('lowpass', 2500, 200, t, 0.1, 0.8);
+  },
+  // Kitchen Rush: an ingredient's squeak as it hops, its boing off the box's rim, a ticket wilting.
+  squeak(k, t) {
+    k.osc('sine', 900, 1700, t, 0.07, 0.22);
+    k.osc('sine', 1500, 1150, t + 0.06, 0.09, 0.18);
+  },
+  boing(k, t) {
+    k.noise('bandpass', 1200, 600, t, 0.04, 0.5, 3);
+    for (let i = 0; i < 4; i++) k.osc('triangle', 330 - i * 35, 170 - i * 20, t + i * 0.07, 0.09, 0.28 - i * 0.05);
+  },
+  wilt(k, t) {
+    // A droopy three-note slide down, like a toy trombone.
+    for (const [i, f] of [392, 370, 349.23].entries()) k.osc('triangle', f, f * 0.985, t + i * 0.22, 0.2, 0.16);
+    k.osc('triangle', 329.63, 246.94, t + 0.66, 0.6, 0.16);
   },
   fanfare(k, t) {
     const chords = [

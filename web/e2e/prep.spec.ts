@@ -2,11 +2,16 @@
 // a chef's knife blurs across the row in five cuts, a carrot and an onion
 // burst into paper-thin slices that drop into a meal box, トントン, PREPPED,
 // then the week line (QUOTA MET on the tick that meets it, OPTIONAL EXTRA past
-// it); a tap skips it. Food prep's Play opens Prep Rhythm vs the Takeout
-// Goblin: tap as each vegetable crosses the knife line; a run of clean chops
-// fills a meal box that slams shut on the goblin; each food prep this week
-// starts you with a gold box that hits three times as hard. No score; it
-// resets to play again. The captain chose clean: no blood.
+// it); a tap skips it. The captain chose clean: no blood.
+//
+// Intent (HAT-63 plan, part 3, the captain's words): "Food prep game to be a
+// cooking game (ingredients: rice, veggies, mince, chicken, tofu). Recipies:
+// chicken meal: chicken, rice, veggies ... Timer to tap ingredients, cute fun
+// animations and characters." Food prep's Play opens Kitchen Rush: a tap on
+// each ingredient the ticket needs hops it into the meal box in any order; a
+// wrong or repeated one bonks off the rim; a finished box slams shut and the
+// chef cheers; a timeout wilts the ticket, the chef shrugs, nothing is counted
+// and the next ticket's time goes back to the start.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
@@ -28,16 +33,30 @@ async function prepServer(nights: string[]) {
   return server;
 }
 
-/** Runs the board until the next vegetable is on the knife line, then taps the screen with a finger. */
-async function chopOnBeat(page: Page, stage: Locator) {
-  for (let i = 0; i < 40 && !(await stage.getAttribute('data-next-cross')); i++) await runClock(page, 100);
-  const next = Number(await stage.getAttribute('data-next-cross'));
-  if (next > 0) await runClock(page, next);
-  await page.touchscreen.tap(200, 300);
+const INGREDIENTS = ['rice', 'veggies', 'mince', 'chicken', 'tofu'];
+
+/** Taps the ingredient character sitting in `ing`'s bin with a finger, where the game reports it. */
+async function tapIngredient(page: Page, stage: Locator, ing: string) {
+  const bins = Object.fromEntries(
+    ((await stage.getAttribute('data-bins')) ?? '').split(' ').map((b) => {
+      const [name, at] = b.split(':');
+      return [name!, at!.split(',').map(Number)];
+    }),
+  );
+  const [x, y] = bins[ing]!;
+  await page.touchscreen.tap(x!, y!);
   await runClock(page, 16);
 }
 
-test('the food prep tick that meets the quota plays Knife Rush: five cuts, slices into the box, PREPPED and QUOTA MET; then food prep’s Play opens Prep Rhythm', async ({ page }, info) => {
+/** Steps the clock until the stage reports `value` for `attr`. */
+async function stepUntil(page: Page, stage: Locator, attr: string, value: string, step = 16) {
+  for (let i = 0; i < 400 && (await stage.getAttribute(attr)) !== value; i++) await runClock(page, step);
+  await expect(stage).toHaveAttribute(attr, value);
+}
+
+const num = async (stage: Locator, attr: string) => Number(await stage.getAttribute(attr));
+
+test('the food prep tick that meets the quota plays Knife Rush: five cuts, slices into the box, PREPPED and QUOTA MET; then food prep’s Play opens Kitchen Rush', async ({ page }, info) => {
   test.slow();
   const server = await prepServer([MON_9PM]);
   try {
@@ -68,9 +87,8 @@ test('the food prep tick that meets the quota plays Knife Rush: five cuts, slice
     await expect(fx).toHaveCount(0);
     await expect(page.getByTestId('hint-food-prep')).toHaveText('2 / 2 this week');
 
-    await page.getByTestId('play-food-prep').tap();
-    await expect(page.getByTestId('prep-rhythm')).toHaveAttribute('data-step', 'ready');
-    await expect(page.getByTestId('rhythm-gold')).toHaveText('2 GOLD BOXES, ×3 EACHONE PER FOOD PREP THIS WEEK');
+    await page.getByRole('button', { name: 'Play Kitchen Rush' }).tap();
+    await expect(page.getByTestId('kitchen-rush')).toHaveAttribute('data-step', 'ready');
   } finally {
     await server.close();
   }
@@ -93,83 +111,92 @@ test('a food prep tick past the quota prints OPTIONAL EXTRA, and a tap skips Kni
   }
 });
 
-test('Prep Rhythm by touch: four clean chops slam a gold box onto the Takeout Goblin for three, a miss empties the box, and the K.O. resets to play again', async ({ page }, info) => {
+test('Kitchen Rush by touch: a wrong ingredient bonks off, a chicken meal goes in any order and slams shut, and a timeout resets the timer', async ({ page }, info) => {
   test.setTimeout(240_000);
-  // Tonight's tick is the week's only food prep: one gold box.
   const server = await prepServer([THU_10PM]);
   try {
     await openAt(page, server.url, THU_10PM);
     await page.getByTestId('play-food-prep').tap();
-    await expect(page.getByTestId('rhythm-gold')).toContainText('1 GOLD BOX,');
-    expect(await page.getByTestId('rhythm-switch').evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.hasAttribute('switch')])).toEqual([
+    await expect(page.getByTestId('kitchen-rush')).toHaveAttribute('data-step', 'ready');
+    expect(await page.getByTestId('kitchen-switch').evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.hasAttribute('switch')])).toEqual([
       'INPUT',
       'checkbox',
       true,
     ]);
-    await page.screenshot({ path: info.outputPath('rhythm-ready.png') });
-    await page.getByTestId('rhythm-start').tap();
-    const stage = page.getByTestId('rhythm-stage');
-    await expect(stage).toHaveAttribute('data-state', 'play');
-    await expect(stage).toHaveAttribute('data-hp', '6');
-    await expect(stage).toHaveAttribute('data-box-gold', '1');
+    await page.screenshot({ path: info.outputPath('kitchen-ready.png') });
+    await page.getByTestId('kitchen-start').tap();
+    const stage = page.getByTestId('kitchen-stage');
+    await stepUntil(page, stage, 'data-state', 'order');
+    await expect(stage).toHaveAttribute('data-orders', '1');
+    await page.screenshot({ path: info.outputPath('kitchen-first-ticket.png') });
 
-    // A tap with nothing at the knife is off the beat: a miss.
-    await runClock(page, 400);
-    await page.touchscreen.tap(200, 300);
-    await runClock(page, 16);
-    await expect(stage).toHaveAttribute('data-misses', '1');
-    await expect(stage).toHaveAttribute('data-chops', '0');
+    // An ingredient the first ticket does not need bonks off the rim and hops home; nothing goes in.
+    const needs = (await stage.getAttribute('data-needs'))!.split(',');
+    const wrong = INGREDIENTS.find((i) => !needs.includes(i))!;
+    await tapIngredient(page, stage, wrong);
+    await expect(stage).toHaveAttribute('data-bonks', '1');
+    await expect(stage).toHaveAttribute('data-in', '');
+    await runClock(page, 330);
+    await page.screenshot({ path: info.outputPath('kitchen-bonk.png') });
+    await runClock(page, 500);
 
-    // Three clean chops fill three quarters of the gold box.
-    for (let i = 0; i < 3; i++) await chopOnBeat(page, stage);
-    await expect(stage).toHaveAttribute('data-chops', '3');
-    await expect(stage).toHaveAttribute('data-fill', '3');
-    await page.screenshot({ path: info.outputPath('rhythm-filling.png') });
-
-    // Letting the next vegetable slide past the knife empties the box.
-    for (let i = 0; i < 40 && !(await stage.getAttribute('data-next-cross')); i++) await runClock(page, 100);
-    const next = Number(await stage.getAttribute('data-next-cross'));
-    await runClock(page, next + 200);
-    await expect(stage).toHaveAttribute('data-misses', '2');
-    await expect(stage).toHaveAttribute('data-fill', '0');
-
-    // Four clean chops in a row: the gold box slams shut on the goblin for three.
-    for (let i = 0; i < 4; i++) await chopOnBeat(page, stage);
-    for (let i = 0; i < 40 && (await stage.getAttribute('data-slams')) !== '1'; i++) await runClock(page, 16);
-    await expect(stage).toHaveAttribute('data-slams', '1');
-    await expect(stage).toHaveAttribute('data-hp', '3');
-    await expect(stage).toHaveAttribute('data-impact', /white|black/);
-    await page.screenshot({ path: info.outputPath('rhythm-gold-slam-impact.png') });
-    await runClock(page, 100);
-    expect(Number(await stage.getAttribute('data-goblin-scale'))).toBeLessThan(0.8);
-    await page.screenshot({ path: info.outputPath('rhythm-gold-slam.png') });
-    await expect(stage).toHaveAttribute('data-box-gold', '0');
-
-    // Plain boxes hit for one each: three more take the last three points.
-    for (let box = 1; box <= 3; box++) {
-      for (let i = 0; i < 4; i++) await chopOnBeat(page, stage);
-      for (let i = 0; i < 40 && (await stage.getAttribute('data-slams')) !== String(1 + box); i++) await runClock(page, 16);
-      await expect(stage).toHaveAttribute('data-hp', String(3 - box));
+    // Finish tickets until a chicken meal comes: the three meals come once in every three tickets.
+    while ((await stage.getAttribute('data-meal')) !== 'chicken') {
+      const done = await num(stage, 'data-meals');
+      for (const ing of (await stage.getAttribute('data-needs'))!.split(',')) await tapIngredient(page, stage, ing);
+      await stepUntil(page, stage, 'data-meals', String(done + 1));
+      await stepUntil(page, stage, 'data-state', 'order');
     }
-    await expect(stage).toHaveAttribute('data-state', 'ko');
-    await expect(stage).toHaveAttribute('data-kos', '1');
-    await runClock(page, 300);
-    await page.screenshot({ path: info.outputPath('rhythm-order-cancelled.png') });
-    // Vegetables still on the board slide past while the goblin is down; they
-    // are not misses, so no MISS lands on ORDER CANCELLED.
-    await runClock(page, 1500);
-    await expect(stage).toHaveAttribute('data-misses', '2');
+    const streak = await num(stage, 'data-streak');
+    expect(await num(stage, 'data-orders')).toBeLessThanOrEqual(3);
+    await expect(stage).toHaveAttribute('data-needs', 'chicken,rice,veggies');
+    await expect(stage).toHaveAttribute('data-time-ms', String(7000 - 300 * streak));
 
-    // A new goblin drops in, with full hit points and the gold box back.
-    await runClock(page, 1100);
-    await expect(stage).toHaveAttribute('data-state', 'play');
-    await expect(stage).toHaveAttribute('data-hp', '6');
-    await expect(stage).toHaveAttribute('data-box-gold', '1');
+    // Out of the recipe's order: veggies, then chicken; each hops in and its picture on the ticket ticks.
+    await tapIngredient(page, stage, 'veggies');
+    await runClock(page, 200);
+    await tapIngredient(page, stage, 'chicken');
+    await expect(stage).toHaveAttribute('data-in', 'veggies,chicken');
+    await page.screenshot({ path: info.outputPath('kitchen-hop.png') });
+    await runClock(page, 700);
+    await expect(stage).toHaveAttribute('data-ticked', 'veggies,chicken');
+    // A second chicken is one too many: it bonks off.
+    await tapIngredient(page, stage, 'chicken');
+    await expect(stage).toHaveAttribute('data-bonks', '2');
+    await expect(stage).toHaveAttribute('data-in', 'veggies,chicken');
+    await runClock(page, 400);
+    // Rice finishes the chicken meal: the lid slams, the chef cheers, DONE!
+    await tapIngredient(page, stage, 'rice');
+    await expect(stage).toHaveAttribute('data-state', 'done');
+    await stepUntil(page, stage, 'data-chef', 'cheer');
+    await expect(stage).toHaveAttribute('data-ticked', 'veggies,chicken,rice');
+    await expect(stage).toHaveAttribute('data-streak', String(streak + 1));
+    await runClock(page, 250);
+    await page.screenshot({ path: info.outputPath('kitchen-done.png') });
+
+    // The next ticket is 0.3 s quicker. Let it run out: it wilts, the chef shrugs, nothing is counted.
+    await stepUntil(page, stage, 'data-state', 'order');
+    const meals = await num(stage, 'data-meals');
+    const start = (await stage.getAttribute('data-meal')) === 'tofu' ? 4000 : 7000;
+    const quicker = start - 300 * (streak + 1);
+    await expect(stage).toHaveAttribute('data-time-ms', String(quicker));
+    await runClock(page, quicker - 1200);
+    await page.screenshot({ path: info.outputPath('kitchen-hurry.png') });
+    await stepUntil(page, stage, 'data-state', 'timeout');
+    await expect(stage).toHaveAttribute('data-timeouts', '1');
+    await expect(stage).toHaveAttribute('data-streak', '0');
+    await expect(stage).toHaveAttribute('data-meals', String(meals));
+    await expect(stage).toHaveAttribute('data-chef', 'shrug');
     await runClock(page, 600);
-    await page.screenshot({ path: info.outputPath('rhythm-new-order.png') });
+    await page.screenshot({ path: info.outputPath('kitchen-too-slow.png') });
 
-    await page.getByRole('button', { name: 'Leave Prep Rhythm' }).tap();
-    await expect(page.getByTestId('prep-rhythm')).toHaveCount(0);
+    // The ticket after a timeout has its full time back.
+    await stepUntil(page, stage, 'data-state', 'order');
+    const after = await stage.getAttribute('data-meal');
+    await expect(stage).toHaveAttribute('data-time-ms', after === 'tofu' ? '4000' : '7000');
+
+    await page.getByRole('button', { name: 'Leave Kitchen Rush' }).tap();
+    await expect(page.getByTestId('kitchen-rush')).toHaveCount(0);
     await expect(page.getByTestId('dashboard')).toBeVisible();
   } finally {
     await server.close();

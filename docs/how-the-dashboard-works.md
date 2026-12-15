@@ -96,7 +96,7 @@ Play button once its activity is unlocked, and a real switch.
   Résumé Shuriken, gym's Iron Slam, drink water's Tidal Cannon, friends
   hang out's Tag Team, slept 7.5 hours' Lights Out, 30 minutes walking's
   Couch Escape, clean spaces' Scrub Down, eat within diet's Craving
-  Cutter and food prep's Prep Rhythm are built.
+  Cutter and food prep's Kitchen Rush are built.
 - The DAILY heading counts the daily habits done, such as `2 / 6`.
 
 The rules for what a row shows and what a tap does are pure functions in
@@ -143,7 +143,7 @@ the first time it plays.
   Craving Cutter below).
 - `let-him-cook`, softdev practice's, is Let Him Cook (see Let Him Cook and
   Bug Fry below).
-- `knife-rush`, food prep's, is Knife Rush (see Knife Rush and Prep Rhythm
+- `knife-rush`, food prep's, is Knife Rush (see Knife Rush and Kitchen Rush
   below).
 - Every habit now has its own effect. A habit added later without one plays
   the **colour burst**
@@ -683,7 +683,7 @@ shares; Bug Fry is the first to use it.
   empty), `data-impact-frames` (impact frames shown so far) and
   `data-impact-hit` (the last preset: light, heavy or finisher).
 
-## Knife Rush and Prep Rhythm
+## Knife Rush and Kitchen Rush
 
 Food prep's check-off and activity live in `web/src/effects/prep/`.
 
@@ -702,33 +702,44 @@ Food prep's check-off and activity live in `web/src/effects/prep/`.
 5. Its sounds are a blade's ring and a chop for each cut, a paper rustle, the
    lid, a stamp, and a sting on QUOTA MET or OPTIONAL EXTRA.
 
-**Prep Rhythm** opens from food prep's Play button, against the Takeout
-Goblin, a grease-stained paper delivery bag with a mouth full of teeth that
-chomps to the beat. There is no score and no timer.
+**Kitchen Rush** opens from food prep's Play button (its slug is still
+`prep-rhythm`, so the server and data are unchanged). It is a cute cooking
+game with no enemy and no score.
 
-1. Tap **CHOP**. A click keeps the beat at 100 a minute, and vegetables
-   (carrot, onion, tomato, pepper) slide along the cutting board from the
-   right on most beats.
-2. Tap anywhere as a vegetable crosses the dashed knife line: within 110 ms
-   of the crossing the knife drops and chops it clean in two, トン. A tap
-   with nothing at the knife is OFF BEAT, and a vegetable that slides past is
-   a MISS; either one empties the box being filled and the goblin taunts.
-3. Four clean chops in a row fill a meal box. Its lid slams, it flies up and
-   slams shut over the goblin: a black-and-white impact frame, バタン ("batan",
-   a slam), the goblin squashed flat and springing back, and white sparks
-   and paper scraps off the bag. No blood.
-4. Each round starts with one gold box per food prep this week (at most
-   seven). A gold box hits three times as hard as a plain one: the goblin
-   has six hit points, so two gold boxes take it down.
-5. At its last hit point it is sealed in the box and bursts into confetti
-   with ORDER CANCELLED. Vegetables still on the board slide past without
-   counting as misses. About 2.6 seconds later a new goblin drops in with
-   full hit points and the gold boxes back. Leave with the ✕.
+1. Tap **COOK**. A bright kitchen: a little chef with a tall hat and rosy
+   cheeks stands behind the counter beside an open meal box. Along the
+   bottom, five ingredient characters sit in bowls, blinking and bobbing: a
+   smiling rice ball, broccoli-and-carrot veggies, a round mince ball, a
+   cheeky winking drumstick and a sleepy tofu cube that wobbles like jelly.
+2. An order ticket drops in at the top naming CHICKEN MEAL (chicken, rice,
+   veggies), MINCE MEAL (mince, rice, veggies) or TOFU MEAL (tofu), with a
+   picture of each ingredient and a timer bar that turns yellow then red.
+   Meals come shuffled, each once in every three tickets, never the same
+   twice running.
+3. Tap an ingredient the ticket needs, in any order: it squeaks, hops in an
+   arc into the box with squash and stretch, peeks over the rim, and its
+   picture on the ticket gets a green tick. A fresh one pops up in its bowl.
+4. A wrong ingredient, or one already in, hops to the box's rim, bonks off
+   with a puff and BONK!, and spins dizzily back home. It costs only time.
+5. The last ingredient in: the lid slams, hearts and sparkles burst, the chef
+   spins and cheers, DONE! stamps on, the box slides away and the next
+   ticket drops in with a fresh box.
+6. If the timer runs out the ticket wilts grey, the chef shrugs "too slow!",
+   the box empties in a puff and the next ticket drops in. Nothing is
+   counted against you.
+7. The timer is 7 s for a three-ingredient meal and 4 s for the tofu meal.
+   Each meal finished in a row takes 0.3 s off the next ticket, down to 4 s
+   and 2.5 s; a timeout puts it back to the start. The last two seconds tick.
+   Leave with the ✕.
 
-`rules.ts` holds the numbers (beat, pattern, timing window, chops per box,
-hit points, gold boxes), `draw.ts` the knife, vegetables, slices and meal
-box both share, `goblin.ts` the goblin, and `rhythm.ts` the activity.
-`components/PrepRhythmScreen.tsx` is its start screen.
+`rules.ts` holds Kitchen Rush's recipes, timer and shuffle, `kitchen-art.ts`
+its characters, chef, bowls and box, and `kitchen.ts` the game; `knife.ts`
+and `draw.ts` are Knife Rush's. `components/KitchenRushScreen.tsx` is its
+start screen. Its stage reports `data-state` (dealing, order, done or
+timeout), `data-meal`, `data-needs`, `data-in`, `data-ticked`,
+`data-time-ms`, `data-left-ms`, `data-streak`, `data-meals`,
+`data-timeouts`, `data-bonks`, `data-orders`, `data-chef` and `data-bins`
+(where each bowl's character sits) for the tests.
 
 ## Sound and vibration
 
@@ -763,7 +774,9 @@ box both share, `goblin.ts` the goblin, and `rhythm.ts` the activity.
 - Craving Cutter's cuts are swipes, so they have sound only: a slice for
   each cut, a falling whistle as the Craving deflates, a pop and a puff.
 - Bug Fry's COOK button is a switch; flicks and fries have sound only.
-- Prep Rhythm's CHOP is a switch; its chops have sound only.
+- Kitchen Rush's COOK is a switch; its taps have sound only: a squeak as
+  each ingredient hops, a boing off the rim, the lid, a cheer, and a droopy
+  slide down when a ticket wilts.
 
 ## Add to Home Screen
 
@@ -847,9 +860,10 @@ Motion on, each shows its final picture straight away.
   impact kit's clock: which impact frame shows at a given time for Light,
   Heavy and Finisher at 60 and 120 steps a second, world time standing still
   in a freeze and moving at 0.2 speed in the Finisher's slow motion,
-  Prep Rhythm's rules: a tap's timing window, a miss emptying the box,
-  and a gold box hitting three times as hard (two food preps take the
-  goblin down in 8 clean chops, none in 24), and the data page's chart
+  Kitchen Rush's rules: the three recipes in any order, a wrong or repeated
+  ingredient refused, the timer's 7 s and 4 s starts, 0.3 s off per meal in
+  a row down to 4 s and 2.5 s and its reset on a timeout, and meals dealt
+  once in every three tickets, and the data page's chart
   rules: the range, source and habit filters, daily and weekly consistency,
   the race's standings and tie-breaks, and tick times in Sydney.
 - `npm run test:e2e` builds the dashboard and runs `web/e2e/` in Playwright's
@@ -924,9 +938,11 @@ Motion on, each shows its final picture straight away.
   frames and slow motion snap the tangle straight, and it knotting up again.
   `prep.spec.ts` ticks food prep to meet its quota and past it (Knife Rush's five cuts,
   slices, PREPPED, QUOTA MET and OPTIONAL EXTRA, and a tap to skip), then
-  plays Prep Rhythm by finger taps: an off-beat tap and a vegetable let past
-  each empty the box, four chops on the beat slam the gold box for three,
-  plain boxes finish the goblin, and a new one comes back.
+  plays Kitchen Rush by finger taps: a wrong ingredient bonks off, tickets
+  are finished until a chicken meal comes, which goes in out of order with a
+  repeated chicken bonking off, slams shut with the chef cheering, and the
+  next ticket is 0.3 s quicker; that one times out, the chef shrugs, nothing
+  is counted, and the ticket after has its full time back.
 - WebKit on Windows draws WebGL on the graphics card. Its driver (NVIDIA's,
   on the test PC) starts its worker threads at Idle priority, and WebGL waits
   on them: while other programs keep the processors busy, `getContext('webgl')`
@@ -979,8 +995,8 @@ web/src/effects/diet/         Clean Plate and Craving Cutter: rules, drawings, g
 web/src/components/CutterScreen.tsx  Craving Cutter's screen
 web/src/effects/cook/         softdev's Let Him Cook and Bug Fry: rules, drawings, game
 web/src/components/BugFryScreen.tsx  Bug Fry's start screen
-web/src/effects/prep/         food prep's Knife Rush and Prep Rhythm
-web/src/components/PrepRhythmScreen.tsx  Prep Rhythm's start screen
+web/src/effects/prep/         food prep's Knife Rush and Kitchen Rush
+web/src/components/KitchenRushScreen.tsx  Kitchen Rush's start screen
 web/src/effects/sound.ts      the synthesised sounds
 web/src/styles.css            the look
 web/e2e/                      the WebKit tests

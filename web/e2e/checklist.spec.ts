@@ -16,7 +16,7 @@
 // unlocks Tag Team, sleep plays Full Recharge and unlocks Lights Out, clean
 // spaces plays Sparkle Sweep and unlocks Scrub Down, eat within diet plays
 // Clean Plate and unlocks Craving Cutter, softdev plays Let Him Cook and
-// unlocks Bug Fry, and food prep plays Knife Rush and unlocks Prep Rhythm;
+// unlocks Bug Fry, and food prep plays Knife Rush and unlocks Kitchen Rush;
 // ticking all six daily habits plays FULL CLEAR.
 import { expect, test, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';

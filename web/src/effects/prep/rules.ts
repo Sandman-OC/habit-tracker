@@ -1,76 +1,88 @@
 /**
- * The numbers behind food prep's activity, Prep Rhythm. Pure functions, so
- * the unit tests read them without a page.
+ * The rules behind food prep's activity, Kitchen Rush. Pure functions, so the
+ * unit tests read them without a page.
  *
- * Vegetables slide along the board on a beat; a tap within CLEAN_MS of one
- * crossing the knife line chops it clean. CHOPS_PER_BOX clean chops in a row
- * fill a meal box, which slams shut on the Takeout Goblin. A miss, or a tap
- * with nothing at the knife, empties the box being filled.
+ * An order ticket names a meal; each meal is a set of ingredients, tapped
+ * into the meal box in any order before the ticket's timer runs out. Every
+ * meal finished in a row takes STEP_MS off the next ticket's time, down to a
+ * floor; a timeout puts the time back to the start. Nothing is scored.
  */
 
-/** 100 beats a minute. */
-export const BEAT_MS = 600;
-/** Which beats carry a vegetable, repeating: rests keep it a rhythm, not a metronome. */
-export const PATTERN: readonly boolean[] = [true, true, true, false, true, true, false, true];
-/** How far either side of a crossing a tap still chops clean, in milliseconds. */
-export const CLEAN_MS = 110;
-export const CHOPS_PER_BOX = 4;
-export const GOBLIN_HP = 6;
-/** A plain box's hit; a gold box hits GOLD_HIT times as hard. */
-export const BOX_HIT = 1;
-export const GOLD_HIT = 3;
-/** Food prep is one a night, so a week holds at most seven. */
-export const MAX_GOLD = 7;
+export type Ingredient = 'rice' | 'veggies' | 'mince' | 'chicken' | 'tofu';
 
-/** One gold box for each food prep this week. */
-export const goldBoxesFor = (prepThisWeek: number) => Math.min(MAX_GOLD, Math.max(0, Math.round(prepThisWeek)));
+/** Left to right, the order the bins sit along the counter. */
+export const INGREDIENTS: readonly Ingredient[] = ['rice', 'veggies', 'mince', 'chicken', 'tofu'];
 
-/** Whether beat `i` (from 0) carries a vegetable. */
-export const vegOnBeat = (i: number) => PATTERN[((i % PATTERN.length) + PATTERN.length) % PATTERN.length]!;
+export type Meal = 'chicken' | 'mince' | 'tofu';
+
+export const MEALS: readonly Meal[] = ['chicken', 'mince', 'tofu'];
+
+export interface Recipe {
+  title: string;
+  needs: readonly Ingredient[];
+}
+
+/** The captain's recipes, as written. */
+export const RECIPES: Record<Meal, Recipe> = {
+  chicken: { title: 'CHICKEN MEAL', needs: ['chicken', 'rice', 'veggies'] },
+  mince: { title: 'MINCE MEAL', needs: ['mince', 'rice', 'veggies'] },
+  tofu: { title: 'TOFU MEAL', needs: ['tofu'] },
+};
+
+/** A three-ingredient ticket's time, and its floor. */
+export const FULL_MS = 7000;
+export const FULL_FLOOR_MS = 4000;
+/** A one-ingredient ticket's time, and its floor. */
+export const SINGLE_MS = 4000;
+export const SINGLE_FLOOR_MS = 2500;
+/** Taken off the next ticket's time for every meal finished in a row. */
+export const STEP_MS = 300;
+
+/** A ticket's time in milliseconds, after `streak` meals finished in a row. */
+export function orderTime(meal: Meal, streak: number): number {
+  const single = RECIPES[meal].needs.length === 1;
+  const [start, floor] = single ? [SINGLE_MS, SINGLE_FLOOR_MS] : [FULL_MS, FULL_FLOOR_MS];
+  return Math.max(floor, start - STEP_MS * Math.max(0, streak));
+}
+
+/** The streak after a ticket ends: one more when done, back to none on a timeout. */
+export const streakAfter = (streak: number, end: 'done' | 'timeout') => (end === 'done' ? streak + 1 : 0);
+
+export interface Order {
+  meal: Meal;
+  /** What is in the box so far, in the order it went in. */
+  added: readonly Ingredient[];
+}
 
 /**
- * Which of the uncut vegetables a tap at `tapMs` chops: the one whose
- * crossing is nearest, if it is within CLEAN_MS. Null is a whiff.
+ * What a tap on `ing` does to `order`: in goes into the box; wrong is not in
+ * the recipe and again is already in, and both bounce off, leaving the order
+ * as it was.
  */
-export function judgeTap(tapMs: number, crossings: readonly number[]): number | null {
-  let best: number | null = null;
-  for (let i = 0; i < crossings.length; i++) {
-    const off = Math.abs(crossings[i]! - tapMs);
-    if (off <= CLEAN_MS && (best === null || off < Math.abs(crossings[best]! - tapMs))) best = i;
+export function addIngredient(order: Order, ing: Ingredient): { order: Order; result: 'in' | 'wrong' | 'again' } {
+  if (!RECIPES[order.meal].needs.includes(ing)) return { order, result: 'wrong' };
+  if (order.added.includes(ing)) return { order, result: 'again' };
+  return { order: { ...order, added: [...order.added, ing] }, result: 'in' };
+}
+
+/** Every ingredient the recipe needs is in the box. */
+export const isDone = (order: Order) => RECIPES[order.meal].needs.every((n) => order.added.includes(n));
+
+/**
+ * Deals the next meal from a shuffled bag of the three, refilling it when
+ * empty, so every meal comes once in each three tickets. A refilled bag never
+ * starts with the meal just dealt. Returns the meal and the bag left.
+ */
+export function dealMeal(bag: readonly Meal[], last: Meal | null, random: () => number = Math.random): { meal: Meal; bag: Meal[] } {
+  let left = [...bag];
+  if (left.length === 0) {
+    left = [...MEALS];
+    for (let i = left.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [left[i], left[j]] = [left[j]!, left[i]!];
+    }
+    if (left[0] === last) left.push(left.shift()!);
   }
-  return best;
-}
-
-export interface PrepState {
-  /** Clean chops in the box being filled. */
-  fill: number;
-  /** Gold boxes still to come this round. */
-  goldLeft: number;
-  hp: number;
-}
-
-export interface Slam {
-  gold: boolean;
-  damage: number;
-  /** This slam took the goblin's last hit point. */
-  ko: boolean;
-}
-
-/** A fresh goblin, and the round starting with one gold box per food prep this week. */
-export const newRound = (gold: number): PrepState => ({ fill: 0, goldLeft: gold, hp: GOBLIN_HP });
-
-/** The box being filled is gold while the round still has gold boxes. */
-export const fillingGold = (s: PrepState) => s.goldLeft > 0;
-
-/** One vegetable's outcome: chopped clean, or missed (let past or whiffed). */
-export function step(s: PrepState, chop: 'clean' | 'miss'): { state: PrepState; slam: Slam | null } {
-  if (chop === 'miss') return { state: { ...s, fill: 0 }, slam: null };
-  if (s.fill + 1 < CHOPS_PER_BOX) return { state: { ...s, fill: s.fill + 1 }, slam: null };
-  const gold = fillingGold(s);
-  const damage = gold ? GOLD_HIT : BOX_HIT;
-  const hp = Math.max(0, s.hp - damage);
-  return {
-    state: { fill: 0, goldLeft: gold ? s.goldLeft - 1 : s.goldLeft, hp },
-    slam: { gold, damage, ko: hp === 0 },
-  };
+  const meal = left.shift()!;
+  return { meal, bag: left };
 }
