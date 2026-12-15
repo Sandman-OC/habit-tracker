@@ -6,10 +6,9 @@ import type { ActivityProps } from '../activities.ts';
  * to play and a close button over the stage. The first flick's own tap
  * unlocks sound, so there is no start button to press first.
  */
-export function ShurikenScreen({ habit, sound, onClose }: ActivityProps) {
+export function ShurikenScreen({ sound, onClose }: ActivityProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLElement>(null);
-  const applications = habit.week;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -19,7 +18,7 @@ export function ShurikenScreen({ habit, sound, onClose }: ActivityProps) {
     let stop: (() => void) | null = null;
     let cancelled = false;
     void import('../effects/resume/shuriken.ts').then(async ({ startShuriken }) => {
-      const game = await startShuriken({ host, applications, hudTop, sound });
+      const game = await startShuriken({ host, hudTop, sound });
       if (cancelled) game.stop();
       else stop = game.stop;
     });
@@ -27,14 +26,14 @@ export function ShurikenScreen({ habit, sound, onClose }: ActivityProps) {
       cancelled = true;
       stop?.();
     };
-  }, [applications, sound]);
+  }, [sound]);
 
   return (
     <div className="fight shuriken" data-testid="activity" data-activity="resume-shuriken">
       <div className="fight-stage" ref={hostRef} data-testid="shuriken-stage" />
       <header className="activity-head" ref={headRef}>
         <h2 className="activity-title">RÉSUMÉ SHURIKEN</h2>
-        <p className="activity-sub">vs the Ghoster. Flick up to throw. Gold ones hit three times as hard.</p>
+        <p className="activity-sub">vs the Ghoster. Circle to spin, flick up to throw.</p>
       </header>
       <button type="button" className="activity-close" onClick={onClose} aria-label="Close Résumé Shuriken" data-testid="activity-close">
         ✕

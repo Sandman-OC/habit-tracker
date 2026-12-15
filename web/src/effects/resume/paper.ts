@@ -10,12 +10,12 @@ export const JOBS_GREEN = 0x39ffb0;
 export const GOLD = 0xffcc33;
 const PAPER = 0xf4f6f0;
 const CREASE = 0x9aa7b4;
-const GOLD_CREASE = 0xa87b00;
 
 const STAR_R = 34;
 
 export interface StarLook {
-  gold?: boolean;
+  /** The paper's colour: a spin tier's colour, white when left out. */
+  colour?: number;
   /** One flat colour and no creases, for the black-and-white impact frame. */
   silhouette?: number;
 }
@@ -29,13 +29,13 @@ export function drawStar(g: Graphics, look: StarLook = {}): Graphics {
     pts.push(Math.cos(a) * r, Math.sin(a) * r);
   }
   const flat = look.silhouette;
-  g.poly(pts).fill(flat ?? (look.gold ? GOLD : PAPER));
+  g.poly(pts).fill(flat ?? (look.colour === undefined || look.colour === 0xffffff ? PAPER : look.colour));
   if (flat === undefined) {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 - Math.PI / 2;
       g.moveTo(0, 0)
         .lineTo(Math.cos(a) * STAR_R, Math.sin(a) * STAR_R)
-        .stroke({ width: 1.5, color: look.gold ? GOLD_CREASE : CREASE });
+        .stroke({ width: 1.5, color: CREASE });
     }
   }
   g.circle(0, 0, 4).fill(flat === undefined ? JOBS_GREEN : flat === 0xffffff ? 0x000000 : 0xffffff);

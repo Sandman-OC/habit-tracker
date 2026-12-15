@@ -82,7 +82,8 @@ export type Cue =
   | 'impact-heavy'
   | 'impact-finisher'
   | 'beam'
-  | 'rumble';
+  | 'rumble'
+  | 'tier-up';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -244,6 +245,42 @@ export class Sound {
         stopped = true;
         g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
         for (const { o } of oscs) o.stop(ctx.currentTime + 0.4);
+      },
+    };
+  }
+
+  /**
+   * Starts a thin high whine, such as Résumé Shuriken's at MAX spin: a
+   * sine near 2 kHz with a fast wobble. Like spray(), it runs beside play()
+   * and layer(), and only the Loop's own stop() ends it; set() bends its pitch.
+   */
+  whine(): Loop {
+    if (this.muted || !this.ctx) return SILENT_LOOP;
+    const ctx = this.ctx;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = 2100;
+    const wobble = ctx.createOscillator();
+    wobble.frequency.value = 23;
+    const depth = ctx.createGain();
+    depth.gain.value = 60;
+    wobble.connect(depth).connect(o.frequency);
+    const g = ctx.createGain();
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.07, t + 0.15);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    wobble.start(t);
+    let stopped = false;
+    return {
+      set: (v) => o.frequency.setTargetAtTime(1900 + v * 600, ctx.currentTime, 0.05),
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
+        o.stop(ctx.currentTime + 0.2);
+        wobble.stop(ctx.currentTime + 0.2);
       },
     };
   }
@@ -641,6 +678,12 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
       k.osc('sine', 95, 40, t + i * 0.15, 0.18, 0.9);
       k.noise('lowpass', 900, 150, t + i * 0.15, 0.12, 0.6);
     }
+  },
+  // Résumé Shuriken's spin climbing a tier: an air whoosh under a quick rising ping.
+  'tier-up'(k, t) {
+    k.noise('bandpass', 600, 3200, t, 0.28, 0.7, 1.2);
+    k.osc('triangle', 700, 1800, t + 0.04, 0.22, 0.22);
+    k.osc('sine', 1400, 2800, t + 0.1, 0.25, 0.12);
   },
   // Knife Rush: a blade on a board, the blade's ring, a box lid.
   chop(k, t) {

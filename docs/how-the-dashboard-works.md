@@ -221,20 +221,38 @@ Once job applications has a tick tonight, its Play button opens **Résumé
 Shuriken** against the Ghoster: a faceless suit who never writes back,
 drifting over a night office block. There is no score and no timer.
 
-- **Flick up to throw.** The shuriken leaves from where your finger lifts,
-  along the flick's line, at 900 to 2300 units a second. A tap, a slow drag
-  or a flick that does not rise throws straight up. It spins and drops a
-  little as it flies.
-- **Gold shuriken:** each job application this week, extras included, is
-  one gold shuriken, thrown first. A gold one does 3 damage and flashes an
-  impact frame; a plain one does 1. `GOLD LEFT` and `N APPLIED THIS WEEK`
-  sit at the bottom.
-- The Ghoster has 10 health. Every hit sticks the shuriken in it, holds the
-  game still for a moment (hit-stop), shakes the screen and throws white
-  sparks and paper strips. Every few seconds it fades out for about a
-  second and throws pass straight through.
-- At 0 it shreds into paper with ビリビリッ and GHOSTED BACK. About 2.6
-  seconds later it drops back in with full health and the gold refilled,
+- **One shuriken at a time** rests at the bottom centre. The next appears
+  only once the thrown one has hit or left the screen.
+- **Circle to spin.** Each full circle a finger draws round it adds 1.5
+  turns a second in that direction, up to 8; circling the other way slows it
+  and turns it round. Lifting the finger keeps it spinning; with no finger on
+  it, it loses 1 turn a second each second. A finger held on it keeps its
+  spin.
+- **Spin tiers** colour the paper, with a meter under it notched at each
+  tier: white under 1.5, **SPIN** green from 1.5, **FAST** blue from 3,
+  **BLAZING** purple from 5, **MAX** crimson with a white-hot core at 8.
+  Each climb bursts a ring in the tier's colour with a whoosh and the tier's
+  word. The halo, blur and speed streaks grow with the spin. At MAX it
+  trembles, sheds sparks, the screen's edges glow crimson and a thin high
+  whine plays.
+- **Flick up to throw** from anywhere on the screen; a tap throws straight
+  up. A lift that is not a fast upward flick throws nothing. The flick is
+  read over the finger's last 100 ms, at 900 to 2300 units a second, so a
+  circle can end in a flick in one stroke.
+- **Spin curves the flight:** clockwise bends right and anticlockwise left,
+  600 units a second squared sideways per turn a second, so MAX bends about
+  a third of the screen on its way up.
+- **Damage and hits grow with the tier.** The Ghoster has 12 health; a hit
+  does 1, 2, 3, 4 or 6 from white to MAX. White lands the impact kit's
+  Light hit; SPIN and FAST a Heavy hit whose tint frames are the tier's
+  colour; BLAZING the same plus a crack across the screen; MAX the Finisher:
+  eight impact frames through a 720 ms freeze, 1.5 s of slow motion, the
+  shuriken drilling into the suit throwing sparks, a bigger crack, ズガァン
+  and MAX HIT. Every hit sticks the shuriken in it and throws white sparks
+  and paper strips. Every few seconds it fades out for about a second and
+  throws pass straight through.
+- At 0 it shreds into paper with ビリビリッ and GHOSTED BACK (at least a
+  Heavy hit). About 2.6 seconds later it drops back in with full health,
   so you can keep going as long as you like.
 - Hits are clean: white sparks and paper, no blood, as chosen in the plan.
 
@@ -787,7 +805,7 @@ timeout), `data-meal`, `data-needs`, `data-in`, `data-ticked`,
 - In the fight, the FIGHT and REMATCH buttons are such switches, so they
   tick. A punch is a drag, not a switch toggle, so iOS gives it no tick;
   punches have sound only.
-- Résumé Shuriken's throws are flicks, not switch toggles, so they have
+- Résumé Shuriken's circling and throws are drags and flicks, not switch toggles, so they have
   sound only too. Iron Slam's LIFT is a switch; its reps and the slam have
   sound only.
 - Tidal Cannon's SPRAY button is a switch too; the spray itself has sound
@@ -870,7 +888,8 @@ Motion on, each shows its final picture straight away.
 - `npm test` also runs `web/test/`: the Critical rate and effect lengths, and
   the fight's rules: drag to power and aim, tier damage, round length and the
   best K.O. time, a water target above one glass on the checklist and in
-  Tidal Burst's GLASS line, Résumé Shuriken's flick, gold and damage rules,
+  Tidal Burst's GLASS line, Résumé Shuriken's spin build and drain, tiers,
+  curve, damage, one-throw-at-a-time and flick rules,
   Iron Slam's pace: fast taps get the bar overhead, one a second never does,
   where Tidal Cannon's stream meets the ghoul, Tag Team's timing grades
   and how many high-fives fill the meter for one, three and five friends,
@@ -925,8 +944,10 @@ Motion on, each shows its final picture straight away.
   `checklist.spec.ts` ticks every row, sees FULL CLEAR and an optional
   extra saved as an extra, takes ticks back with the switch and the minus,
   and ticks them again. `resume.spec.ts` ticks job applications to see
-  SENT, WEEK CLEARED and EXTRA, then plays Résumé Shuriken with touch taps
-  and a flick: a gold hit, plain hits, the shred and the Ghoster rising again.
+  SENT, WEEK CLEARED and EXTRA, then plays Résumé Shuriken by touch:
+  circling spins it up through every colour to MAX, a MAX flick lands the
+  Finisher's eight frames, FAST throws curve right and left into the
+  Ghoster, and the shred, GHOSTED BACK and the Ghoster rising again.
   `iron.spec.ts` ticks gym to meet its quota and past
   it (Iron Drop's impact frame, squashed row, QUOTA MET and BONUS ROUND),
   then plays Iron Slam: taps lift the bar, it sinks when left, a swipe down

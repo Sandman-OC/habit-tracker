@@ -1,11 +1,17 @@
 // Intent (HAT-20 plan, job applications piece): ticking job applications
 // plays Résumé Strike: a paper shuriken flies in and stamps SENT; the tick
 // that meets the week's quota adds WEEK CLEARED, and ticks past it show
-// OPTIONAL EXTRA. Its activity, Résumé Shuriken against the Ghoster, plays by
-// touch: flick up to throw; each application this week adds a gold shuriken
-// that hits three times as hard; ten points of hits shred the Ghoster and it
-// rises again. The captain chose clean hits: white sparks and paper, no blood.
-import { expect, test, type Page } from '@playwright/test';
+// OPTIONAL EXTRA. The captain chose clean hits: white sparks and paper, no blood.
+// Intent (HAT-63 plan, part 9), the captain's words for Résumé Shuriken:
+// "Remove the gold shurikens, have the shuriken stay in the centre, like when
+// you throw pokeballs in pokemon go, allow clicking and spinning the shuriken
+// to make it rotate and curve. One shuriken throw at a time obviously. People
+// should be able to obtain max speed of the shuriken and throw. Have the speed
+// be visually indicated by colours, to reflect the tier of spin. Make the
+// effects more dramatic for both an increased spin speed as well as hitting
+// the target with the increased spin speed. [...] Keep the initial enemy
+// (ghost employer) and the messaging "ghosting back" the same."
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { startHabitServer } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
@@ -68,92 +74,239 @@ test('Résumé Strike stamps SENT, WEEK CLEARED on the tick that meets the quota
     const jobs = await (await page.request.get(`${server.url}/api/history?habit=job-applications`)).json();
     expect(jobs.checkins.map((c: { extra: boolean }) => c.extra)).toEqual([false, false, false, false, false, true]);
 
-    // Every application this week, the extra included, is one gold shuriken in the activity.
+    // The activity opens with one plain shuriken in hand and no gold, however many applications this week.
     await page.getByTestId('play-job-applications').tap();
-    await expect(page.getByTestId('shuriken-stage')).toHaveAttribute('data-gold', '6');
+    const stage = page.getByTestId('shuriken-stage');
+    await expect(stage).toHaveAttribute('data-ready', '1');
+    await expect(stage).toHaveAttribute('data-hp', '12');
+    await expect(stage).not.toHaveAttribute('data-gold');
   } finally {
     await server.close();
   }
 });
 
-/** Waits, frame by frame, until the Ghoster is solid and will stay solid for a throw's flight. */
-async function waitSolid(page: Page) {
-  const stage = page.getByTestId('shuriken-stage');
-  for (let i = 0; i < 200; i++) {
-    const s = await stage.evaluate((el) => ({ ...(el as HTMLElement).dataset }));
-    if (s.state === 'alive' && s.phasing === '0' && Number(s.phaseIn) > 0.8 && s.flying === '0') return s;
-    await runClock(page, 50);
-  }
-  throw new Error('the Ghoster never stood still to be hit');
+
+type Stage = Record<string, string | undefined>;
+const read = (stage: Locator) => stage.evaluate((el) => ({ ...(el as HTMLElement).dataset }) as Stage);
+
+/** Where the shuriken in hand rests: the bottom centre, as the game places it. */
+function restOf(page: Page) {
+  const { width, height } = page.viewportSize()!;
+  return { x: width / 2, y: height * 0.8, u: Math.min(width / 360, height / 700) };
 }
 
-/** Steps frames until the shuriken in flight is gone, hit or miss. */
-async function stepUntilLanded(page: Page) {
-  const stage = page.getByTestId('shuriken-stage');
-  for (let i = 0; i < 60; i++) {
+/**
+ * One finger circling the shuriken `turns` whole times, clockwise (1) or
+ * anticlockwise (-1), starting and ending straight below it, as touch pointer
+ * events: Playwright's touchscreen only taps. `down` puts the finger down
+ * first; the finger stays down afterwards, so the spin holds. Whole turns end
+ * where the next circle starts, so a following circle sweeps no stray angle.
+ */
+async function circle(page: Page, stage: Locator, turns: number, dir: 1 | -1, down: boolean) {
+  const rest = restOf(page);
+  const r = 70 * rest.u;
+  const steps = Math.round(turns * 24);
+  const pts = Array.from({ length: steps + 1 }, (_, i) => {
+    const a = Math.PI / 2 + dir * (i / 24) * Math.PI * 2;
+    return { x: rest.x + Math.cos(a) * r, y: rest.y + Math.sin(a) * r };
+  });
+  await stage.evaluate(
+    (el, { pts, down }) => {
+      const send = (type: string, p: { x: number; y: number }) =>
+        el.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: p.y, bubbles: true, cancelable: true }));
+      if (down) send('pointerdown', pts[0]!);
+      for (const p of pts.slice(1)) send('pointermove', p);
+    },
+    { pts, down },
+  );
+}
+
+/** Sends one touch pointer event for the circling finger at (x, y). */
+async function finger(stage: Locator, type: 'pointerdown' | 'pointermove' | 'pointerup', x: number, y: number) {
+  await stage.evaluate(
+    (el, { type, x, y }) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true })),
+    { type, x, y },
+  );
+}
+
+/**
+ * Steps the clock until a straight-up throw made `leadMs` from now would meet
+ * the Ghoster: it must be solid for the whole flight and, by its own drift,
+ * be where the game says the spinning shuriken will cross its height.
+ */
+async function waitAligned(page: Page, stage: Locator, leadMs: number) {
+  let a = await read(stage);
+  let step = 16;
+  for (let i = 0; i < 600; i++) {
+    await runClock(page, step);
+    const b = await read(stage);
+    const arrive = leadMs + Number(b.aimMs);
+    const v = (Number(b.ghosterX) - Number(a.ghosterX)) / step;
+    const there = Number(b.ghosterX) + v * arrive;
+    const solid = b.state === 'alive' && b.phasing === '0' && Number(b.phaseIn) * 1000 > arrive + 200;
+    const off = Math.abs(there - Number(b.aimX));
+    if (solid && b.flying === '0' && off < 10) return b;
+    // Far off, take bigger steps; near, frame by frame, so the moment is not stepped over.
+    step = off > 40 ? 96 : 16;
+    a = b;
+  }
+  throw new Error('the Ghoster never lined up with the throw');
+}
+
+/** Steps frames until the shuriken in flight has hit or gone, and the next one rests in hand. */
+async function stepUntilLanded(page: Page, stage: Locator) {
+  for (let i = 0; i < 80; i++) {
     await runClock(page, 16);
-    if ((await stage.getAttribute('data-flying')) === '0') return;
+    if ((await stage.getAttribute('data-flying')) === '0') {
+      // The impact kit writes its state at the start of a frame: one more shows the hit's.
+      await runClock(page, 16);
+      return;
+    }
   }
   throw new Error('the shuriken never landed');
 }
 
-test('Résumé Shuriken plays by touch: a gold shuriken hits three times as hard as a plain one, ten points shred the Ghoster and it rises again', async ({ page }, info) => {
-  test.slow();
-  // One application this week, tonight's: the activity is unlocked with 1 gold shuriken.
+test('Résumé Shuriken by touch: circling spins it up through the colours to MAX, MAX hits with the Finisher, spin curves the throw, and twelve health shreds the Ghoster', async ({ page }, info) => {
+  // Three Ghoster lineups by touch, each stepped frame by frame, take minutes in WebKit on a busy PC.
+  test.setTimeout(360_000);
   const server = await jobsServer(0, 1);
   try {
     await openAt(page, server.url, THU_10PM);
     await page.getByTestId('play-job-applications').tap();
     const stage = page.getByTestId('shuriken-stage');
     await expect(page.getByTestId('activity')).toHaveAttribute('data-activity', 'resume-shuriken');
-    await expect(stage).toHaveAttribute('data-hp', '10');
-    await expect(stage).toHaveAttribute('data-gold', '1');
-    await runClock(page, 100);
+    await expect(page.getByText('vs the Ghoster. Circle to spin, flick up to throw.')).toBeVisible();
+    await expect(stage).toHaveAttribute('data-hp', '12');
+    await expect(stage).toHaveAttribute('data-ready', '1');
+    await expect(stage).toHaveAttribute('data-tier', 'none');
+    await runClock(page, 300);
     await page.screenshot({ path: info.outputPath('shuriken-start.png') });
-    const H = page.viewportSize()!.height;
+    const rest = restOf(page);
 
-    // A touch tap under the Ghoster throws straight up. The first throw is the gold one: 3 damage and an impact frame.
-    let s = await waitSolid(page);
-    await page.touchscreen.tap(Number(s.ghosterX), H * 0.8);
-    await stepUntilLanded(page);
-    await expect(stage).toHaveAttribute('data-hp', '7');
-    await expect(stage).toHaveAttribute('data-gold', '0');
-    await expect(stage).not.toHaveAttribute('data-impact-frames', '0');
-    await page.screenshot({ path: info.outputPath('shuriken-gold-hit.png') });
+    // ---- Spin-up: each full circle adds 1.5 turns a second; the colour climbs white, SPIN, FAST, BLAZING, MAX. ----
+    await circle(page, stage, 1, 1, true);
+    await runClock(page, 80);
+    await expect(stage).toHaveAttribute('data-tier', 'spin');
+    await expect(stage).toHaveAttribute('data-word', 'SPIN!');
+    await page.screenshot({ path: info.outputPath('spin-1-spin.png') });
+    await circle(page, stage, 1, 1, false);
+    await runClock(page, 80);
+    await expect(stage).toHaveAttribute('data-tier', 'fast');
+    await expect(stage).toHaveAttribute('data-word', 'FAST!');
+    await page.screenshot({ path: info.outputPath('spin-2-fast.png') });
+    await circle(page, stage, 2, 1, false);
+    await runClock(page, 80);
+    await expect(stage).toHaveAttribute('data-tier', 'blazing');
+    await expect(stage).toHaveAttribute('data-word', 'BLAZING!');
+    await page.screenshot({ path: info.outputPath('spin-3-blazing.png') });
+    await circle(page, stage, 2, 1, false);
+    await runClock(page, 80);
+    await expect(stage).toHaveAttribute('data-tier', 'max');
+    await expect(stage).toHaveAttribute('data-spin', '8.00');
+    await expect(stage).toHaveAttribute('data-word', 'MAX!');
+    await page.screenshot({ path: info.outputPath('spin-4-max.png') });
+    // More circling holds it at 8; a finger held on it keeps the spin.
+    await circle(page, stage, 1, 1, false);
+    await runClock(page, 500);
+    await expect(stage).toHaveAttribute('data-spin', '8.00');
 
-    // An aimed flick: from off to the side, a quick drag up and across towards the Ghoster. Plain now: 1 damage, no impact frame.
-    await runClock(page, 200);
-    const goldFrames = await stage.getAttribute('data-impact-frames');
-    s = await waitSolid(page);
-    const fromX = Number(s.ghosterX) + 60;
-    const fromY = H * 0.85;
-    await page.mouse.move(fromX, fromY);
-    await page.mouse.down();
-    await runClock(page, 40);
-    await page.mouse.move(fromX - 15, fromY - (fromY - Number(s.ghosterY)) * 0.25);
-    await page.mouse.up();
-    await stepUntilLanded(page);
+    // Lifting without a flick throws nothing: it keeps spinning and loses 1 turn a second each second.
+    await finger(stage, 'pointerup', rest.x, rest.y + 70 * rest.u);
+    await runClock(page, 1000);
+    await expect(stage).toHaveAttribute('data-throws', '0');
+    const drained = Number(await stage.getAttribute('data-spin'));
+    expect(drained).toBeGreaterThan(6.9);
+    expect(drained).toBeLessThan(7.1);
+    await expect(stage).toHaveAttribute('data-tier', 'blazing');
+
+    // ---- The MAX throw: back up to 8, then a flick straight up from below it when the Ghoster lines up. ----
+    await circle(page, stage, 1, 1, true);
+    await runClock(page, 50);
+    await expect(stage).toHaveAttribute('data-tier', 'max');
+    await waitAligned(page, stage, 50);
+    const flickY = rest.y + 70 * rest.u;
+    await finger(stage, 'pointermove', rest.x, flickY);
+    await runClock(page, 50);
+    await finger(stage, 'pointermove', rest.x, flickY - 75 * rest.u);
+    await finger(stage, 'pointerup', rest.x, flickY - 75 * rest.u);
+    // The game writes its state once a frame: step one before reading it.
+    await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-throws', '1');
+    await expect(stage).toHaveAttribute('data-last-tier', 'max');
+    // One throw at a time: with one in the air, there is none in hand and a tap throws nothing.
+    await expect(stage).toHaveAttribute('data-ready', '0');
+    await page.touchscreen.tap(rest.x, rest.y);
+    await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-throws', '1');
+    await page.screenshot({ path: info.outputPath('max-in-flight.png') });
+
+    // It lands as the Finisher: eight impact frames through a long freeze, then slow motion, ズガァン, the screen cracked.
+    for (let i = 0; i < 40 && (await stage.getAttribute('data-impact-hit')) !== 'finisher'; i++) await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-impact-hit', 'finisher');
     await expect(stage).toHaveAttribute('data-hp', '6');
-    await expect(stage).toHaveAttribute('data-impact-frames', goldFrames!);
-    await page.screenshot({ path: info.outputPath('shuriken-plain-hit.png') });
-
-    // Six more plain hits make ten points: the Ghoster shreds into paper.
-    for (let i = 0; i < 6; i++) {
-      s = await waitSolid(page);
-      await page.touchscreen.tap(Number(s.ghosterX), H * 0.8);
-      await stepUntilLanded(page);
+    await expect(stage).toHaveAttribute('data-hitstop', '1');
+    const looks: string[] = [];
+    for (let at = 0; at < 760; at += 45) {
+      const look = (await stage.getAttribute('data-impact')) ?? '';
+      if (look && looks[looks.length - 1] !== look) looks.push(look);
+      if ([0, 270, 540].includes(at)) await page.screenshot({ path: info.outputPath(`max-hit-frame-${at}.png`) });
+      await runClock(page, 45);
     }
+    await expect(stage).toHaveAttribute('data-impact-frames', '8');
+    expect(looks).toContain('tint');
+    await expect(stage).toHaveAttribute('data-slowmo', '1');
+    await expect(stage).toHaveAttribute('data-word', 'MAX HIT');
+    await page.screenshot({ path: info.outputPath('max-hit-drill.png') });
+    await runClock(page, 1600);
+    await expect(stage).toHaveAttribute('data-slowmo', '0');
+    // The next shuriken rests in hand, not spinning.
+    await expect(stage).toHaveAttribute('data-ready', '1');
+    await expect(stage).toHaveAttribute('data-tier', 'none');
+
+    // ---- A curved hit: FAST clockwise, tapped straight up, bends right into the Ghoster: a Heavy hit for 3. ----
+    await circle(page, stage, 2, 1, true);
+    await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-tier', 'fast');
+    await waitAligned(page, stage, 0);
+    await finger(stage, 'pointerup', rest.x, rest.y + 70 * rest.u);
+    await page.touchscreen.tap(rest.x, rest.y);
+    for (let i = 0; i < 6; i++) await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-last-tier', 'fast');
+    await page.screenshot({ path: info.outputPath('curve-right-flight.png') });
+    await stepUntilLanded(page, stage);
+    await expect(stage).toHaveAttribute('data-hp', '3');
+    await expect(stage).toHaveAttribute('data-impact-hit', 'heavy');
+    expect(Number(await stage.getAttribute('data-last-drift'))).toBeGreaterThan(20);
+    await runClock(page, 600);
+
+    // ---- FAST anticlockwise bends left; its 3 shreds the Ghoster: ビリビリッ and GHOSTED BACK. ----
+    await circle(page, stage, 2, -1, true);
+    await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-tier', 'fast');
+    expect(Number(await stage.getAttribute('data-spin'))).toBeLessThan(0);
+    await waitAligned(page, stage, 0);
+    await finger(stage, 'pointerup', rest.x, rest.y + 70 * rest.u);
+    await page.touchscreen.tap(rest.x, rest.y);
+    await stepUntilLanded(page, stage);
+    expect(Number(await stage.getAttribute('data-last-drift'))).toBeLessThan(-20);
     await expect(stage).toHaveAttribute('data-state', 'shredded');
     await expect(stage).toHaveAttribute('data-shreds', '1');
-    await expect(stage).toHaveAttribute('data-hits', '8');
-    await runClock(page, 150);
+    await expect(stage).toHaveAttribute('data-hits', '3');
+    await expect(stage).toHaveAttribute('data-word', 'GHOSTED BACK');
+    await runClock(page, 450);
+    // Eight from the MAX hit and four from each Heavy, once this one's frames have all shown.
+    await expect(stage).toHaveAttribute('data-impact-frames', '16');
     await page.screenshot({ path: info.outputPath('shuriken-shredded.png') });
 
-    // It rises again with full health and its gold shuriken back.
-    await runClock(page, 2600);
+    // About 2.6 seconds of world time after the shred, it rises again with full health.
+    let waited = 450;
+    while ((await stage.getAttribute('data-state')) === 'shredded' && waited < 4000) {
+      await runClock(page, 50);
+      waited += 50;
+    }
+    expect(waited).toBeGreaterThan(2400);
     await expect(stage).toHaveAttribute('data-state', 'rising');
-    await expect(stage).toHaveAttribute('data-hp', '10');
-    await expect(stage).toHaveAttribute('data-gold', '1');
+    await expect(stage).toHaveAttribute('data-hp', '12');
     await runClock(page, 800);
     await expect(stage).toHaveAttribute('data-state', 'alive');
 
