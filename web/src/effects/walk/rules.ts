@@ -91,3 +91,57 @@ export const reachOf = (gap: number) => Math.min(1, Math.max(0, 1 - gap / START_
 
 /** Stride Dash's words under ダッ: the habit's half hour, then tickLine()'s line. */
 export const STRIDE_TITLE = '30 MIN';
+
+// ---- How the run looks (HAT-63 plan, part 6): pure, so the unit tests read the same numbers the game draws. ----
+
+/** The runner's forward lean in radians: upright-ish standing, tipped hard into the run at full speed. */
+export const leanOf = (speed: number) => 0.1 + 0.45 * Math.min(1, Math.max(0, speed));
+
+/** How wide the Wraith's eyes open, as a multiple of their resting size: they widen as you speed away. */
+export const eyeOpenOf = (speed: number) => 0.7 + 1.1 * Math.min(1, Math.max(0, speed));
+
+/** Seconds in one grab: the arms pull back, lunge, snap back, then rest. */
+export const GRAB_WINDUP_S = 0.45;
+export const GRAB_LUNGE_S = 0.1;
+export const GRAB_SNAP_S = 0.25;
+export const GRAB_EVERY_S = 1.4;
+
+export type GrabBeat = 'windup' | 'lunge' | 'snap' | 'rest';
+
+/**
+ * Where a grab is `t` seconds into its cycle and how far the arms are off
+ * their reach: pulled back (negative) in the wind-up, shot out past it in
+ * the lunge, and back to 0 after the snap. Only the drawing uses it: the
+ * catch is still the gap's.
+ */
+export function grabSwing(t: number): { beat: GrabBeat; swing: number } {
+  const c = ((t % GRAB_EVERY_S) + GRAB_EVERY_S) % GRAB_EVERY_S;
+  const out = (p: number) => 1 - (1 - p) ** 3;
+  if (c < GRAB_WINDUP_S) return { beat: 'windup', swing: -0.35 * out(c / GRAB_WINDUP_S) };
+  const l = c - GRAB_WINDUP_S;
+  if (l < GRAB_LUNGE_S) return { beat: 'lunge', swing: -0.35 + 0.8 * (l / GRAB_LUNGE_S) };
+  const s = l - GRAB_LUNGE_S;
+  if (s < GRAB_SNAP_S) return { beat: 'snap', swing: 0.45 * (1 - out(s / GRAB_SNAP_S)) };
+  return { beat: 'rest', swing: 0 };
+}
+
+// ---- The kick, start to finish ----
+
+/** Real seconds of slow-motion wind-up, zoomed on the runner, between a full KICK meter and the leap. */
+export const WINDUP_S = 0.4;
+/** World speed during the wind-up. */
+export const WINDUP_RATE = 0.25;
+/** Real milliseconds each x-ray beat holds: one break, one impact frame, one crunch. */
+export const XRAY_BEAT_MS = 350;
+/** What breaks on each x-ray beat, in order. */
+export const XRAY_BREAKS = ['backrest', 'spine', 'legs'] as const;
+export type CouchBreak = (typeof XRAY_BREAKS)[number];
+
+/**
+ * Breaks shown `ms` real milliseconds into the x-ray: the first lands as
+ * the x-ray opens, then one each beat, to all three.
+ */
+export const breaksAt = (ms: number) => (ms < 0 ? 0 : Math.min(XRAY_BREAKS.length, Math.floor(ms / XRAY_BEAT_MS) + 1));
+
+/** Real milliseconds the x-ray lasts: three beats, then back to colour. */
+export const XRAY_MS = XRAY_BREAKS.length * XRAY_BEAT_MS;

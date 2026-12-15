@@ -17,6 +17,12 @@ const AFTER_4AM = '2026-12-17T17:05:00.000Z';
 
 const num = async (stage: Locator, name: string) => Number(await stage.getAttribute(`data-${name}`));
 
+/** Steps the clock one animation frame at a time until the stage reports `value`. */
+async function stepUntil(page: Page, stage: Locator, attr: string, value: string) {
+  for (let i = 0; i < 200 && (await stage.getAttribute(attr)) !== value; i++) await runClock(page, 16);
+  await expect(stage).toHaveAttribute(attr, value);
+}
+
 /** Taps `n` times, every `everyMs`, on alternating thumbs (or one side), stepping the paused clock between taps. */
 async function run(page: Page, n: number, everyMs: number, sides: 'alternate' | 'left' = 'alternate', until?: () => Promise<boolean>) {
   const { width, height } = page.viewportSize()!;
@@ -73,8 +79,8 @@ test('ticking 30 minutes walking plays Stride Dash: speed lines, the sneaker sta
   }
 });
 
-test('Couch Escape: alternating thumbs outrun the Couch Wraith, slowing lets its hands close in, and 5 seconds at top speed kick it into stuffing', async ({ page }, info) => {
-  test.setTimeout(240_000);
+test('Couch Escape: alternating thumbs outrun the Couch Wraith, slowing lets its hands close in, and 5 seconds at top speed wind up a kick whose x-ray breaks the couch in three', async ({ page }, info) => {
+  test.setTimeout(300_000);
   const server = await startHabitServer({ now: TEN_PM, streak: 4, checkedTonight: true, tonightSource: 'tap' });
   try {
     server.service.checkIn('tap', 'walk');
@@ -97,10 +103,15 @@ test('Couch Escape: alternating thumbs outrun the Couch Wraith, slowing lets its
     await expect(stage).toHaveAttribute('data-state', 'running');
     await expect(stage).toHaveAttribute('data-strides', '1');
     await expect(stage).toHaveAttribute('data-stumbles', '5');
+    // The last stumble is still tripping the runner.
+    await expect(stage).toHaveAttribute('data-trip', '1');
+    await page.screenshot({ path: info.outputPath('couch-trip.png') });
     // Its hands reach further as the gap closes.
     expect(await num(stage, 'reach')).toBeGreaterThan(0.2);
     await page.screenshot({ path: info.outputPath('couch-closing-in.png') });
     await runClock(page, 2500);
+    // While it closed in, its grabs wound up and lunged.
+    expect(await num(stage, 'grabs')).toBeGreaterThan(0);
     await expect(stage).toHaveAttribute('data-state', 'caught');
     await expect(stage).toHaveAttribute('data-catches', '1');
     await page.screenshot({ path: info.outputPath('couch-grabbed.png') });
@@ -115,22 +126,64 @@ test('Couch Escape: alternating thumbs outrun the Couch Wraith, slowing lets its
     expect(await num(stage, 'kick')).toBeGreaterThan(0.2);
     await page.screenshot({ path: info.outputPath('couch-top-speed.png') });
 
-    // Kept up, it kicks within about 5 seconds of top speed, then bursts the Wraith into stuffing.
+    // Kept up, it winds up within about 5 seconds of top speed: slow motion, the camera closing on the runner.
     await run(page, 40, 200, 'alternate', async () => (await stage.getAttribute('data-state')) !== 'running');
-    await expect(stage).toHaveAttribute('data-state', 'kick');
+    await expect(stage).toHaveAttribute('data-state', 'windup');
+    // The kit reports the wind-up's slow motion from the frame after it starts.
+    await runClock(page, 34);
+    await expect(stage).toHaveAttribute('data-state', 'windup');
+    await expect(stage).toHaveAttribute('data-slowmo', '1');
+    await expect(stage).toHaveAttribute('data-impact-frames', '0');
+    for (let i = 0; i < 30 && (await num(stage, 'zoom')) < 0.25; i++) await runClock(page, 16);
+    await expect(stage).toHaveAttribute('data-state', 'windup');
+    expect(await num(stage, 'zoom')).toBeGreaterThan(0.25);
+    await page.screenshot({ path: info.outputPath('couch-windup.png') });
+
+    // Then the leap.
+    await stepUntil(page, stage, 'data-state', 'kick');
+    await expect(stage).toHaveAttribute('data-zoom', '0.00');
+    await runClock(page, 300);
     await page.screenshot({ path: info.outputPath('couch-kick.png') });
-    for (let i = 0; i < 40 && (await stage.getAttribute('data-state')) === 'kick'; i++) await runClock(page, 16);
-    await expect(stage).toHaveAttribute('data-state', 'burst');
+
+    // Contact: a Finisher, eight impact frames in its freeze.
+    await stepUntil(page, stage, 'data-impact-hit', 'finisher');
+    await expect(stage).toHaveAttribute('data-state', 'xray');
     await expect(stage).toHaveAttribute('data-kicks', '1');
     await expect(stage).toHaveAttribute('data-hitstop', '1');
-    await expect(stage).toHaveAttribute('data-impact', /white|black/);
+    await expect(stage).toHaveAttribute('data-xray', '0');
+    await expect(stage).toHaveAttribute('data-impact', /black|white|ink|tint/);
     await page.screenshot({ path: info.outputPath('couch-impact.png') });
-    await runClock(page, 400);
+
+    // The x-ray: three beats, each a break with its own impact frame, the world held still throughout.
+    await stepUntil(page, stage, 'data-impact-frames', '8');
+    await expect(stage).toHaveAttribute('data-breaks', '0');
+    for (const n of [1, 2, 3]) {
+      await stepUntil(page, stage, 'data-impact-frames', String(8 + n));
+      await expect(stage).toHaveAttribute('data-breaks', String(n));
+      await expect(stage).toHaveAttribute('data-xray', '1');
+      await expect(stage).toHaveAttribute('data-impact', 'tint');
+      await expect(stage).toHaveAttribute('data-hitstop', '1');
+      await page.screenshot({ path: info.outputPath(`couch-xray-${n}-frame.png`) });
+      await runClock(page, 200);
+      await expect(stage).toHaveAttribute('data-xray', '1');
+      await expect(stage).toHaveAttribute('data-impact', '');
+      await expect(stage).toHaveAttribute('data-impact-frames', String(8 + n));
+      await page.screenshot({ path: info.outputPath(`couch-xray-${n}.png`) });
+    }
+
+    // Back to colour: it bursts off the foot into stuffing, springs and scraps, in slow motion at first.
+    await stepUntil(page, stage, 'data-state', 'burst');
+    await expect(stage).toHaveAttribute('data-xray', '0');
+    await expect(stage).toHaveAttribute('data-breaks', '3');
+    await expect(stage).toHaveAttribute('data-slowmo', '1');
+    await runClock(page, 100);
+    await page.screenshot({ path: info.outputPath('couch-burst.png') });
+    await runClock(page, 500);
     expect(await num(stage, 'stuffing')).toBeGreaterThan(50);
     await page.screenshot({ path: info.outputPath('couch-stuffing.png') });
 
     // It sews itself back together and the game is ready to play again.
-    await runClock(page, 3000);
+    await runClock(page, 3600);
     await expect(stage).toHaveAttribute('data-state', 'ready');
     await expect(stage).toHaveAttribute('data-gap', '0.50');
     await expect(stage).toHaveAttribute('data-kick', '0.00');

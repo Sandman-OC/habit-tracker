@@ -52,6 +52,8 @@ export type Cue =
   | 'step'
   | 'kick'
   | 'stuffing'
+  | 'lunge'
+  | 'beam-crack'
   | 'poof'
   | 'sweep'
   | 'sparkle'
@@ -636,6 +638,19 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
   kick(k, t) {
     k.noise('bandpass', 500, 3500, t, 0.3, 0.6, 2);
     k.osc('sawtooth', 220, 880, t, 0.25, 0.06);
+  },
+  lunge(k, t) {
+    // A short, low grab whoosh: cushion arms shooting out.
+    k.noise('bandpass', 250, 1400, t, 0.16, 0.45, 2);
+    k.osc('sine', 110, 70, t, 0.12, 0.25);
+  },
+  'beam-crack'(k, t) {
+    // Wood giving way under the x-ray: a sharp snap, a splintering crunch and a hollow thud.
+    k.noise('highpass', 4000, 1800, t, 0.05, 1);
+    k.osc('square', 2200, 300, t, 0.04, 0.3);
+    for (let i = 0; i < 10; i++) k.noise('bandpass', 900 + Math.random() * 3000, 500, t + 0.02 + Math.random() * 0.25, 0.05, 0.6, 4);
+    k.osc('triangle', 160, 55, t, 0.35, 0.9);
+    k.noise('lowpass', 900, 80, t, 0.3, 0.8);
   },
   stuffing(k, t) {
     // Soft, airy bursts: a pillow splitting rather than anything breaking.

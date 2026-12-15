@@ -552,27 +552,58 @@ play; the first tap unlocks sound. There is no score and no timer.
 1. You run right down a night street; the Wraith floats behind you at the
    left. Nothing moves until your first tap.
 2. Tap the left and right halves of the screen in turn. Each tap on the
-   other side from the last is a stride: a footstep sound and a leg swing.
-   The same side twice is a STUMBLE and moves you nowhere. The L and R pads
-   at the bottom light the side to tap next.
+   other side from the last is a stride: a footstep sound, a puff of dust
+   off the heel and the camera dipping on the footfall. The runner's knees
+   lift higher, the arms pump harder and the body leans further into the run
+   the faster you go, and the speed lines across the screen grow in number
+   and thickness with your pace. The same side twice is a STUMBLE: the
+   runner catches a toe, pitches forward with arms thrown out and recovers,
+   and it moves you nowhere. The L and R pads at the bottom light the side to
+   tap next.
 3. Speed follows your strides over the last second: 5 a second is full
    speed. Above half speed (more than 2.5 strides a second) the Wraith falls back;
-   below it, it gains, and its hands stretch out toward you. Standing still,
-   it catches you in 2 seconds: GRABBED, "Sit down. Just one more episode.",
-   and the run starts again.
+   below it, it gains, and its hands stretch out toward you. Its grabs come
+   every 1.4 seconds: the arms pull back and it leans away (the wind-up),
+   shoot out past their reach with a whoosh, then snap back. Only the gap
+   decides a catch. Its eyes widen, pupils shrinking, the faster you run.
+   Standing still, it catches you in 2 seconds: GRABBED, "Sit down. Just
+   one more episode.", and the run starts again.
 4. At 4 or more strides a second you are at top speed and the KICK meter
    fills. It drains twice as fast as it fills when you drop below, so one
    stumble costs a little, not the whole run. Hold top speed about
-   5 seconds and you leap into a **flying kick**: the Wraith lunges in to
-   meet you, the game freezes for 120 ms on a black-and-white impact frame,
-   a shockwave ripples out and the Wraith bursts into white stuffing,
-   cushion scraps and white sparks, with ドカッ ("doka", a heavy hit) and
-   ESCAPED. As chosen for every activity, there is no blood.
-5. About 3 seconds later it has sewn itself back together and the game waits
+   5 seconds and the meter is full: FLYING KICK, and a 0.4 second
+   slow-motion **wind-up** with the camera zooming in on the runner, who
+   turns and crouches as focus lines close in. Then the **leap**: the
+   Wraith lunges in to meet you and the foot goes into the middle of its
+   backrest.
+5. **Contact** lands a Finisher from the impact kit (eight impact frames,
+   the Wraith's outline in yellow, in a 720 ms freeze) with ドッ. Then the
+   **x-ray**: the screen turns deep blue-black, the camera closes on the
+   couch, its cushions go see-through and its inner wooden frame and springs
+   show white like bones. Three beats of 0.35 seconds follow, each with its
+   own pale blue impact frame of the bones, a punch toward the break, a
+   crunch and its sound word: the backrest's top beam cracks (バキッ), the
+   spine rail under the seat snaps in two (ボキッ), and the legs splinter
+   (メキャッ), cracks running along each beam and splinters flying. The world
+   stays frozen through all three.
+6. **Back to colour** in slow motion: the Wraith folds round the foot and
+   flies off, tumbling and shedding stuffing, springs and cushion scraps; a
+   huge white shockwave rolls out, the screen shakes hard, and ドガァァン
+   ("dogaan", a huge crash) and ESCAPED pop up. As chosen for every
+   activity, there is no blood: stuffing, springs, wood splinters and white
+   sparks.
+7. About 3 seconds later it has sewn itself back together and the game waits
    for your next tap to run again. ✕ goes back to tonight's list.
 
-The numbers live in `effects/walk/rules.ts`, the drawings of the sneaker,
-runner and Wraith in `drawings.ts`, and the game in `couch.ts`.
+The numbers live in `effects/walk/rules.ts`: the running rules, the lean and
+eye sizes by speed, the grab's wind-up, lunge and snap, and the kick's
+timings (wind-up, x-ray beats and what breaks on each). The drawings of the
+sneaker, runner, crouch, Wraith, its x-ray bones and its folded shape are in
+`drawings.ts`, and the game in `couch.ts`, which takes its freezes, impact
+frames and slow motion from the impact kit. Its stage reports the kit's
+attributes and its own: `data-state` (ready, running, caught, windup, kick,
+xray, burst), `data-trip`, `data-grab` and `data-grabs`, `data-zoom`,
+`data-xray` and `data-breaks`.
 
 ## Sparkle Sweep and Scrub Down
 
@@ -775,8 +806,9 @@ the game in `fry.ts`.
 
 `effects/impact.ts` is the freeze and impact-frame code every reworked game
 shares; Bug Fry was the first to use it, Craving Cutter, Résumé Shuriken,
-Scrub Down and Tag Team's Twin Wave use it too, and Strike the Slacker's
-punches are built on it.
+Scrub Down and Tag Team's Twin Wave use it too, Strike the Slacker's
+punches are built on it, and Couch Escape's kick uses it for its wind-up,
+contact and x-ray beats.
 
 - **Two clocks.** Real time is the browser's animation clock. World time is
   what a game moves its bugs, fists and sparks by: it stops in a freeze and
@@ -992,7 +1024,10 @@ Motion on, each shows its final picture straight away.
   slam bursts the Doomscroller, Couch Escape's run:
   alternating thumbs are strides and one thumb stumbles, 5 taps a second
   kick after about 5 seconds at top speed, 3 a second keep the Wraith back
-  but never kick, and standing still it catches you in 2 seconds,
+  but never kick, and standing still it catches you in 2 seconds; the
+  runner leans further and the Wraith's eyes open wider with speed, a grab
+  pulls back before it lunges and snaps back, and the x-ray breaks the
+  backrest beam, the spine rail and the legs one every 0.35 seconds,
   Sparkle Sweep's gold and extra lines, Scrub Down's wiping: one pass leaves grime, back and forth polishes,
   which patches count as clean, the bottle at 70% and not 69%, and the spray reaction's seven stages over
   about 15 seconds, Craving Cutter's rules: a swipe cuts
@@ -1071,9 +1106,12 @@ Motion on, each shows its final picture straight away.
   `walk.spec.ts` ticks walking and steps Stride Dash through its dash, stamp,
   30 MIN and DONE TONIGHT, takes the tick back, ticks it again and skips it
   with a tap. Then it plays Couch Escape with touch taps: one thumb stumbles
-  until the Wraith grabs you, alternating thumbs reach top speed and fill
-  the kick meter, and the flying kick bursts the Wraith into stuffing under
-  an impact frame before it comes back. At 4 AM the game closes.
+  and trips the runner until the Wraith, its grabs lunging, catches you;
+  alternating thumbs reach top speed and fill the kick meter; the wind-up
+  runs in slow motion with the camera zoomed in; the leap's contact lands a
+  Finisher of eight impact frames; the x-ray counts three breaks, each with
+  its own impact frame in the freeze (eleven in all); then the Wraith bursts
+  in colour into stuffing and comes back. At 4 AM the game closes.
   `clean.spec.ts` ticks clean spaces to meet its quota and past it and
   steps Sparkle Sweep through its dust, two strokes, sparkles and
   SPOTLESS, then plays Scrub Down with touch strokes: a tap wipes nothing,

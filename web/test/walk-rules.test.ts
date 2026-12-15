@@ -3,7 +3,22 @@
 // hold top speed for about 5 seconds and you leap into the flying kick.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newRun, sideOf, stepRun, tapRun, type Outcome, type Run, type Side } from '../src/effects/walk/rules.ts';
+import {
+  breaksAt,
+  eyeOpenOf,
+  grabSwing,
+  GRAB_WINDUP_S,
+  leanOf,
+  newRun,
+  sideOf,
+  stepRun,
+  tapRun,
+  XRAY_BREAKS,
+  XRAY_MS,
+  type Outcome,
+  type Run,
+  type Side,
+} from '../src/effects/walk/rules.ts';
 
 const FRAME = 1 / 60;
 
@@ -64,4 +79,33 @@ test('tapping one thumb fast is all stumbles: the Wraith still catches you', () 
 test('at top speed the Wraith falls back from where it started', () => {
   const { run } = play(4, 0.2);
   assert.ok(run.gap > 0.6, `gap ${run.gap}`);
+});
+
+// Intent (HAT-63 plan, part 6), for the captain's words "Walking game, better
+// animations, more inpact, xray freeze/impact frame where the couches "bones"
+// break when it's kicked, Make it over the top": the runner leans harder and
+// the Wraith's eyes widen as you speed up, its grabs wind up before they
+// lunge and snap back, and the kick's x-ray breaks the couch's frame in three
+// 0.35 s beats: backrest beam, spine rail, legs.
+
+test("the runner leans further into the run and the Wraith's eyes open wider as speed rises", () => {
+  assert.ok(leanOf(1) > leanOf(0.5) && leanOf(0.5) > leanOf(0), `lean ${leanOf(0)} ${leanOf(0.5)} ${leanOf(1)}`);
+  assert.ok(eyeOpenOf(1) > eyeOpenOf(0.5) && eyeOpenOf(0.5) > eyeOpenOf(0), `eyes ${eyeOpenOf(0)} ${eyeOpenOf(0.5)} ${eyeOpenOf(1)}`);
+});
+
+test('a grab pulls its arms back first, then lunges past its reach, then snaps back', () => {
+  const windup = grabSwing(GRAB_WINDUP_S * 0.9);
+  const lunge = grabSwing(GRAB_WINDUP_S + 0.099);
+  const after = grabSwing(1.0);
+  assert.equal(windup.beat, 'windup');
+  assert.ok(windup.swing < -0.3, `wind-up ${windup.swing}`);
+  assert.equal(lunge.beat, 'lunge');
+  assert.ok(lunge.swing > 0.4, `lunge ${lunge.swing}`);
+  assert.deepEqual(after, { beat: 'rest', swing: 0 });
+});
+
+test('the x-ray breaks the backrest beam, the spine rail and the legs, one every 0.35 s', () => {
+  assert.deepEqual(XRAY_BREAKS, ['backrest', 'spine', 'legs']);
+  assert.deepEqual([-1, 0, 349, 350, 699, 700, 1049].map(breaksAt), [0, 1, 1, 2, 2, 3, 3]);
+  assert.equal(XRAY_MS, 1050);
 });
