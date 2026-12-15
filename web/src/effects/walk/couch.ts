@@ -294,7 +294,7 @@ export async function startCouch(o: CouchOptions): Promise<CouchGame> {
     hitAt = { x: hitWraith.x, y: hitWraith.y - 40 * wraithScale };
     impact.hit(FINISHER_HIT, { at: hitAt, silhouette: wraithInk, tint: WALK_YELLOW });
     play('smash');
-    floatText('ドッ', Math.min(W * 0.2, 80), 0xffffff, 0x2a1840, W * 0.5, H * 0.24, 0.9, { jp: true, vy: 0, pop: 2, rot: -0.1 });
+    floatText('ドッ', Math.min(W * 0.2, 80), 0xffffff, 0x2a1840, W * 0.5, H * 0.24, 0.9, { jp: true, vy: 0, pop: 2, rot: -0.1, label: 'xray-word' });
   };
 
   /** One x-ray beat: the next part of the frame gives way. */
@@ -303,7 +303,7 @@ export async function startCouch(o: CouchOptions): Promise<CouchGame> {
     const b = BREAK_AT[breaks - 1]!;
     const at = { x: hitWraith.x + b.x * wraithScale, y: hitWraith.y + b.y * wraithScale };
     impact.hit(breaks === XRAY_BREAKS.length ? XRAY_LAST : XRAY_BEAT, { at, silhouette: bonesInk, tint: XRAY_TINT });
-    // One word a beat: each break's replaces the last.
+    // One word on screen at a time: each break's replaces the last, the contact's ドッ included.
     for (const fl of floaters.filter((x) => x.view.label === 'xray-word')) fl.age = fl.life;
     const size = Math.min(W * (0.12 + 0.015 * breaks), 50 + 6 * breaks);
     floatText(BREAK_WORD[breaks - 1]!, size, 0xe8f6ff, 0x0a2a6a, W * (0.3 + 0.2 * breaks), H * 0.17, 1.1, { jp: true, vy: -6, pop: 1.8, rot: breaks % 2 ? -0.14 : 0.12, label: 'xray-word' });
