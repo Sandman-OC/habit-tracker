@@ -1,14 +1,35 @@
 // Intent (HAT-20 plan, water piece): Tidal Burst prints GLASS n / T when the
 // water target is above one glass a night, and HYDRATED at the shipped target
-// of one; Tidal Cannon's stream, aimed by dragging, soaks the Drought Ghoul
-// only where it actually meets it. The end-to-end run plays the shipped
-// target of one; this covers a raised target, which the shipped database
-// does not use.
+// of one. The end-to-end run plays the shipped target of one; this covers a
+// raised target, which the shipped database does not use.
+//
+// Intent (HAT-63 plan, part 5, for the captain's "Toss bottles of water to a
+// man at the beach. He grows bigger and more muscly with each water bottle
+// toss. Men and women crowd near him the larger he gets. When you meet the
+// threshold, you win, and the man pukes the water out of his mouth, like a
+// violent water jet, pushing away and knocking back the ground around him
+// individually"): a toss that reaches his hands is caught and one flicked
+// wide lands in the sand; his drawing changes every third catch and the crowd
+// grows one per catch from the third, up to ten; the twelfth catch sets off
+// the jet; and the jet's sweep reaches each bystander exactly once, one by one.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDatabase } from '../../server/src/db.ts';
 import { createHabitService } from '../../server/src/service.ts';
-import { aimFrom, streamHit, waterLine } from '../src/effects/water/rules.ts';
+import {
+  angleTo,
+  crowdOf,
+  fills,
+  handsOf,
+  JET_S,
+  stageOf,
+  STAGES,
+  sweepAngle,
+  swept,
+  tossFromFlick,
+  tossOutcome,
+  waterLine,
+} from '../src/effects/water/rules.ts';
 
 const TEN_PM = new Date('2026-12-17T11:00:00.000Z');
 
@@ -31,11 +52,82 @@ test('at the shipped target of one glass, the tick prints HYDRATED', () => {
   assert.equal(waterLine(service.checkIn('tap', 'water').checkin), 'HYDRATED');
 });
 
-test('a stream aimed straight at the ghoul meets its near edge; one aimed beside it misses', () => {
-  const nozzle = { x: 200, y: 700 };
-  const belly = { x: 200, y: 400, r: 50 };
-  const hit = streamHit(nozzle, aimFrom(nozzle, { x: 200, y: 300 }), [belly]);
-  assert.deepEqual(hit && { x: Math.round(hit.x), y: Math.round(hit.y) }, { x: 200, y: 450 });
-  // Aimed at a point 100 to the side at the belly's height: the line passes about 95 from its centre, outside its 50 radius.
-  assert.equal(streamHit(nozzle, aimFrom(nozzle, { x: 300, y: 400 }), [belly]), null);
+test('a quick flick straight up reaches the skinny man’s raised hands and he catches it', () => {
+  // 150 phone units up in a tenth of a second: 1500 a second, the fastest toss.
+  const v = tossFromFlick(0, -150, 0.1);
+  assert.deepEqual(v, { vx: 0, vy: -1500 });
+  const out = tossOutcome(v!, handsOf(0));
+  assert.equal(out.kind, 'caught');
+  // His hands are at y 194 with 40 of reach either way: the bottle meets the lower edge, 234, on its way up.
+  assert.equal(out.x, 0 + 180);
+  assert.ok(out.y <= 234 && out.y > 228, `caught at y ${out.y}`);
+});
+
+test('a flick off to the side is a wide toss: it lands in the sand, kept on screen for its puff', () => {
+  // Up and about 16 degrees to the right, 1,456 a second: high enough, but some 144 right of his hands, past his reach of 80.
+  const out = tossOutcome(tossFromFlick(40, -140, 0.1)!, handsOf(0));
+  assert.equal(out.kind, 'wide');
+  assert.equal(out.y, 540);
+  assert.equal(out.x, 336);
+});
+
+test('a weak flick falls short in the sand in front of him', () => {
+  // 600 a second is raised to the slowest toss, 800, which climbs only 800² / (2 × 1400) ≈ 229 units: to y 411, under his hands at 194.
+  const out = tossOutcome(tossFromFlick(0, -60, 0.1)!, handsOf(0));
+  assert.equal(out.kind, 'wide');
+  assert.equal(out.x, 180);
+});
+
+test('a tap, a slow drag or a downward flick tosses nothing', () => {
+  assert.equal(tossFromFlick(2, -3, 0.1), null);
+  assert.equal(tossFromFlick(0, -20, 0.2), null);
+  assert.equal(tossFromFlick(10, 150, 0.1), null);
+});
+
+test('his drawing changes at the 3rd, 6th and 9th catch, and the crowd grows one a catch from the 3rd up to ten', () => {
+  const catches = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  assert.deepEqual(
+    catches.map((c) => STAGES[stageOf(c)]),
+    ['skinny', 'skinny', 'skinny', 'fit', 'fit', 'fit', 'buff', 'buff', 'buff', 'huge', 'huge', 'huge', 'huge'],
+  );
+  assert.deepEqual(
+    catches.map(crowdOf),
+    [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  );
+});
+
+test('the twelfth catch fills him and sets off the jet; the eleventh does not', () => {
+  assert.equal(fills(11), false);
+  assert.equal(fills(12), true);
+});
+
+test('the jet’s sweep, stepped at 60 frames a second, knocks each of ten bystanders back exactly once, left to right', () => {
+  // His mouth over a crowd of ten standing on the sand either side of him, as the game lays them out at twelve catches.
+  const mouth = { x: 180, y: 215 };
+  const people = [
+    { x: 120, y: 400 },
+    { x: 240, y: 400 },
+    { x: 85, y: 415 },
+    { x: 275, y: 415 },
+    { x: 50, y: 395 },
+    { x: 310, y: 395 },
+    { x: 20, y: 420 },
+    { x: 340, y: 420 },
+    { x: 150, y: 440 },
+    { x: 210, y: 440 },
+  ];
+  const angles = people.map((p) => angleTo(mouth, p));
+  const done = new Set<number>();
+  const order: number[] = [];
+  let last = sweepAngle(0);
+  for (let t = 0; t <= JET_S + 0.1; t += 1 / 60) {
+    const a = sweepAngle(t);
+    const hit = swept(last, a, angles, done);
+    // One by one: never two people in the same frame.
+    assert.ok(hit.length <= 1, `frame at ${t.toFixed(2)} s hit ${hit.length}`);
+    order.push(...hit);
+    last = a;
+  }
+  // Leftmost first (x 20, 50, 85, 120, 150), then across to the right (210, 240, 275, 310, 340); the swing back hits nobody again.
+  assert.deepEqual(order, [6, 4, 2, 0, 8, 9, 1, 3, 5, 7]);
 });

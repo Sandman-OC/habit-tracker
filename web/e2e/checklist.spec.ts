@@ -11,7 +11,7 @@
 // data": tapping a ticked switch takes back tonight's last tick and removes
 // its row; rows where a tap adds another tick get a separate minus. Each
 // habit plays its own effect and unlocks its own activity: water plays Tidal
-// Burst and unlocks Tidal Cannon, 30 minutes walking plays Stride Dash and
+// Burst and unlocks Hydro Hunk, 30 minutes walking plays Stride Dash and
 // unlocks Couch Escape, gym plays Iron Drop, friends plays Squad Up and
 // unlocks Tag Team, sleep plays Full Recharge and unlocks Lights Out, clean
 // spaces plays Sparkle Sweep and unlocks Scrub Down, eat within diet plays

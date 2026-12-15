@@ -2,10 +2,10 @@ import type { ComponentType } from 'react';
 import type { TierStatus } from '@habit/shared';
 import type { HabitToday } from './api.ts';
 import { BugFryScreen } from './components/BugFryScreen.tsx';
-import { CannonScreen } from './components/CannonScreen.tsx';
 import { CouchScreen } from './components/CouchScreen.tsx';
 import { CutterScreen } from './components/CutterScreen.tsx';
 import { FightScreen } from './components/FightScreen.tsx';
+import { HydroScreen } from './components/HydroScreen.tsx';
 import { ShurikenScreen } from './components/ShurikenScreen.tsx';
 import { IronSlamScreen } from './components/IronSlamScreen.tsx';
 import { TagTeamScreen } from './components/TagTeamScreen.tsx';
@@ -36,7 +36,8 @@ export const ACTIVITIES: Record<string, ActivityEntry> = {
   'strike-the-slacker': { name: 'Strike the Slacker', Screen: FightScreen },
   'resume-shuriken': { name: 'Résumé Shuriken', Screen: ShurikenScreen },
   'iron-slam': { name: 'Iron Slam', Screen: IronSlamScreen },
-  'tidal-cannon': { name: 'Tidal Cannon', Screen: CannonScreen },
+  // The slug keeps its first game's name, so the server and saved habits stay as they are.
+  'tidal-cannon': { name: 'Hydro Hunk', Screen: HydroScreen },
   'tag-team': { name: 'Tag Team', Screen: TagTeamScreen },
   'lights-out': { name: 'Lights Out', Screen: LightsOutScreen },
   'couch-escape': { name: 'Couch Escape', Screen: CouchScreen },

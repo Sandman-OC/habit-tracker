@@ -38,6 +38,9 @@ export type Cue =
   | 'splash'
   | 'bubbles'
   | 'glug'
+  | 'gurgle'
+  | 'cough'
+  | 'crumple'
   | 'clap'
   | 'cheer'
   | 'hush'
@@ -181,8 +184,8 @@ export class Sound {
   }
 
   /**
-   * Starts the water cannon's hiss: looped noise through a band-pass whose
-   * pitch set() raises as pressure builds. Runs beside play() and layer():
+   * Starts a water jet's hiss: looped noise through a band-pass whose pitch
+   * set() raises, 0 to 1. Runs beside play() and layer():
    * stop() on the Sound does not end it, only the Loop's own stop().
    */
   spray(): Loop {
@@ -573,6 +576,19 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
   },
   glug(k, t) {
     k.osc('sine', 340, 110, t, 0.13, 0.35);
+  },
+  // Hydro Hunk: his stomach churning before the jet, his coughs after it and a bottle crushed in his fist.
+  gurgle(k, t) {
+    for (let i = 0; i < 5; i++) k.osc('sine', 90 + i * 14, 50 + i * 9, t + i * 0.09, 0.16, 0.55);
+    k.noise('lowpass', 500, 120, t, 0.5, 0.35);
+  },
+  cough(k, t) {
+    k.noise('bandpass', 900, 500, t, 0.12, 0.8, 1.5);
+    k.osc('sawtooth', 180, 120, t, 0.1, 0.12);
+    k.noise('bandpass', 700, 400, t + 0.16, 0.1, 0.5, 1.5);
+  },
+  crumple(k, t) {
+    for (let i = 0; i < 4; i++) k.noise('highpass', 3500, 2000, t + i * 0.035 + Math.random() * 0.02, 0.05, 0.6);
   },
   // Squad Up and Tag Team: a high-five's slap and the squad's cheer.
   clap(k, t) {
