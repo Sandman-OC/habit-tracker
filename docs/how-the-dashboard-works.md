@@ -64,6 +64,8 @@ the page on every save and passes `/api` calls to the server.
 A streak of 0 has nothing to lose, so its flame stays grey and it never shows
 STREAK IN DANGER. The screen reads the server again every 30 seconds and
 whenever you switch back to it, so a chat check-in appears without a reload.
+When two reads overlap, only the newest one's answer is shown, so an older
+answer arriving late cannot bring back a night that 4 AM has ended.
 
 ## Tonight's checklist
 
@@ -1111,7 +1113,8 @@ Motion on, each shows its final picture straight away.
   runs in slow motion with the camera zoomed in; the leap's contact lands a
   Finisher of eight impact frames; the x-ray counts three breaks, each with
   its own impact frame in the freeze (eleven in all); then the Wraith bursts
-  in colour into stuffing and comes back. At 4 AM the game closes.
+  in colour into stuffing and comes back. At 4 AM the game closes, and an
+  older read of the server answering late does not bring it back.
   `clean.spec.ts` ticks clean spaces to meet its quota and past it and
   steps Sparkle Sweep through its dust, two strokes, sparkles and
   SPOTLESS, then plays Scrub Down with touch strokes: a tap wipes nothing,
