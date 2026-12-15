@@ -74,7 +74,10 @@ export type Cue =
   | 'untangle'
   | 'chop'
   | 'shing'
-  | 'lid';
+  | 'lid'
+  | 'impact-light'
+  | 'impact-heavy'
+  | 'impact-finisher';
 
 /** A sound that runs until stopped, such as a hose's hiss; set() bends it, 0 to 1. */
 export interface Loop {
@@ -555,6 +558,26 @@ const SYNTHS: Record<Cue, (k: Kit, t: number) => void> = {
     k.osc('sawtooth', 220, 880, t, 0.12, 0.25);
     k.noise('highpass', 6000, 3000, t, 0.05, 0.9);
     for (const f of [523.25, 659.25, 783.99, 1046.5]) k.osc('triangle', f, f, t + 0.1, 0.9, 0.11);
+  },
+  // The impact kit's three weights (impact.ts): a deep boom under a sharp crack, heavier and longer each step up.
+  'impact-light'(k, t) {
+    k.noise('highpass', 3500, 1500, t, 0.06, 0.9);
+    k.osc('sine', 150, 50, t, 0.3, 0.8);
+  },
+  'impact-heavy'(k, t) {
+    k.noise('highpass', 3000, 1000, t, 0.1, 1);
+    k.osc('square', 1600, 180, t, 0.06, 0.3);
+    k.osc('sine', 120, 32, t, 0.75, 1);
+    k.noise('lowpass', 2500, 90, t, 0.5, 0.9);
+  },
+  'impact-finisher'(k, t) {
+    k.noise('highpass', 2500, 700, t, 0.16, 1);
+    k.osc('square', 1400, 120, t, 0.1, 0.35);
+    k.osc('sine', 100, 22, t, 1.8, 1);
+    k.osc('triangle', 60, 20, t, 1.6, 0.8);
+    k.noise('lowpass', 2000, 50, t, 1.4, 1, 2);
+    // A second, lower boom at 720 ms, as the Finisher's freeze lets go.
+    k.osc('sine', 80, 25, t + 0.72, 1.2, 0.9);
   },
   // Knife Rush and Prep Rhythm: a blade on a board, the blade's ring, a box lid.
   chop(k, t) {

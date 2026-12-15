@@ -1,7 +1,8 @@
 import { Container, Graphics } from 'pixi.js';
-import { bigText, clamp, easeOutBack, getPixi, HEAVY, JAPANESE, lerp, verticalGradient } from '../kit.ts';
+import { bigText, clamp, easeOut, easeOutBack, getPixi, HEAVY, JAPANESE, lerp, verticalGradient } from '../kit.ts';
+import { createImpact, FINISHER_HIT, HEAVY_HIT, LIGHT_HIT } from '../impact.ts';
 import type { Sound } from '../sound.ts';
-import { drawBug, drawFlames, drawWok } from './art.ts';
+import { drawBug, drawBugInk, drawFlames, drawWok, drawWokInk } from './art.ts';
 import { bugAt, BUGS_TO_UNTANGLE, FLICK_S, flickAt, MAX_BUGS, morphOf, REKNOT_S, SNAP_HOLD_S, SPAWN_EVERY_S, STRANDS, strandShape, type Point, type TangleBox } from './rules.ts';
 
 /**
@@ -10,6 +11,12 @@ import { bugAt, BUGS_TO_UNTANGLE, FLICK_S, flickAt, MAX_BUGS, morphOf, REKNOT_S,
  * wok at the bottom, where it fries. Each bug fried pulls one strand loose;
  * the twelfth snaps the whole tangle into straight lines of code with a
  * flash. A couple of seconds later it knots up again. No score, no timer.
+ *
+ * Every hit lands through the impact kit (impact.ts): a tap on a bug is a
+ * Light hit, a bug landing in the wok a Heavy one with a flame column, and
+ * the twelfth a Finisher whose slow motion whips the strands straight.
+ * Bugs, flicks, strands, flames and sparks move on the kit's world time, so
+ * they stop in a freeze; words and the white flash move on real time.
  *
  * Time comes from requestAnimationFrame's clock, as in the other games, so
  * a test that controls the page clock can step it frame by frame.
@@ -24,6 +31,9 @@ export interface FryOptions {
 export interface Fry {
   stop(): void;
 }
+
+/** World seconds the flame column stands over the wok after a bug lands. */
+const COLUMN_S = 0.7;
 
 /** Noodle colours with a tint of code syntax highlighting, strand by strand. */
 const STRAND_COLOURS = [0xffe7a0, 0xc8ff9e, 0xffd0ec, 0xa8e8ff, 0xfff3c4, 0xffc38a] as const;
@@ -99,7 +109,9 @@ export async function startFry(o: FryOptions): Promise<Fry> {
   const words = new Container();
   const hud = new Container();
   scene.addChild(back, tangle, face, flames, wokG, bugLayer, fx);
-  stage.addChild(scene, flash, words, hud);
+  const impact = createImpact({ host, scene, W, H, sound });
+  // Words and the HUD stay over the impact frames, readable through a freeze.
+  stage.addChild(scene, impact.layer, flash, words, hud);
 
   // A night-time code editor: dark purple, faint lines of code in the background.
   back.addChild(
@@ -137,10 +149,12 @@ export async function startFry(o: FryOptions): Promise<Fry> {
   let friedEver = 0;
   let misses = 0;
   let world = 0;
-  let shake = 0;
   let holdLeft = 0;
   let spawnIn = 0.4;
   let flareLeft = 0;
+  let columnLeft = 0;
+  let snapFxPending = false;
+  let inked: unknown = null;
   let nextId = 1;
   let look: Point = { x: W / 2, y: H * 0.6 };
   let stopped = false;
@@ -196,15 +210,42 @@ export async function startFry(o: FryOptions): Promise<Fry> {
     });
   };
 
+  /** The tangle's strands as they stand, in one colour: the Finisher's silhouette. */
+  const tangleInk = (g: Graphics, colour: number) => {
+    for (let i = 0; i < STRANDS; i++) {
+      strandShape(i, morphs[i]!, box).forEach((p, j) => (j === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
+      g.stroke({ width: 8 * k, color: colour, cap: 'round', join: 'round' });
+    }
+  };
+
+  /** The wok with the flame column rising out of it, in one colour: the Heavy hit's silhouette. */
+  const wokInk = (g: Graphics, colour: number) => {
+    drawWokInk(g, wok.x, wok.y, ww, colour);
+    const cw = ww * 0.16;
+    g.moveTo(mouth.x - cw, wok.y)
+      .quadraticCurveTo(mouth.x - cw * 1.4, wok.y - ww * 0.7, mouth.x, wok.y - ww * 1.35)
+      .quadraticCurveTo(mouth.x + cw * 1.4, wok.y - ww * 0.7, mouth.x + cw, wok.y)
+      .closePath()
+      .fill(colour);
+  };
+
   const fry = (b: Bug) => {
-    flareLeft = 0.4;
-    spawnBits(mouth.x, mouth.y - ww * 0.05, 18, { v0: 160, v1: 420, colours: [0xffffff, 0xfff6d0], r0: 1.2, r1: 2.4, gravity: 300, life: 0.45, shape: 'spark', up: true });
-    spawnBits(mouth.x, mouth.y - ww * 0.1, 6, { v0: 30, v1: 70, colours: [0xffffff], r0: 8, r1: 14, gravity: -40, life: 0.9, shape: 'puff', up: true });
-    floatText('ジュッ', Math.min(W * 0.09, 34), 0xffffff, 0x6a1fd0, mouth.x + (Math.random() - 0.5) * ww * 0.5, wok.y - ww * 0.45, 0.8, { jp: true });
-    sound.layer([{ cue: 'fry', at: 0 }]);
-    shake = Math.max(shake, 4);
     b.g.destroy();
     bugs.splice(bugs.indexOf(b), 1);
+    const last = phase === 'playing' && fried + 1 >= BUGS_TO_UNTANGLE;
+    // The twelfth's landing is the Finisher alone (snap below), not a Heavy hit cut short by it.
+    if (!last) {
+      flareLeft = 0.4;
+      columnLeft = COLUMN_S;
+      impact.hit(HEAVY_HIT, { at: { x: mouth.x, y: mouth.y - ww * 0.1 }, silhouette: wokInk });
+      spawnBits(mouth.x, mouth.y - ww * 0.05, 36, { v0: 220, v1: 640, colours: [0xffffff, 0xfff6d0], r0: 1.4, r1: 3, gravity: 300, life: 0.6, shape: 'spark', up: true });
+      spawnBits(mouth.x, mouth.y - ww * 0.1, 10, { v0: 30, v1: 90, colours: [0xffffff], r0: 9, r1: 18, gravity: -40, life: 1.1, shape: 'puff', up: true });
+      floatText('ジュワァッ', Math.min(W * 0.15, 60), 0xffffff, 0x6a1fd0, mouth.x + (Math.random() - 0.5) * ww * 0.3, wok.y - ww * 0.85, 1.1, { jp: true, pop: 2.2 });
+      sound.layer([
+        { cue: 'fry', at: 0 },
+        { cue: 'sizzle', at: 40 },
+      ]);
+    }
     if (phase !== 'playing') return;
     fried++;
     friedEver++;
@@ -215,32 +256,41 @@ export async function startFry(o: FryOptions): Promise<Fry> {
     phase = 'snapped';
     snaps++;
     holdLeft = SNAP_HOLD_S;
-    flash.alpha = 1;
-    shake = Math.max(shake, 14);
-    sound.layer([
-      { cue: 'untangle', at: 0 },
-      { cue: 'boom', at: 0 },
-    ]);
-    // Every bug still crawling pops into white sparks and paper scraps.
+    flareLeft = 0.4;
+    impact.hit(FINISHER_HIT, { at: { x: box.cx, y: box.cy }, silhouette: tangleInk, tint: 0xffd34d });
+    // The twang lands as the freeze lets go and the strands start to whip.
+    sound.layer([{ cue: 'untangle', at: FINISHER_HIT.freezeMs }]);
+    snapFxPending = true;
+    // Every bug still crawling pops into white sparks and paper scraps, held still by the freeze.
     for (const b of bugs.filter((q) => !q.flying)) {
       spawnBits(b.x, b.y, 10, { v0: 80, v1: 260, colours: [0xffffff, 0xf4efe2, 0xd7b8ff], r0: 2, r1: 4, gravity: 500, life: 0.9, shape: 'scrap' });
       b.g.destroy();
       bugs.splice(bugs.indexOf(b), 1);
     }
-    spawnBits(box.cx, box.cy, 40, { v0: 200, v1: 620, colours: [0xffffff, 0xfff6d0], r0: 1.5, r1: 3, gravity: 0, life: 0.5, shape: 'spark' });
-    floatText('スパッ', Math.min(W * 0.17, 66), 0xffffff, 0x6a1fd0, W / 2, box.cy - box.r * 0.2, 1.6, { jp: true, vy: -10, pop: 1.8, rot: -0.1 });
-    floatText('UNTANGLED', Math.min(W * 0.075, 30), 0xffd34d, 0x3a0d6b, W / 2, box.cy + box.r * 0.55, 1.8, { vy: -6, pop: 1.5, rot: 0 });
+  };
+
+  /** The snap's flash, burst and words, once the Finisher's freeze lets go. */
+  const snapFx = () => {
+    flash.alpha = 1;
+    spawnBits(box.cx, box.cy, 60, { v0: 200, v1: 700, colours: [0xffffff, 0xfff6d0], r0: 1.5, r1: 3.2, gravity: 0, life: 0.6, shape: 'spark' });
+    floatText('スパッ', Math.min(W * 0.17, 66), 0xffffff, 0x6a1fd0, W / 2, box.cy - box.r * 0.2, 2.2, { jp: true, vy: -10, pop: 2.2, rot: -0.1 });
+    floatText('UNTANGLED', Math.min(W * 0.075, 30), 0xffd34d, 0x3a0d6b, W / 2, box.cy + box.r * 0.55, 2.4, { vy: -6, pop: 1.6, rot: 0 });
   };
 
   // ---- Input: a tap on a bug flicks it into the wok ----
   const onDown = (e: PointerEvent) => {
     const r = host.getBoundingClientRect();
-    const p = { x: e.clientX - r.left, y: e.clientY - r.top };
+    // Into the scene's own coordinates, through the camera punch and shake.
+    const local = scene.toLocal({ x: e.clientX - r.left, y: e.clientY - r.top });
+    const p = { x: local.x, y: local.y };
     look = p;
     const hit = phase === 'playing' ? bugAt(p, bugs.filter((b) => !b.flying)) : null;
     if (hit) {
+      // The freeze holds the bug where it was caught; the flick starts as world time moves again.
       hit.flying = { from: { x: hit.x, y: hit.y }, age: 0 };
-      spawnBits(p.x, p.y, 8, { v0: 120, v1: 300, colours: [0xffffff], r0: 1.2, r1: 2.2, gravity: 0, life: 0.25, shape: 'spark' });
+      const turn = hit.g.rotation;
+      impact.hit(LIGHT_HIT, { at: { x: hit.x, y: hit.y }, silhouette: (g, colour) => drawBugInk(g, hit.x, hit.y, bugR * 1.4, turn, colour) });
+      spawnBits(hit.x, hit.y, 14, { v0: 140, v1: 380, colours: [0xffffff], r0: 1.2, r1: 2.4, gravity: 0, life: 0.3, shape: 'spark' });
       sound.layer([{ cue: 'flick', at: 0 }]);
     } else {
       misses++;
@@ -253,13 +303,20 @@ export async function startFry(o: FryOptions): Promise<Fry> {
   };
   host.addEventListener('pointerdown', onDown);
 
-  let last = performance.now();
   let raf = 0;
   const frame = () => {
-    const now = performance.now();
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
+    const f = impact.update(performance.now());
+    const dt = Math.min(0.05, f.worldMs / 1000);
+    const realDt = Math.min(0.1, f.realMs / 1000);
     world += dt;
+    if (f.ink !== inked) {
+      scene.filters = f.ink ? [f.ink] : [];
+      inked = f.ink;
+    }
+    if (snapFxPending && !impact.frozen()) {
+      snapFxPending = false;
+      snapFx();
+    }
 
     // ---- Phases: straight code holds, then knots back up ----
     if (phase === 'snapped') {
@@ -360,8 +417,11 @@ export async function startFry(o: FryOptions): Promise<Fry> {
 
     // ---- The wok's flames, roaring up for a moment when a bug lands ----
     flareLeft = Math.max(0, flareLeft - dt);
+    columnLeft = Math.max(0, columnLeft - dt);
     flames.clear();
     drawFlames(flames, wok.x, wok.y, ww, world, 0.8 + flareLeft * 3.5);
+    // A Heavy landing's flame column: a narrow, tall burst that sinks back into the wok.
+    if (columnLeft > 0) drawFlames(flames, mouth.x, wok.y, ww * 0.42, world, 1 + 8 * easeOut(columnLeft / COLUMN_S));
 
     // ---- Sparks, scraps, steam and words ----
     for (let i = bits.length - 1; i >= 0; i--) {
@@ -380,19 +440,19 @@ export async function startFry(o: FryOptions): Promise<Fry> {
       b.g.alpha = clamp(1 - (b.age / b.life - 0.6) / 0.4);
     }
     for (let i = floaters.length - 1; i >= 0; i--) {
-      const f = floaters[i]!;
-      f.age += dt;
-      const p = f.age / f.life;
+      const fl = floaters[i]!;
+      fl.age += realDt;
+      const p = fl.age / fl.life;
       if (p >= 1) {
-        f.view.destroy({ children: true });
+        fl.view.destroy({ children: true });
         floaters.splice(i, 1);
         continue;
       }
-      f.view.y += f.vy * dt;
-      f.view.scale.set(p < 0.15 ? lerp(f.pop, 1, easeOutBack(p / 0.15)) : 1);
-      f.view.alpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+      fl.view.y += fl.vy * realDt;
+      fl.view.scale.set(p < 0.15 ? lerp(fl.pop, 1, easeOutBack(p / 0.15)) : 1);
+      fl.view.alpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
     }
-    flash.alpha = Math.max(0, flash.alpha - dt * 3.5);
+    flash.alpha = Math.max(0, flash.alpha - realDt * 3.5);
 
     // ---- HUD: one pip per strand, lit as it comes loose ----
     pips.clear();
@@ -404,10 +464,6 @@ export async function startFry(o: FryOptions): Promise<Fry> {
     hint.visible = friedEver === 0 && phase === 'playing';
     hint.alpha = 0.6 + 0.4 * Math.sin(world * 4);
 
-    const sx = (Math.random() * 2 - 1) * shake;
-    const sy = (Math.random() * 2 - 1) * shake * 0.8;
-    shake = Math.max(0, shake - dt * 60);
-    stage.position.set(sx, sy);
     app.render();
 
     const crawling = bugs.filter((b) => !b.flying);
@@ -416,7 +472,11 @@ export async function startFry(o: FryOptions): Promise<Fry> {
     host.dataset.untangled = String(snaps);
     host.dataset.bugs = String(crawling.length);
     host.dataset.flying = String(bugs.length - crawling.length);
-    host.dataset.bugsAt = crawling.map((b) => `${Math.round(b.x)},${Math.round(b.y)}`).join(' ');
+    // Where each bug shows on screen, through the camera punch, so a test taps what a player sees.
+    host.dataset.bugsAt = crawling
+      .map((b) => scene.toGlobal({ x: b.x, y: b.y }))
+      .map((q) => `${Math.round(q.x)},${Math.round(q.y)}`)
+      .join(' ');
     host.dataset.straight = straightness.toFixed(2);
     host.dataset.flare = flareLeft > 0 ? '1' : '0';
     host.dataset.misses = String(misses);

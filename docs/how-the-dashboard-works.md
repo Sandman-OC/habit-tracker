@@ -618,20 +618,70 @@ Spaghetti Code, a knotted tangle of noodle-like code lines with angry eyes
 timer.
 
 1. Tap **COOK**. Bugs crawl out of the tangle, up to four at a time.
-2. Tap a bug to flick it. It arcs through the air into the flaming wok at
-   the bottom, which flares with ジュッ ("ju", a short sizzle), white sparks
-   and steam. A tap that misses every bug shows a ring and flicks nothing.
-3. Each bug fried pulls one of the tangle's twelve strands loose, and one of
-   the twelve pips under the title lights.
-4. The twelfth snaps the whole tangle into straight, indented lines of code
-   with a white flash, スパッ ("supa", a clean cut) and UNTANGLED. Bugs
-   still crawling pop into white sparks and paper scraps. As chosen for
-   every activity, there is no blood.
-5. About 2.4 seconds later it knots up again and the bugs come back. Play
+2. Tap a bug and the game lands a Light hit on it (see the impact kit
+   below): everything freezes for 120 ms on two impact frames, the bug's
+   white outline on black with white rays, then the negative, and the camera
+   punches in. Then the bug arcs through the air into the flaming wok at the
+   bottom. A tap that misses every bug shows a ring, flicks nothing and lands
+   no hit.
+3. The bug landing in the wok is a Heavy hit: a 320 ms freeze on four impact
+   frames (the wok and a flame column in outline, then the scene itself in
+   pure black and white), a bigger ジュワァッ ("juwaa", a loud sizzle), a
+   column of flame shooting up out of the wok, a hard shake, white sparks and
+   steam. Each bug fried pulls one of the tangle's twelve strands loose, and
+   one of the twelve pips under the title lights.
+4. The twelfth is the Finisher: a 720 ms freeze on eight impact frames, one
+   of them the tangle in gold on black, then 1.5 seconds of slow motion in
+   which the strands whip into straight, indented lines of code with a white
+   flash, スパッ ("supa", a clean cut) and UNTANGLED. Bugs still crawling pop
+   into white sparks and paper scraps. As chosen for every activity, there is
+   no blood.
+5. About 4 seconds later it knots up again and the bugs come back. Play
    as often as you like; ✕ goes back to tonight's list.
 
 The numbers live in `effects/cook/rules.ts`, the wok, flames and bug
-drawings in `art.ts`, and the game in `fry.ts`.
+drawings (and their one-colour outlines for impact frames) in `art.ts`, and
+the game in `fry.ts`.
+
+### The impact kit
+
+`effects/impact.ts` is the freeze and impact-frame code every reworked game
+shares; Bug Fry is the first to use it.
+
+- **Two clocks.** Real time is the browser's animation clock. World time is
+  what a game moves its bugs, fists and sparks by: it stops in a freeze and
+  runs at a fraction of its speed in slow motion. `GameClock` turns one into
+  the other. Impact frames, the camera punch and the shake run on real time,
+  so they play through a freeze; words such as ジュワァッ do too, so they
+  stay readable.
+- **Impact frames held by time.** A frame is chosen by how long ago the hit
+  landed, not by counting screen refreshes, so a 120 Hz iPhone shows each one
+  as long as a 60 Hz screen does. Each frame has one of four looks: a black
+  sheet with white rays from the hit point and the struck thing's white
+  outline; its negative; the scene itself pushed to pure black and white
+  (`inkMatrix` in `kit.ts`) with white rays; and a one-colour outline on
+  black, for tier colours and x-rays.
+- **Presets.**
+
+  | Preset | Impact frames | Freeze | Then |
+  | --- | --- | --- | --- |
+  | Light | 2 of 60 ms | 120 ms | - |
+  | Heavy | 4 of 80 ms | 320 ms | - |
+  | Finisher | 8 of 90 ms | 720 ms | 1.5 s at 0.2 speed |
+
+  A weaker hit that lands while a stronger one is still frozen or slowed is
+  left out, so a stray tap never cuts a Finisher short.
+- **Camera punch and shake.** Each hit zooms the scene toward the hit point,
+  holds it through the freeze and eases back; the pull toward the middle
+  never uncovers the screen's edge. The shake starts at the preset's size
+  and dies away.
+- **Sound.** Each preset plays its own boom from `sound.ts`
+  (`impact-light`, `impact-heavy`, `impact-finisher`): a deep boom under a
+  sharp crack, heavier and longer each step up.
+- **For tests**, the game's stage reports `data-hitstop` (1 in a freeze),
+  `data-slowmo` (1 in slow motion), `data-impact` (the look showing, or
+  empty), `data-impact-frames` (impact frames shown so far) and
+  `data-impact-hit` (the last preset: light, heavy or finisher).
 
 ## Knife Rush and Prep Rhythm
 
@@ -793,7 +843,10 @@ Motion on, each shows its final picture straight away.
   sideways, a lob lands where it was aimed, and the tenth cut deflates the
   Craving, Bug Fry's rules: a tap catches the
   nearest bug within a finger's reach, a flicked bug lands in the wok, each
-  fried bug loosens one strand and the twelfth straightens them all,
+  fried bug loosens one strand and the twelfth straightens them all, the
+  impact kit's clock: which impact frame shows at a given time for Light,
+  Heavy and Finisher at 60 and 120 steps a second, world time standing still
+  in a freeze and moving at 0.2 speed in the Finisher's slow motion,
   Prep Rhythm's rules: a tap's timing window, a miss emptying the box,
   and a gold box hitting three times as hard (two food preps take the
   goblin down in 8 clean chops, none in 24), and the data page's chart
@@ -865,8 +918,10 @@ Motion on, each shows its final picture straight away.
   the Craving, and it puffs back up and throws again.
   `cook.spec.ts` ticks softdev and steps Let Him Cook through its drop,
   impact frame, toss, flare, COOKING and DONE TONIGHT, skips it with a tap,
-  then plays Bug Fry with touch taps: a miss, a bug flicked into the wok,
-  twelve fried until the tangle snaps straight, and it knotting up again.
+  then plays Bug Fry with touch taps: a miss that lands no hit, a bug tap
+  freezing on 2 impact frames before the flick, its landing in the wok
+  freezing on 4 with the flame column, twelve fried until the Finisher's 8
+  frames and slow motion snap the tangle straight, and it knotting up again.
   `prep.spec.ts` ticks food prep to meet its quota and past it (Knife Rush's five cuts,
   slices, PREPPED, QUOTA MET and OPTIONAL EXTRA, and a tap to skip), then
   plays Prep Rhythm by finger taps: an off-beat tap and a vegetable let past
@@ -900,6 +955,7 @@ web/src/components/           the screen's parts
 web/src/effects/plan.ts       which layers and how long
 web/src/effects/stage.ts      the PixiJS drawing of every layer
 web/src/effects/kit.ts        the shared PixiJS app, easing and text helpers
+web/src/effects/impact.ts     the impact kit: freeze, slow motion, impact frames, camera punch, shake
 web/src/effects/registry.ts   which effect each habit's tick plays
 web/src/effects/overlay.ts    the timeline runner for the checklist's effects
 web/src/effects/burst.ts      the colour burst and FULL CLEAR

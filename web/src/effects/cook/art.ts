@@ -76,3 +76,37 @@ export function drawBug(g: Graphics, r: number, step: number) {
   g.circle(-r * 0.3, -r * 0.1, r * 0.14).fill(0x0b3b1f);
   g.circle(r * 0.32, r * 0.35, r * 0.12).fill(0x0b3b1f);
 }
+
+/** The wok's outline in one colour, around the middle of its rim at (x, y): an impact frame's silhouette. */
+export function drawWokInk(g: Graphics, x: number, y: number, w: number, colour: number) {
+  const h = w * 0.36;
+  g.moveTo(x - w / 2, y)
+    .bezierCurveTo(x - w * 0.42, y + h * 1.05, x + w * 0.42, y + h * 1.05, x + w / 2, y)
+    .closePath()
+    .fill(colour);
+  g.rect(x - w * 0.53, y - w * 0.025, w * 1.06, w * 0.05).fill(colour);
+  g.rect(x + w * 0.5, y - w * 0.02, w * 0.32, w * 0.045).fill(colour);
+}
+
+/** A bug's outline in one colour at (x, y), turned by `rotation`: an impact frame's silhouette. */
+export function drawBugInk(g: Graphics, x: number, y: number, r: number, rotation: number, colour: number) {
+  const c = Math.cos(rotation);
+  const s = Math.sin(rotation);
+  const at = (px: number, py: number): [number, number] => [x + px * c - py * s, y + px * s + py * c];
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      const ly = -r * 0.45 + j * r * 0.45;
+      g.moveTo(...at(side * r * 0.5, ly)).lineTo(...at(side * r * 1.35, ly - r * 0.1));
+    }
+    g.moveTo(...at(side * r * 0.2, -r * 0.95)).lineTo(...at(side * r * 0.7, -r * 1.6));
+  }
+  g.stroke({ width: Math.max(2, r * 0.2), color: colour, cap: 'round' });
+  g.circle(...at(0, -r * 0.8), r * 0.44).fill(colour);
+  // The shell drawn as a polygon, so it turns with the bug.
+  const shell: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    shell.push(...at(Math.cos(a) * r * 0.8, r * 0.1 + Math.sin(a) * r * 1));
+  }
+  g.poly(shell).fill(colour);
+}
