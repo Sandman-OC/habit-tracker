@@ -410,6 +410,8 @@ export async function startCutter(o: CutterOptions): Promise<CutterGame> {
     impBody.clear();
     drawCraving(impBody, true);
     for (const j of junk) j.drop = true;
+    // Halves still fluttering down fade out fast, so nothing crosses FINISH HIM's letters.
+    for (const h of halves) h.t = Math.max(h.t, 1.3);
     play('dizzy', 120);
   };
 
@@ -681,7 +683,8 @@ export async function startCutter(o: CutterOptions): Promise<CutterGame> {
       const slam = s < 0.14 ? lerp(3, 1, easeOut(s / 0.14)) : 1 + 0.04 * Math.sin((s - 0.14) * 7);
       finishText.scale.set(slam);
       const head = imp.toGlobal({ x: 0, y: -100 });
-      finishText.position.set(clamp(head.x, finishText.width / 2 + 6, W - finishText.width / 2 - 6), Math.max(o.hudTop + finishSize * 0.6, head.y - finishSize * 0.75));
+      // Mostly centred, leaning a little toward the Craving as it sways, so the words keep clear of the edges.
+      finishText.position.set(clamp(lerp(W / 2, head.x, 0.3), finishText.width / 2 + 6, W - finishText.width / 2 - 6), Math.max(o.hudTop + finishSize * 0.6, head.y - finishSize * 0.75));
     }
 
     // ---- The slice: still beat, slide off in slow motion, fall, land, puff ----
