@@ -736,8 +736,9 @@ the game in `fry.ts`.
 ### The impact kit
 
 `effects/impact.ts` is the freeze and impact-frame code every reworked game
-shares; Bug Fry was the first to use it, Craving Cutter and Tag Team's Twin
-Wave use it too, and Strike the Slacker's punches are built on it.
+shares; Bug Fry was the first to use it, Craving Cutter, Résumé Shuriken and
+Tag Team's Twin Wave use it too, and Strike the Slacker's punches are built
+on it.
 
 - **Two clocks.** Real time is the browser's animation clock. World time is
   what a game moves its bugs, fists and sparks by: it stops in a freeze and
