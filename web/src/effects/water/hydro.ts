@@ -619,7 +619,7 @@ export async function startHydro(o: HydroOptions): Promise<Hydro> {
       { cue: 'splash', at: 40 },
       { cue: 'boom', at: 60 },
     ]);
-    floatText('ブシャアアアッ', Math.min(W * 0.12, 48), 0xffffff, 0x0a3d91, W / 2, Y(110), 2.6, { jp: true, vy: -6, pop: 1.8, rot: -0.1 });
+    floatText('ブシャアアアッ', Math.min(W * 0.12, 48), 0xffffff, 0x0a3d91, W / 2, Y(165), 2.6, { jp: true, vy: -6, pop: 1.8, rot: -0.1 });
     host.dataset.jets = String(Number(host.dataset.jets ?? 0) + 1);
   };
 
@@ -631,7 +631,8 @@ export async function startHydro(o: HydroOptions): Promise<Hydro> {
     surgePulse = 1;
     shockwave(tip.x, tip.y, false);
     spawn(tip.x, tip.y, 34, { v0: 220, v1: 700, colours: [0xffffff, 0xbfeaff, 0x7fd4ff], r0: 2, r1: 6, gravity: 1000, life: 1, shape: 'drop' });
-    floatText('ドバァッ', Math.min(W * 0.1, 40), 0xffffff, 0x0a3d91, tip.x, tip.y - 50 * k, 0.9, { jp: true, vy: -16, pop: 1.7 });
+    // On the open sand below the crowd, so it never lands on a knock word at the jet's tip.
+    floatText('ドバァッ', Math.min(W * 0.1, 40), 0xffffff, 0x0a3d91, X(90 + i * 90), Y(560), 0.9, { jp: true, vy: -16, pop: 1.7 });
     return true;
   };
 
@@ -781,7 +782,7 @@ export async function startHydro(o: HydroOptions): Promise<Hydro> {
       cheeks = easeOut(clamp(phaseT / 1.4));
       gurgle = Math.sin(phaseT * 24) * 0.7 * clamp((phaseT - 0.1) / 0.5) * (0.6 + 0.4 * Math.sin(phaseT * 5));
       impact.shake(2 + 5 * clamp(phaseT / BREW_S));
-      if (phaseT > 0.2 && phaseT - dt <= 0.2) floatText('ゴロゴロ…', Math.min(W * 0.07, 28), 0xe0f2ff, 0x3a2a6b, X(FEET.x) - 70 * k, Y(330), 1.4, { jp: true, vy: -10 });
+      if (phaseT > 0.2 && phaseT - dt <= 0.2) floatText('ゴロゴロ…', Math.min(W * 0.07, 28), 0xe0f2ff, 0x3a2a6b, X(FEET.x), Y(475), 1.4, { jp: true, vy: -10 });
       if (phaseT >= BREW_S) {
         gurgle = 0;
         startJet();
