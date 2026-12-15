@@ -41,14 +41,20 @@ export function App() {
   const [activityHabit, setActivityHabit] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
 
+  const refreshes = useRef(0);
   const refresh = useCallback(async () => {
+    // Refreshes overlap (the timer, coming back to the tab, a slow network); only the newest one's answer
+    // is shown, so an older answer arriving late cannot bring back a night that has ended.
+    const mine = ++refreshes.current;
     try {
       const [t, h] = await Promise.all([api.today(), api.history()]);
+      if (mine !== refreshes.current) return;
       setToday(t);
       setHistory(h);
       setNow(new Date());
       setError(null);
     } catch (err) {
+      if (mine !== refreshes.current) return;
       setError(err instanceof TypeError ? 'Cannot reach the habit server. Is Tailscale connected?' : (err as Error).message);
     }
   }, []);

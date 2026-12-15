@@ -199,3 +199,49 @@ test('Couch Escape: alternating thumbs outrun the Couch Wraith, slowing lets its
     await server.close();
   }
 });
+
+// Intent: a bug fixed with this change. The dashboard refreshes every 30 seconds and when the tab comes back, so
+// two refreshes can overlap; an older one's answer, given before 4 AM but arriving after a newer one's, reopened
+// the game and its Play button for a night that had ended.
+test('an older refresh answering late does not bring back a game that 4 AM closed', async ({ page }) => {
+  const server = await startHabitServer({ now: TEN_PM, streak: 4, checkedTonight: true, tonightSource: 'tap' });
+  try {
+    server.service.checkIn('tap', 'walk');
+    for (const c of server.service.today().celebrations) server.service.markSeen(c.id);
+    await openAt(page, server.url, TEN_PM);
+    await page.getByTestId('play-walk').tap();
+    await expect(page.getByTestId('activity')).toHaveCount(1);
+
+    // The next refresh is answered by the server at once, before 4 AM, but its answer is held back.
+    let answered!: () => void;
+    const staleAnswered = new Promise<void>((r) => (answered = r));
+    let release!: () => void;
+    const released = new Promise<void>((r) => (release = r));
+    let held = false;
+    await page.route('**/api/today', async (route) => {
+      if (held) return route.continue();
+      held = true;
+      const res = await route.fetch();
+      answered();
+      await released;
+      await route.fulfill({ response: res });
+    });
+    await page.clock.fastForward(30_000);
+    await staleAnswered;
+
+    // A newer refresh after 4 AM closes the game.
+    server.setNow(AFTER_4AM);
+    await page.clock.fastForward(31_000);
+    await expect(page.getByTestId('activity')).toHaveCount(0);
+
+    // Then the older answer arrives; a fetch of the page's own after it means the dashboard has read it.
+    release();
+    await page.evaluate(async () => {
+      await (await fetch('/api/health')).json();
+    });
+    await expect(page.getByTestId('activity')).toHaveCount(0);
+    await expect(page.getByTestId('play-walk')).toHaveCount(0);
+  } finally {
+    await server.close();
+  }
+});
