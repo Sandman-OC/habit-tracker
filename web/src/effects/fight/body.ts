@@ -93,8 +93,8 @@ export class DeformBody {
 
   /**
    * A second drawing laid over the body on the same bending grid, faded in by
-   * its alpha: the Drought Ghoul's soaked skin over its dry one. It shares the
-   * body's points, so it squashes and dents with it.
+   * its alpha, such as Scrub Down's scorch and pits over the Tyrant. It shares
+   * the body's points, so it squashes and dents with it.
    */
   addSkin(draw: (g: Graphics) => void): Mesh {
     const tex = this.bake(draw);
