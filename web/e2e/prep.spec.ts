@@ -168,7 +168,12 @@ test('Kitchen Rush by touch: a wrong ingredient bonks off, a chicken meal goes i
     // Rice finishes the chicken meal: the lid slams, the chef cheers, DONE!
     await tapIngredient(page, stage, 'rice');
     await expect(stage).toHaveAttribute('data-state', 'done');
-    await stepUntil(page, stage, 'data-chef', 'cheer');
+    // The box stays put while the rice is in the air, so it lands in the box.
+    for (let i = 0; i < 60 && (await stage.getAttribute('data-chef')) !== 'cheer'; i++) {
+      await expect(stage).toHaveAttribute('data-box-shift', '0');
+      await runClock(page, 16);
+    }
+    await expect(stage).toHaveAttribute('data-chef', 'cheer');
     await expect(stage).toHaveAttribute('data-ticked', 'veggies,chicken,rice');
     await expect(stage).toHaveAttribute('data-streak', String(streak + 1));
     await runClock(page, 250);

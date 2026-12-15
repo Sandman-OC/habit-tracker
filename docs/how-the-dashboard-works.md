@@ -766,7 +766,8 @@ and `draw.ts` are Knife Rush's. `components/KitchenRushScreen.tsx` is its
 start screen. Its stage reports `data-state` (dealing, order, done or
 timeout), `data-meal`, `data-needs`, `data-in`, `data-ticked`,
 `data-time-ms`, `data-left-ms`, `data-streak`, `data-meals`,
-`data-timeouts`, `data-bonks`, `data-orders`, `data-chef` and `data-bins`
+`data-timeouts`, `data-bonks`, `data-orders`, `data-chef`, `data-box-shift`
+(how far the finished box has slid off) and `data-bins`
 (where each bowl's character sits) for the tests.
 
 ## Sound and vibration

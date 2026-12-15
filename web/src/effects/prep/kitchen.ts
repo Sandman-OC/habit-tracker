@@ -554,9 +554,11 @@ export async function startKitchen(o: KitchenOptions): Promise<Kitchen> {
       floatText('DONE!', Math.min(W * 0.13, 52), 0xffe066, box.x, box.y - boxH * 0.55, 1.1, { vy: 0, pop: 2.4, rot: -0.12 });
     }
     let slide = 0;
-    if (phase === 'done' && world >= slideAt) slide = easeIn(clamp((world - slideAt) / 380)) * W;
+    // The box waits for the last ingredient to land and the lid to slam before it slides off.
+    if (phase === 'done' && slideAt > -1e8 && world >= slideAt) slide = easeIn(clamp((world - slideAt) / 380)) * W;
     else if (phase === 'dealing') slide = -(1 - easeOut(clamp((world - phaseAt) / 300))) * W;
     boxLayer.position.set(box.x + slide, box.y);
+    host.dataset.boxShift = String(Math.round(slide));
     lidG.position.set(0, 0);
     boxG.position.set(0, 0);
     inBox.position.set(-box.x, -box.y);
