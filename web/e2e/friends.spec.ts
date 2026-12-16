@@ -12,8 +12,8 @@
 // shows HOLD TO CHARGE, a short tap does not fire, holding then letting go
 // fires the Twin Wave, its break-through shows 10 impact frames, the shade
 // blows apart into dark fragments and re-forms.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 // Thursday 17 December 2026, 10 PM Sydney summer time: the week began Monday.

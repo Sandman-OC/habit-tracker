@@ -14,8 +14,8 @@
 // animation oddly long." The plan: at 70% a cleaner bottle slides in, a tap
 // sprays three spritzes, the reaction runs about 15 s, taps do nothing
 // during it, and then the Tyrant returns.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 // Thursday 17 December 2026, 10 PM Sydney summer time: the week began Monday.

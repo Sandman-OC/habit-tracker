@@ -12,8 +12,8 @@
 // him." Every cut freezes on impact frames; ten cuts bring FINISH HIM; one
 // swipe through the Craving plays a Finisher's 8 frames and its two pieces
 // fall either side of the swipe's line; then it puffs back up.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 // Thursday 17 December 2026, 10 PM Sydney summer time.

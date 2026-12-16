@@ -12,8 +12,8 @@
 // wrong or repeated one bonks off the rim; a finished box slams shut and the
 // chef cheers; a timeout wilts the ticket, the chef shrugs, nothing is counted
 // and the next ticket's time goes back to the start.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 // Thursday 17 December 2026, 10 PM Sydney summer time: the week began Monday.

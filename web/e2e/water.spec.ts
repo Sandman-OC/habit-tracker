@@ -19,8 +19,8 @@
 // impact frames on its strongest bursts; then he shrinks back, HYDRATED, and
 // it starts again. The captain chose clean for every activity: water and
 // sand, no blood.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 const TEN_PM = '2026-12-17T11:00:00.000Z';

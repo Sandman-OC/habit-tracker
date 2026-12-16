@@ -18,8 +18,8 @@
 // Clean Plate and unlocks Craving Cutter, softdev plays Let Him Cook and
 // unlocks Bug Fry, and food prep plays Knife Rush and unlocks Kitchen Rush;
 // ticking all six daily habits plays FULL CLEAR.
-import { expect, test, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Page } from '@playwright/test';
+import { startHabitServer, test, type HabitServer } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 // Thursday 17 December 2026, 10 PM Sydney summer time: the week began Monday.
@@ -74,8 +74,8 @@ async function weekServer() {
   return server;
 }
 
-async function habit(page: Page, url: string, id: string) {
-  const today = await (await page.request.get(`${url}/api/today`)).json();
+async function habit(server: HabitServer, id: string) {
+  const today = await (await server.app.request('/api/today')).json();
   return today.habits.find((h: { id: string }) => h.id === id);
 }
 
@@ -181,7 +181,7 @@ test('every row ticks: six daily habits play FULL CLEAR, each habit plays its ow
     await expect(page.getByTestId('switch-gym')).toBeChecked();
     await expect(page.getByTestId('hint-gym')).toHaveText('3 / 2 this week · +1 extra');
     await expect(page.getByTestId('badge-gym')).toHaveText('QUOTA MET');
-    const gymHistory = await (await page.request.get(`${server.url}/api/history?habit=gym`)).json();
+    const gymHistory = await (await server.app.request(`/api/history?habit=gym`)).json();
     expect(gymHistory.checkins.map((c: { extra: boolean }) => c.extra)).toEqual([false, false, true]);
 
     // Job applications: every tap adds one, so the switch stays on and a minus appears.
@@ -198,7 +198,7 @@ test('every row ticks: six daily habits play FULL CLEAR, each habit plays its ow
     await expect(page.getByTestId('weekly-count')).toHaveText('5 / 5 MET');
     await page.screenshot({ path: info.outputPath('checklist-all-ticked.png'), fullPage: true });
 
-    const today = await (await page.request.get(`${server.url}/api/today`)).json();
+    const today = await (await server.app.request(`/api/today`)).json();
     expect(today.habits.map((h: { id: string; tonight: number }) => [h.id, h.tonight])).toEqual([
       ['check-in', 1],
       ['diet', 1],
@@ -228,15 +228,15 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
     await page.getByTestId('switch-water').tap();
     await expect(page.getByTestId('switch-water')).not.toBeChecked();
     await expect(page.getByTestId('effect')).toHaveCount(0);
-    expect(await habit(page, server.url, 'water')).toMatchObject({ tonight: 0, met: false, lastTickId: null });
-    const waterHistory = await (await page.request.get(`${server.url}/api/history?habit=water`)).json();
+    expect(await habit(server, 'water')).toMatchObject({ tonight: 0, met: false, lastTickId: null });
+    const waterHistory = await (await server.app.request(`/api/history?habit=water`)).json();
     expect(waterHistory.total).toBe(0);
     await expect(page.getByTestId('switch-water')).toBeEnabled();
     await page.screenshot({ path: info.outputPath('water-taken-back.png'), fullPage: true });
 
     await tickAndPlay(page, 'water', 'tidal-burst');
     await expect(page.getByTestId('switch-water')).toBeChecked();
-    expect(await habit(page, server.url, 'water')).toMatchObject({ tonight: 1, met: true });
+    expect(await habit(server, 'water')).toMatchObject({ tonight: 1, met: true });
 
     // A new habit takes back the same way, and the daily count follows.
     await tickAndPlay(page, 'sleep', 'full-recharge');
@@ -244,7 +244,7 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
     await page.getByTestId('switch-sleep').tap();
     await expect(page.getByTestId('switch-sleep')).not.toBeChecked();
     await expect(page.getByTestId('daily-count')).toHaveText('1 / 6');
-    const sleepHistory = await (await page.request.get(`${server.url}/api/history?habit=sleep`)).json();
+    const sleepHistory = await (await server.app.request(`/api/history?habit=sleep`)).json();
     expect(sleepHistory.total).toBe(0);
 
     // Gym, once a night: the switch takes it back too, and the extra goes with it.
@@ -252,7 +252,7 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
     await page.getByTestId('switch-gym').tap();
     await expect(page.getByTestId('switch-gym')).not.toBeChecked();
     await expect(page.getByTestId('badge-gym')).toHaveText('OPTIONAL EXTRA');
-    expect(await habit(page, server.url, 'gym')).toMatchObject({ tonight: 0, week: 2, extras: 0 });
+    expect(await habit(server, 'gym')).toMatchObject({ tonight: 0, week: 2, extras: 0 });
 
     // Job applications: the switch only adds, so the minus takes back tonight's last one.
     await tickAndPlay(page, 'job-applications', 'resume-strike');
@@ -265,7 +265,7 @@ test('tapping a ticked switch takes the tick back without a trace, and ticking a
     await expect(page.getByTestId('hint-job-applications')).toHaveText('3 / 5 this week');
     await expect(page.getByTestId('minus-job-applications')).toHaveCount(0);
     await expect(page.getByTestId('switch-job-applications')).not.toBeChecked();
-    const jobs = await (await page.request.get(`${server.url}/api/history?habit=job-applications`)).json();
+    const jobs = await (await server.app.request(`/api/history?habit=job-applications`)).json();
     expect(jobs.total).toBe(3);
 
     // The evening check-in taken back loses tonight from the streak, and comes back on a retick.
@@ -289,7 +289,7 @@ test('Play on the check-in row opens Strike the Slacker without touching the swi
     await expect(page.getByTestId('switch-check-in')).toBeChecked();
     await page.getByTestId('play-check-in').tap();
     await expect(page.getByTestId('fight')).toHaveAttribute('data-step', 'ready');
-    expect(await habit(page, server.url, 'check-in')).toMatchObject({ tonight: 1 });
+    expect(await habit(server, 'check-in')).toMatchObject({ tonight: 1 });
   } finally {
     await server.close();
   }

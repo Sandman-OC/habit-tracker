@@ -11,8 +11,8 @@
 // effects more dramatic for both an increased spin speed as well as hitting
 // the target with the increased spin speed. [...] Keep the initial enemy
 // (ghost employer) and the messaging "ghosting back" the same."
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 // Thursday 17 December 2026, 10 PM Sydney summer time: the week began Monday.
@@ -71,7 +71,7 @@ test('Résumé Strike stamps SENT, WEEK CLEARED on the tick that meets the quota
     // A tap skips it.
     await page.mouse.click(200, 300);
     await expect(fx).toHaveCount(0);
-    const jobs = await (await page.request.get(`${server.url}/api/history?habit=job-applications`)).json();
+    const jobs = await (await server.app.request(`/api/history?habit=job-applications`)).json();
     expect(jobs.checkins.map((c: { extra: boolean }) => c.extra)).toEqual([false, false, false, false, false, true]);
 
     // The activity opens with one plain shuriken in hand and no gold, however many applications this week.

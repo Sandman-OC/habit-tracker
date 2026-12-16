@@ -3,8 +3,8 @@
 // muted, weekly_progress showing met and extras, and no edit, delete or
 // export controls. Since the charts were added (charts.spec.ts) the page opens
 // on its Charts tab, and the tables follow it.
-import { expect, test } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt } from './helpers.ts';
 
 // Sydney summer time (UTC+11); the week of 7 Dec ends at 4 AM Monday 14 Dec.

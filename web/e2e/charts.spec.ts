@@ -5,8 +5,8 @@
 // podium of the most consistent habits actioned etc)". The data page opens on
 // a Charts tab whose filters (range, source, habits) reach every view, and the
 // page stays read-only.
-import { expect, test, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 import { FORTNIGHT_NOW, seedFortnight } from './fortnight.ts';
 import { PODIUM_MS, RACE_MS } from '../src/components/charts/RaceView.tsx';

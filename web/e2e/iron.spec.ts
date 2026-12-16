@@ -5,8 +5,8 @@
 // lift the bar overhead, one plate per gym session this week, then swipe down
 // to crush the Excuse with an impact frame and a squashed body. The captain
 // chose clean: white sparks and paper scraps, no blood.
-import { expect, test, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 // Thursday 17 December 2026, 10 PM Sydney summer time: the week began Monday.

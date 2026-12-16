@@ -12,8 +12,8 @@
 // game with 2 impact frames before the flick, a bug landing in the wok freezes it
 // with 4 and a flame column, and the twelfth plays 8 before the strands whip
 // straight in slow motion.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 const TEN_PM = '2026-12-17T11:00:00.000Z';

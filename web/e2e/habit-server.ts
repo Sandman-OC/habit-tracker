@@ -1,7 +1,5 @@
-import { serve } from '@hono/node-server';
+import { test as base, type Request as PageRequest } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { addDays, nightOf, weekOf } from '@habit/shared';
@@ -28,11 +26,64 @@ export interface Fixture {
   onDisk?: boolean;
 }
 
+type App = ReturnType<typeof createApp>;
+
+/**
+ * Each server's origin, for the page's routes to find its app. Servers never
+ * listen: an origin's port only keeps each server's origin, and so its
+ * storage, apart.
+ */
+const apps = new Map<string, App>();
+let nextPort = 40_000;
+
+/** Answers a page's request from the app in this process, as route.fulfill takes it. */
+async function answer(app: App, request: PageRequest) {
+  const method = request.method();
+  const body = method === 'GET' || method === 'HEAD' ? undefined : request.postDataBuffer();
+  const res = await app.fetch(
+    new Request(request.url(), { method, headers: await request.allHeaders(), body: body ? new Uint8Array(body) : undefined }),
+  );
+  const headers: Record<string, string> = {};
+  res.headers.forEach((value, name) => (headers[name] = value));
+  return { status: res.status, headers, body: Buffer.from(await res.arrayBuffer()) };
+}
+
+/**
+ * Playwright's test, with every page's requests to 127.0.0.1 answered in this
+ * process by the habit server they name, so WebKit opens no socket. On the
+ * test PC an antivirus's network filter sometimes holds every loopback socket
+ * call for 10 to 30 s, which stalled tests and the dashboard's first load.
+ * A request to a closed server's origin, or to one never started, is refused,
+ * as an unanswered port would be, without going to the network.
+ */
+export const test = base.extend<{ habitRoutes: void }>({
+  habitRoutes: [
+    async ({ context }, use) => {
+      await context.route(
+        (url) => url.hostname === '127.0.0.1',
+        async (route) => {
+          const app = apps.get(new URL(route.request().url()).origin);
+          if (!app) return route.abort('connectionrefused');
+          await route.fulfill(await answer(app, route.request()));
+        },
+      );
+      await use();
+      // A request the page sent as the test ended can still be in the app; its
+      // page is gone by the time the answer comes back.
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+    },
+    { auto: true },
+  ],
+});
+
 /**
  * The real habit server (routes, service, migrations and the built dashboard)
  * on an in-memory database seeded with a streak, and a clock fixed at the
- * fixture's instant. Nothing in the API is stubbed.
+ * fixture's instant. Nothing in the API is stubbed. It answers pages through
+ * the routes of the test exported above, never over TCP.
  */
+export type HabitServer = Awaited<ReturnType<typeof startHabitServer>>;
+
 export async function startHabitServer(f: Fixture) {
   let current = new Date(f.now);
   const dir = f.onDisk ? mkdtempSync(join(tmpdir(), 'habit-e2e-')) : null;
@@ -60,27 +111,20 @@ export async function startHabitServer(f: Fixture) {
 
   const service = createHabitService({ db, now: () => current });
   const app = createApp(service, db, { webRoot: join(import.meta.dirname, '..', 'dist'), dataDb });
-  // Only the clients close idle connections here. By default Node closes one
-  // after about 6 idle seconds, and it runs that timer before it reads a
-  // request that arrived meanwhile. This server shares the test worker's event
-  // loop, which is often busy while WebKit draws in software, so a request sent
-  // just then would be reset: "Load failed" for a tap in the page, ECONNRESET in
-  // page.request.
-  const server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1', serverOptions: { keepAliveTimeout: 0 } }) as Server;
-  await new Promise<void>((resolve) => server.once('listening', resolve));
-  const { port } = server.address() as AddressInfo;
+  const url = `http://127.0.0.1:${nextPort++}`;
+  apps.set(url, app);
   return {
-    url: `http://127.0.0.1:${port}`,
+    url,
+    /** The app itself, for a test to ask it directly, as app.request('/api/today'). */
+    app,
+    /** Answers a page's request from the app, for a page route that holds or changes the answer. */
+    fetch: (request: PageRequest) => answer(app, request),
     service,
     setNow(utc: string) {
       current = new Date(utc);
     },
     async close() {
-      const closed = new Promise<void>((resolve) => server.close(() => resolve()));
-      // With no idle timeout, a connection whose request was still in flight
-      // when close() began would stay open, and close() would wait forever.
-      server.closeAllConnections();
-      await closed;
+      apps.delete(url);
       dataDb?.close();
       db.close();
       if (dir) rmSync(dir, { recursive: true, force: true });

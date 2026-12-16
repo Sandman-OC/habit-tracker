@@ -6,8 +6,8 @@
 // between waves hold to wind up a pillow and let go to slam it; three slams
 // burst it into white feathers, and it resets to play again. The captain
 // chose the clean style: feathers and white sparks, no blood.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 const TEN_PM = '2026-12-17T11:00:00.000Z';

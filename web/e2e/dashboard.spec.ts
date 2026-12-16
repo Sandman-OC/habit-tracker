@@ -4,8 +4,8 @@
 // tonight's check-in as a real iOS switch that checks in on tap, Strike the
 // Slacker playable only after it (since the HAT-20 checklist, from the
 // check-in row's Play button), 26 weeks of nights, best and total.
-import { expect, test } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { breakSeal, openAt, runClock } from './helpers.ts';
 
 // Monday 14 December 2026, Sydney summer time (UTC+11).
@@ -54,7 +54,7 @@ test('the check-in is a real switch; tapping its row checks in, plays the seal s
     await expect(page.getByTestId('totals')).toHaveText('Best 9 · Total 14');
     await page.screenshot({ path: info.outputPath('after-check-in-10pm.png') });
 
-    const history = await (await page.request.get(`${server.url}/api/history`)).json();
+    const history = await (await server.app.request(`/api/history`)).json();
     expect(history.checkins.at(-1)).toMatchObject({ night: '2026-12-14', source: 'tap' });
     expect(history.checkins.at(-1).celebratedAt).not.toBeNull();
   } finally {
@@ -137,7 +137,7 @@ test('any tap skips the effect and still marks the reward seen', async ({ page }
     await page.getByTestId('effect').tap();
     await expect(page.getByTestId('effect')).toHaveCount(0);
     await expect(page.getByTestId('sealed-reward')).toHaveCount(0);
-    const today = await (await page.request.get(`${server.url}/api/today`)).json();
+    const today = await (await server.app.request(`/api/today`)).json();
     expect(today.celebrations).toEqual([]);
   } finally {
     await server.close();
@@ -175,7 +175,7 @@ test('ticks logged by chat wait behind one seal per habit, each playing its own 
     await expect(page.getByTestId('effect')).toHaveAttribute('aria-label', /SENT\. 2 \/ 5 THIS WEEK · ×2/);
     await runClock(page, 2400);
     await expect(seal).toHaveCount(0);
-    const today = await (await page.request.get(`${server.url}/api/today`)).json();
+    const today = await (await server.app.request(`/api/today`)).json();
     expect(today.celebrations).toEqual([]);
   } finally {
     await server.close();
@@ -223,13 +223,13 @@ test('Add to Home Screen gets a standalone manifest and icons', async ({ page })
     await page.goto(server.url);
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png');
     await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
-    const manifest = await (await page.request.get(`${server.url}/manifest.webmanifest`)).json();
+    const manifest = await (await server.app.request(`/manifest.webmanifest`)).json();
     expect(manifest.display).toBe('standalone');
     expect(manifest.start_url).toBe('/');
     for (const icon of [...manifest.icons.map((i: { src: string }) => i.src), '/apple-touch-icon.png']) {
-      const res = await page.request.get(`${server.url}${icon}`);
-      expect(res.status(), icon).toBe(200);
-      expect(res.headers()['content-type'], icon).toBe('image/png');
+      const res = await server.app.request(icon);
+      expect(res.status, icon).toBe(200);
+      expect(res.headers.get('content-type'), icon).toBe('image/png');
     }
     await expect(page.getByTestId('tier-name')).toHaveText('NO STREAK YET');
     await expect(page.getByTestId('flame')).toHaveAttribute('data-state', 'out');

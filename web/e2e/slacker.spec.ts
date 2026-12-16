@@ -11,8 +11,8 @@
 // 320 ms freeze), a full pull 6 frames in a 500 ms freeze, then 0.6 s of slow
 // motion; full pulls to the head K.O. in 4 at Transcend, with the Finisher,
 // 2 s of slow motion, screen cracks and a fly-off before the banner.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 const TEN_PM = '2026-12-14T11:00:00.000Z';

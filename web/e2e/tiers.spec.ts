@@ -1,8 +1,8 @@
 // Intent (approved plan, "Streak tiers"): each tier's check-in plays the seal
 // slam with the layers its ladder row adds on top of every tier below it, and
 // a chat check-in waits behind a seal that a tap breaks.
-import { expect, test } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { breakSeal, openAt, runClock } from './helpers.ts';
 
 const TEN_PM = '2026-12-14T11:00:00.000Z'; // 10:00 PM Mon 14 Dec, Sydney summer time
@@ -59,7 +59,7 @@ for (const c of CASES) {
       expect(played.sort()).toEqual(upTo(c.tier).sort());
       expect(variant).toBe('ordinary');
       await expect(page.getByTestId('sealed-reward')).toHaveCount(0);
-      const today = await (await page.request.get(`${server.url}/api/today`)).json();
+      const today = await (await server.app.request(`/api/today`)).json();
       expect(today.celebrations).toEqual([]);
     } finally {
       await server.close();

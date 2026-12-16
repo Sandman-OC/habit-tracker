@@ -6,8 +6,8 @@
 // about 5 seconds and you leap into a flying kick that bursts it into white
 // stuffing; it comes back to play again, and the game closes at 4 AM. The
 // captain chose clean for every activity: stuffing and white sparks, no blood.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { startHabitServer } from './habit-server.ts';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';
 
 // Thursday 17 December 2026, 10 PM Sydney summer time.
@@ -243,12 +243,12 @@ test('an older refresh answering late does not bring back a game that 4 AM close
     const released = new Promise<void>((r) => (release = r));
     let held = false;
     await page.route('**/api/today', async (route) => {
-      if (held) return route.continue();
+      if (held) return route.fallback();
       held = true;
-      const res = await route.fetch();
+      const res = await server.fetch(route.request());
       answered();
       await released;
-      await route.fulfill({ response: res });
+      await route.fulfill(res);
     });
     await page.clock.fastForward(30_000);
     await staleAnswered;

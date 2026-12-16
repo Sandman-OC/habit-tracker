@@ -1179,6 +1179,14 @@ Motion on, each shows its final picture straight away.
   repeated chicken bonking off, slams shut with the chef cheering, and the
   next ticket is 0.3 s quicker; that one times out, the chef shrugs, nothing
   is counted, and the ticket after has its full time back.
+- The test server never listens on a port. `habit-server.ts` exports the
+  `test` every spec uses, which routes the page's requests to 127.0.0.1 to
+  the server's app in the test process, and specs ask the app directly
+  (`server.app.request('/api/today')`). On the test PC an antivirus's
+  network filter sometimes held every loopback socket call for 10 to 30 s,
+  which stalled page loads; with no socket there is nothing for it to hold.
+  `served.spec.ts` checks that no response the page reads, its first load
+  or a check-in, came from a server it connected to.
 - WebKit on Windows draws WebGL on the graphics card. Its driver (NVIDIA's,
   on the test PC) starts its worker threads at Idle priority, and WebGL waits
   on them: while other programs keep the processors busy, `getContext('webgl')`

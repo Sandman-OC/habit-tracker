@@ -1,6 +1,4 @@
-import type { startHabitServer } from './habit-server.ts';
-
-type HabitServer = Awaited<ReturnType<typeof startHabitServer>>;
+import type { HabitServer } from './habit-server.ts';
 
 /** 10 PM Monday 14 December 2026 in Sydney summer time (UTC+11): the fortnight's last night. */
 export const FORTNIGHT_NOW = '2026-12-14T11:00:00.000Z';
