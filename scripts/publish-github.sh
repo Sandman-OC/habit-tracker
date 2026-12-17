@@ -90,11 +90,14 @@ if [[ $identities != "$name <$email>" ]]; then
 fi
 echo "  identities: $(wc -l <<<"$identities") ($identities)"
 
-bad_paths=$(git -C "$work" log --format= --name-only main | sort -u \
+# quotePath off keeps non-ASCII names unquoted, so a closing quote cannot hide
+# an extension from the $ anchors below.
+names=$(git -C "$work" -c core.quotePath=false log --format= --name-only main | sort -u | grep . || true)
+bad_paths=$(printf '%s\n' "$names" \
   | grep -iE '\.(db|sqlite3?)(-wal|-shm|-journal)?$|(^|/)\.env($|\.)|\.(pem|key|p12|pfx)$|(^|/)id_(rsa|ecdsa|ed25519)' \
   | grep -vE '(^|/)\.env\.example$' || true)
 [[ -z $bad_paths ]] || { report "files that must not be published:"; sed 's/^/    /' <<<"$bad_paths"; }
-echo "  file names checked: $(git -C "$work" log --format= --name-only main | sort -u | grep -c .)"
+echo "  file names checked: $(grep -c . <<<"$names" || true)"
 
 patterns=$work/.patterns
 {
@@ -104,6 +107,9 @@ patterns=$work/.patterns
   echo 'AKIA[0-9A-Z]{16}'
   echo '(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}'
   echo 'xox[abprs]-[A-Za-z0-9-]{10,}'
+  # Every SQLite database starts with this header, so a copy of the real one is
+  # caught whatever it is named. The bracket keeps this line from matching itself.
+  echo 'SQLite[ ]format 3'
   # Real tailnet names are tail plus six hex digits; the docs use placeholders.
   echo 'tail[0-9a-f]{6}\.ts\.net'
   for e in "${local_emails[@]}"; do printf '%s\n' "$e" | sed 's/[][\.*^$+?(){}|]/\\&/g'; done
@@ -112,11 +118,18 @@ patterns=$work/.patterns
 echo "  patterns: $(grep -c . "$patterns") ($(( ${#local_emails[@]} )) local emails, $(grep -cvE '^[[:space:]]*(#|$)' "$deny" || true) from $deny)"
 
 # grep exits 1 for no match and 2 for an error; an error must stop the publish,
-# never read as a clean result. Binary files are searched too, so a picture's
-# metadata cannot carry a pattern out.
-rc=0
-hits=$(git -C "$work" grep -l -i -E -f "$patterns" $(git -C "$work" rev-list main) --) || rc=$?
-(( rc <= 1 )) || fail "the content search failed"
+# never read as a clean result. Binary files are searched too, but only for text
+# stored uncompressed in them: compressed picture or PDF metadata is not read.
+# Commits go 200 to a call because Windows limits a command line to 32,767
+# characters, about 790 commit hashes.
+mapfile -t revs < <(git -C "$work" rev-list main)
+hits=
+for (( i = 0; i < ${#revs[@]}; i += 200 )); do
+  rc=0
+  batch=$(git -C "$work" grep -l -i -E -f "$patterns" "${revs[@]:i:200}" --) || rc=$?
+  (( rc <= 1 )) || fail "the content search failed"
+  hits+=$batch$'\n'
+done
 hits=$(sed 's/^[0-9a-f]*://' <<<"$hits" | sort -u | grep . || true)
 [[ -z $hits ]] || { report "files holding a denied pattern in some commit:"; sed 's/^/    /' <<<"$hits"; }
 git -C "$work" log --format=%B main >"$work/.messages"
