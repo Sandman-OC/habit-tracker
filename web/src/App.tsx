@@ -5,6 +5,7 @@ import { api, type Celebration, type Checkin, type HabitToday, type History, typ
 import { flameState } from './clock.ts';
 import { Calendar } from './components/Calendar.tsx';
 import { Checklist } from './components/Checklist.tsx';
+import { DemoBar, isDemo } from './components/DemoBar.tsx';
 import { Hero } from './components/Hero.tsx';
 import { SealedReward } from './components/SealedReward.tsx';
 import { loadTickEffect, type TickEffectOptions } from './effects/registry.ts';
@@ -40,6 +41,7 @@ export function App() {
   const [soundOn, setSoundOn] = useState(!sound.muted);
   const [activityHabit, setActivityHabit] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const demo = useMemo(isDemo, []);
 
   const refreshes = useRef(0);
   const refresh = useCallback(async () => {
@@ -207,6 +209,16 @@ export function App() {
     void (rowState(h).tap === 'take-back' ? takeBack(h) : tick(h));
   };
 
+  const resetDemo = async () => {
+    try {
+      await api.resetDemo();
+      setActivityHabit(null);
+    } catch (err) {
+      setToast((err as Error).message);
+    }
+    await refresh();
+  };
+
   const onSound = (on: boolean) => {
     sound.setMuted(!on);
     setSoundOn(on);
@@ -232,6 +244,7 @@ export function App() {
   return (
     <>
       <main className="dashboard" ref={mainRef} data-testid="dashboard">
+        {demo ? <DemoBar busy={busy || playing} onReset={resetDemo} /> : null}
         {error ? <div className="banner">{error}</div> : null}
         <Hero
           current={today.streak.current}

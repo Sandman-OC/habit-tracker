@@ -6,3 +6,6 @@ data/
 web/dist/
 web/test-results/
 web/playwright-report/
+demo/.wrangler/
+demo/src/migrations.generated.ts
+demo/test-results/

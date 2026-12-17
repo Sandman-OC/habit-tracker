@@ -167,10 +167,13 @@ activity stays playable until 4 AM.
 
 The three `/api/data` routes feed the phone's read-only data page. They read
 through a **second connection** to the database file, opened read-only
-(`server/src/data.ts`), so SQLite itself refuses any write made through it.
+(`openReadOnly` in `server/src/db.ts`), so SQLite itself refuses any write
+made through it.
 They are all GET; nothing under `/api/data` accepts POST, PUT, PATCH or
 DELETE. A table or view name reaches SQL only after it matches a name in
 `sqlite_schema`, so a request cannot name SQLite's own tables or slip in SQL.
+Names starting `sqlite_` (SQLite's own) and `_cf_` (a Cloudflare Durable
+Object's own, in the public demo) are never listed.
 Tables come newest first by the order rows were added; views, which have no
 such order, by their `checked_at`, `applied_at`, `day` or `week` column, the
 first one they have.
@@ -281,19 +284,56 @@ which tells an MCP client to use plain POSTs only. Once the app is live on your
 VPS, Infinitary adds `https://<your-vps>.<tailnet>.ts.net/mcp` as an MCP
 integration, and the first mate calls `check_in` when you say "checking in".
 
+## The public demo
+
+The public demo lets anyone try the dashboard with made-up data, without
+reaching the VPS. It is a Cloudflare Worker (`demo/src/worker.ts`) that serves
+the built dashboard and answers `/api` with the same routes (`api.ts`) and
+rules (`service.ts`) as the VPS. It has no MCP: `/mcp` answers 404.
+
+- **One sandbox per visitor.** The first page load gives the browser a
+  cookie. The first `/api` call with it makes that visitor's own Durable
+  Object, a small SQLite database, runs the migrations in it and fills it
+  with six weeks of made-up ticks ending last night
+  (`server/src/demo/seed.ts`). The evening check-in is on a 29-night streak,
+  so the first tap tonight reaches Ascend at 30.
+- **Reset demo.** The page carries a `habit-demo` tag the Worker adds, so the
+  dashboard shows a "Demo, made-up data" bar. Its Reset demo button calls
+  `POST /api/demo/reset`, which drops the sandbox's tables and seeds them
+  again. The VPS has no such route.
+- **Cleanup.** Each visit sets an alarm a day ahead; when a sandbox sits idle
+  that long, the alarm deletes it.
+- **Transactions.** A Durable Object refuses `BEGIN`, so `createHabitService`
+  and the migrations take a transaction function: the VPS keeps
+  `BEGIN IMMEDIATE`, and the Worker passes `ctx.storage.transactionSync`.
+
+```sh
+npm run demo         # builds the dashboard, runs the Worker at http://127.0.0.1:8790
+npm run test:demo    # the demo, end to end, in WebKit at iPhone size
+npm run demo:deploy  # builds and publishes it (needs `npx wrangler login` once)
+```
+
+`DEMO_URL=https://... npm run test:e2e -w demo` runs the same end-to-end tests
+against a published demo, all but the idle cleanup, which needs a day.
+
 ## Where things live
 
 ```
 shared/src/tiers.ts      the tier ladder (server and dashboard)
 shared/src/nights.ts     the 4 AM Sydney night and Monday week rules
 server/src/main.ts       starts the server, reads settings
-server/src/app.ts        the HTTP routes, and the built dashboard at /
+server/src/app.ts        the VPS server's routes: the API, MCP, and the built dashboard at /
+server/src/api.ts        the /api routes alone, shared with the public demo
 server/src/service.ts    the habit rules: ticks, limits, take-back, today, history
 server/src/streak.ts     streak counting
 server/src/hype.ts       the hype lines
 server/src/mcp.ts        the MCP tools
-server/src/db.ts         opening the database and running migrations
-server/src/data.ts       the data page's read-only connection and reads
+server/src/db.ts         opening the database file, its read-only twin, and reading migrations
+server/src/migrations.ts applying migrations the database has not seen
+server/src/sql.ts        the few SQLite calls the code makes, and its transactions
+server/src/data.ts       the data page's reads
+server/src/demo/         the public demo's sandbox and made-up history
+demo/                    the public demo's Cloudflare Worker
 server/migrations/       numbered SQL migrations
 server/test/             automated tests
 web/                     the phone dashboard (see docs/how-the-dashboard-works.md)

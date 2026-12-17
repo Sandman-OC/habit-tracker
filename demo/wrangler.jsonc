@@ -1,0 +1,28 @@
+// The public demo: a Cloudflare Worker serving the built dashboard (web/dist)
+// and the habit API, with one SQLite Durable Object of made-up data per
+// visitor. `npm run demo` runs it locally; `npm run demo:deploy` publishes it.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "streak-demo",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "node scripts/embed-migrations.ts"
+  },
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    // /data and any other page path open the dashboard, as on the VPS.
+    "not_found_handling": "single-page-application",
+    // The Worker sees every page load to set the visitor's cookie and mark
+    // the page as the demo; the hashed bundles go straight to the asset store.
+    "run_worker_first": ["/*", "!/assets/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SANDBOX", "class_name": "DemoSandbox" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DemoSandbox"] }],
+  "observability": { "enabled": true },
+  // Beside the habit server's own 8787, so both can run at once.
+  "dev": { "port": 8790 }
+}

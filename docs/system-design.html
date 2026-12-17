@@ -270,13 +270,16 @@
     <tr><td>├─ server/</td><td class="what"><span class="tag t-be">backend</span>The brain. Node.js 24 runs these TypeScript files directly.</td></tr>
     <tr><td>│  ├─ src/main.ts</td><td class="what">Starts everything and reads settings (port, database path)</td></tr>
     <tr><td>│  ├─ src/app.ts</td><td class="what">The routes: <code>/api/...</code>, <code>/mcp</code>, and the dashboard page for every other address</td></tr>
+    <tr><td>│  ├─ src/api.ts</td><td class="what">The <code>/api/...</code> routes alone, which the public demo shares</td></tr>
     <tr><td>│  ├─ src/service.ts</td><td class="what">The habit rules: tick, limits, take back, tonight's checklist, history</td></tr>
     <tr><td>│  ├─ src/streak.ts</td><td class="what">Counts the streak and best streak from the ticks</td></tr>
     <tr><td>│  ├─ src/mcp.ts</td><td class="what">The three chat tools: <code>check_in</code>, <code>log_habit</code>, <code>streak_status</code></td></tr>
-    <tr><td>│  ├─ src/db.ts</td><td class="what">Opens the database file and runs new migrations</td></tr>
-    <tr><td>│  ├─ src/data.ts</td><td class="what">A second, read-only connection for the data page</td></tr>
+    <tr><td>│  ├─ src/db.ts</td><td class="what">Opens the database file, and a second, read-only connection for the data page; runs new migrations</td></tr>
+    <tr><td>│  ├─ src/data.ts</td><td class="what">The data page's reads</td></tr>
+    <tr><td>│  ├─ src/demo/</td><td class="what">The public demo's made-up six weeks and its Reset demo</td></tr>
     <tr><td>│  ├─ migrations/</td><td class="what"><span class="tag t-db">database</span>Numbered SQL files (0001 to 0004) that build the tables</td></tr>
     <tr><td>│  └─ test/</td><td class="what">Tests with real Sydney dates and a fresh in-memory database</td></tr>
+    <tr><td>├─ demo/</td><td class="what"><span class="tag t-net">deploy</span>The public demo: a Cloudflare Worker giving each visitor their own made-up data</td></tr>
     <tr><td>├─ shared/</td><td class="what"><span class="tag t-sh">shared</span>Rules both sides import, so phone and server always agree</td></tr>
     <tr><td>│  ├─ src/nights.ts</td><td class="what">A night runs 4 AM to 4 AM Sydney time; a week starts Monday 4 AM</td></tr>
     <tr><td>│  └─ src/tiers.ts</td><td class="what">The tier ladder: Spark at 1 night, Ignite at 3, ... Transcend at 365</td></tr>
@@ -288,7 +291,7 @@
     <tr><td>│  └─ remote-deploy.sh</td><td class="what">The server's half of a deploy (see section 5)</td></tr>
     <tr><td>├─ scripts/deploy.sh</td><td class="what"><span class="tag t-net">deploy</span>The one command that ships your checked-out commit to the server</td></tr>
     <tr><td>├─ docs/</td><td class="what">Guides in plain words, this one included</td></tr>
-    <tr><td>└─ package.json</td><td class="what">Lists the three workspaces and the commands: <code>npm start</code>, <code>npm test</code>, <code>npm run build</code></td></tr>
+    <tr><td>└─ package.json</td><td class="what">Lists the four workspaces and the commands: <code>npm start</code>, <code>npm test</code>, <code>npm run build</code></td></tr>
   </table>
 
   <div class="tip"><b>Why a <code>shared</code> folder?</b> The phone shows "streak in danger" and the server decides
@@ -588,7 +591,7 @@
     <tr><th style="width:22%">Word</th><th>Meaning, and where it shows up here</th></tr>
     <tr><td>HTTP / HTTPS</td><td>The language browsers and servers speak: a request ("GET /api/today") and an answer. HTTPS is the encrypted kind.</td></tr>
     <tr><td>JSON</td><td>The text format every API answer uses, such as <code>{"ok": true}</code>.</td></tr>
-    <tr><td>Route</td><td>One address the server answers, such as <code>POST /api/checkins</code>. All are in <code>server/src/app.ts</code>.</td></tr>
+    <tr><td>Route</td><td>One address the server answers, such as <code>POST /api/checkins</code>. All are in <code>server/src/api.ts</code> and <code>server/src/app.ts</code>.</td></tr>
     <tr><td>Hono</td><td>A small library for writing routes in TypeScript.</td></tr>
     <tr><td>Node.js</td><td>The program that runs JavaScript and TypeScript outside a browser. Version 24 runs <code>.ts</code> files directly.</td></tr>
     <tr><td>React</td><td>A library that draws a screen from data and redraws only what changed.</td></tr>
@@ -615,7 +618,7 @@
     <tr><td><code>scripts/deploy.sh</code><br><code>ops/remote-deploy.sh</code></td><td>The deploy itself; each step is commented.</td></tr>
   </table>
   <p class="lede" style="margin-top:12pt">A good first exercise: run <code>npm start</code>, open
-  <code>http://127.0.0.1:8787/api/today</code> in a browser, then find the line in <code>server/src/app.ts</code>
+  <code>http://127.0.0.1:8787/api/today</code> in a browser, then find the line in <code>server/src/api.ts</code>
   that answered you.</p>
 </section>
 

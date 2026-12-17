@@ -61,6 +61,35 @@ body {
   font-size: 14px;
 }
 
+/* ---- The public demo's strip ---- */
+
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 6px 6px 12px;
+  color: var(--fg-2);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.demo-reset {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.demo-reset:disabled {
+  color: var(--fg-3);
+}
+
 /* ---- Hero: tier, streak, flame, countdown ---- */
 
 .hero {

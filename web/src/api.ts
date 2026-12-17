@@ -48,4 +48,6 @@ export const api = {
   dataTicks: () => call<DataTicks>('/api/data/ticks'),
   dataTables: () => call<{ tables: DataObject[] }>('/api/data/tables'),
   dataTable: (name: string, page: number) => call<DataPage>(`/api/data/tables/${encodeURIComponent(name)}?page=${page}`),
+  /** The public demo only: wipes this visitor's made-up data and seeds it afresh. */
+  resetDemo: () => call<{ ok: true }>('/api/demo/reset', { method: 'POST' }),
 };
