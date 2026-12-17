@@ -1,13 +1,13 @@
-// Intent (HAT-41 plan, clean-activity piece): ticking Clean spaces plays
+// Intent (the nine-habits plan, clean-activity piece): ticking Clean spaces plays
 // Sparkle Sweep: a broom blurs across the row in two strokes, the dust bursts
 // into white sparkles, キラーン, SPOTLESS, then the week line, QUOTA MET on
 // the tick that meets the quota and OPTIONAL EXTRA past it. The tick unlocks
 // Scrub Down against the Dust Tyrant: grime covers the screen, scrubbing back
 // and forth by touch wipes it, each clean patch knocks junk off the Tyrant,
 // and enough of it clean ends the Tyrant before it returns under fresh grime.
-// The captain chose clean: white sparkles and paper scraps.
+// The owner chose clean: white sparkles and paper scraps.
 //
-// Intent (HAT-63 plan, part 8, the captain's words): "The cleaning game,
+// Intent (the second-round games plan, part 8, the owner's words): "The cleaning game,
 // reduce the required whipping to 70%, at the end, I spray the monster with
 // cleaning product, and they scream and howl loudly, they writhe, and squirm
 // and burn (no flames) as if the cleaning product was acid ... Make the

@@ -22,7 +22,7 @@ export interface Recipe {
   needs: readonly Ingredient[];
 }
 
-/** The captain's recipes, as written. */
+/** The owner's recipes, as written. */
 export const RECIPES: Record<Meal, Recipe> = {
   chicken: { title: 'CHICKEN MEAL', needs: ['chicken', 'rice', 'veggies'] },
   mince: { title: 'MINCE MEAL', needs: ['mince', 'rice', 'veggies'] },

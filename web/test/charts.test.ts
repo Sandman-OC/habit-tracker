@@ -1,4 +1,4 @@
-// Intent (captain, this task): fun ways and filters to view the data, among
+// Intent (the owner's ask): fun ways and filters to view the data, among
 // them a running race ending on a podium of the most consistent habits. These
 // are the rules every view counts by: what the range, habit and source
 // filters keep, how consistent a habit was, the race's standings, and the

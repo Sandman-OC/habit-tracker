@@ -1,4 +1,4 @@
-// Intent (HAT-41 plan, clean-activity piece): Sparkle Sweep's week line is
+// Intent (the nine-habits plan, clean-activity piece): Sparkle Sweep's week line is
 // gold on the Clean spaces tick that meets its quota of 1 and marked as an
 // optional extra past it; Scrub Down is "scrub back and forth to wipe it":
 // a pad's single pass leaves grime behind, going back over it wipes it, each
@@ -6,7 +6,7 @@
 // enough of the screen clean ends it. The end-to-end run scrubs one board at a
 // phone's size; this covers the wiping rules a page clock cannot judge.
 //
-// Intent (HAT-63 plan, part 8, the captain's words): "The cleaning game,
+// Intent (the second-round games plan, part 8, the owner's words): "The cleaning game,
 // reduce the required whipping to 70%, at the end, I spray the monster with
 // cleaning product, and they scream and howl loudly, they writhe, and squirm
 // and burn (no flames) ... Make the animation oddly long." The plan made that

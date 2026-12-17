@@ -1,8 +1,8 @@
-// Intent (HAT-20 plan, job applications piece): ticking job applications
+// Intent (the checklist plan, job applications piece): ticking job applications
 // plays Résumé Strike: a paper shuriken flies in and stamps SENT; the tick
 // that meets the week's quota adds WEEK CLEARED, and ticks past it show
-// OPTIONAL EXTRA. The captain chose clean hits: white sparks and paper, no blood.
-// Intent (HAT-63 plan, part 9), the captain's words for Résumé Shuriken:
+// OPTIONAL EXTRA. The owner chose clean hits: white sparks and paper, no blood.
+// Intent (the second-round games plan, part 9), the owner's words for Résumé Shuriken:
 // "Remove the gold shurikens, have the shuriken stay in the centre, like when
 // you throw pokeballs in pokemon go, allow clicking and spinning the shuriken
 // to make it rotate and curve. One shuriken throw at a time obviously. People

@@ -1,9 +1,9 @@
-// Intent (HAT-20 plan, water piece): Tidal Burst prints GLASS n / T when the
+// Intent (the checklist plan, water piece): Tidal Burst prints GLASS n / T when the
 // water target is above one glass a night, and HYDRATED at the shipped target
 // of one. The end-to-end run plays the shipped target of one; this covers a
 // raised target, which the shipped database does not use.
 //
-// Intent (HAT-63 plan, part 5, for the captain's "Toss bottles of water to a
+// Intent (the second-round games plan, part 5, for the owner's "Toss bottles of water to a
 // man at the beach. He grows bigger and more muscly with each water bottle
 // toss. Men and women crowd near him the larger he gets. When you meet the
 // threshold, you win, and the man pukes the water out of his mouth, like a
@@ -72,7 +72,7 @@ test('a flick off to the side is a wide toss: it lands in the sand, kept on scre
 });
 
 test('a gentle flick straight up still reaches him', () => {
-  // HAT-63: "Toss bottles of water to a man at the beach"; only a wide toss lands in the sand. A gentle flick of
+  // The second-round games plan: "Toss bottles of water to a man at the beach"; only a wide toss lands in the sand. A gentle flick of
   // 60 units in 0.1 s (600 a second) still climbs 1200² / (2 × 1400) ≈ 514 units, past his hands, and is caught.
   const out = tossOutcome(tossFromFlick(0, -60, 0.1)!, handsOf(0));
   assert.equal(out.kind, 'caught');

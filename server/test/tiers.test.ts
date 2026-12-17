@@ -1,4 +1,4 @@
-// Intent (captain): tiered streak effects at time-based milestones. The
+// Intent (the owner's ask): tiered streak effects at time-based milestones. The
 // approved plan fixed the ladder: 1 Spark, 3 Ignite, 7 Fury, 14 Rampage,
 // 30 Ascend, 60 Overdrive, 100 Legend, 180 Mythic, 365 Transcend, then an
 // Eternal mark every 100 nights.

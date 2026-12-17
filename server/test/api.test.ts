@@ -1,4 +1,4 @@
-// Intent (captain + approved plan): the dashboard reads check-ins over the API
+// Intent (the owner's ask and the approved plan): the dashboard reads check-ins over the API
 // and can tick tonight with a tap; the chat writes through the MCP tools
 // check_in and streak_status. These drive the real routes in process.
 import { test } from 'node:test';
@@ -23,12 +23,12 @@ test('health answers with the schema version', async () => {
   assert.equal(body.schemaVersion, 4);
 });
 
-// Intent (captain, HAT-20 plan and its answers, then HAT-41): the captain's
+// Intent (the owner's ask, the checklist plan and its answers, then the nine-habits plan): the owner's
 // nine habits ("Eat within diet, Food prep (twice a week), Gym (2 times a
 // week), Drink water (2L), 30 minutes walking, 1 hour of softdev practice,
 // Slept 7.5 hours, Friends hang out (once a week), Clean spaces (once a
 // week)") beside the evening check-in and job applications (5 a week, as the
-// captain answered), daily first, then weekly, each in the captain's order.
+// owner answered), daily first, then weekly, each in the owner's order.
 test('today lists the eleven habits in checklist order, unticked, with no streak', async () => {
   const t = setup(SUNDAY_EVENING);
   const body = await (await t.app.request('/api/today')).json();
@@ -158,7 +158,7 @@ test('check_in names an Eternal milestone night as Eternal, not Transcend', asyn
   assert.match(text, /Milestone reached: Eternal\./);
 });
 
-// Intent (HAT-20 plan): a tap ticks any habit by id, and press and hold takes
+// Intent (the checklist plan): a tap ticks any habit by id, and press and hold takes
 // back tonight's last tick through DELETE /api/checkins/:id.
 test('a tap ticks a habit by id and DELETE takes back tonight’s last tick once', async () => {
   const t = setup(SUNDAY_EVENING);
@@ -180,10 +180,10 @@ test('a tap ticks a habit by id and DELETE takes back tonight’s last tick once
   assert.equal(t.rowCount(), 1);
 });
 
-// Intent (captain's answer to HAT-20 question 3, tap or chat, and to the
+// Intent (the owner's answer to the checklist plan's question 3, tap or chat, and to the
 // review's question: the tool takes one of the listed habits): saying "gym done"
 // logs gym through log_habit; check_in and streak_status say what is left.
-// The captain calls one habit "1 hour of softdev practice (aka. Cooking)", so
+// The owner calls one habit "1 hour of softdev practice (aka. Cooking)", so
 // the tool tells chat that cooking means softdev practice, not food prep.
 test('MCP log_habit logs a habit by name and the tools say what is left tonight', async (ctx) => {
   const t = setup(SUNDAY_EVENING);

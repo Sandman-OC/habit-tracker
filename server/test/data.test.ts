@@ -1,4 +1,4 @@
-// Intent (captain, HAT-20 plan piece 3): a read-only data page. It lists every
+// Intent (the owner's ask, the checklist plan piece 3): a read-only data page. It lists every
 // table and view but SQLite's own, shows 100 rows a page newest first, refuses
 // any name not in that list, reads through a connection that cannot write, and
 // shows weekly_progress with met and extras.
@@ -104,7 +104,7 @@ test('a table shows 100 rows a page, newest first, with NULL kept as null', asyn
   assert.equal((await s.app.request('/api/data/tables/checkins?page=0')).status, 400);
 });
 
-// Intent (captain, this task): fun charts on the data page, filtered by range,
+// Intent (the owner's ask): fun charts on the data page, filtered by range,
 // habit and source. They count on the phone, so they need every habit with
 // its target and every tick with its night, week, extra flag, source and time.
 test('the charts read every habit and every tick, oldest tick first', async (t) => {

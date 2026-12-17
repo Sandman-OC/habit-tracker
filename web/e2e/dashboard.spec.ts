@@ -2,7 +2,7 @@
 // screen with the streak and tier, a flame that flickers after 6 PM and warns
 // STREAK IN DANGER after 9 PM while tonight is open, the next-tier countdown,
 // tonight's check-in as a real iOS switch that checks in on tap, Strike the
-// Slacker playable only after it (since the HAT-20 checklist, from the
+// Slacker playable only after it (since the checklist plan, from the
 // check-in row's Play button), 26 weeks of nights, best and total.
 import { expect } from '@playwright/test';
 import { startHabitServer, test } from './habit-server.ts';
@@ -144,7 +144,7 @@ test('any tap skips the effect and still marks the reward seen', async ({ page }
   }
 });
 
-// Intent (HAT-20 plan, checklist piece): "Sealed rewards from chat work per
+// Intent (the checklist plan, checklist piece): "Sealed rewards from chat work per
 // habit": each habit with ticks logged by chat waits behind its own seal, in
 // checklist order, and breaking it plays that habit's reward, not the
 // check-in's seal slam.

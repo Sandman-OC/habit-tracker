@@ -1,4 +1,4 @@
-// Intent (captain, HAT-20 plan piece 3): a read-only data page at /data,
+// Intent (the owner's ask, the checklist plan piece 3): a read-only data page at /data,
 // linked from the dashboard footer, with a tab per table and view, NULL shown
 // muted, weekly_progress showing met and extras, and no edit, delete or
 // export controls. Since the charts were added (charts.spec.ts) the page opens

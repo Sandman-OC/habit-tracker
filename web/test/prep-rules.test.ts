@@ -1,8 +1,8 @@
-// Intent (HAT-63 plan, part 3, the captain's words): "Food prep game to be a
+// Intent (the second-round games plan, part 3, the owner's words): "Food prep game to be a
 // cooking game (ingredients: rice, veggies, mince, chicken, tofu). Recipies:
 // chicken meal: chicken, rice, veggies; Mince meal: mince, rice, veggies; Tofu
 // meal: tofu. Timer to tap ingredients." The plan's per-order timer, which the
-// captain chose: 7 s for a three-ingredient meal and 4 s for the tofu meal,
+// owner chose: 7 s for a three-ingredient meal and 4 s for the tofu meal,
 // 0.3 s less per meal in a row down to 4 s and 2.5 s, back to the start on a
 // timeout. A wrong or repeated ingredient bounces off.
 import { test } from 'node:test';

@@ -1,4 +1,4 @@
-// Intent (HAT-79's answer): the test pages are served in the test process
+// Intent (the fix for stalled page requests): the test pages are served in the test process
 // through Playwright's routes, never over 127.0.0.1, because the test PC's
 // antivirus sometimes holds every loopback socket call for 10 to 30 s and
 // stalled tests and the dashboard's first load. No response the page reads,

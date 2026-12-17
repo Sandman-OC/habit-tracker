@@ -1,11 +1,11 @@
-// Intent (HAT-41 plan, Eat within diet piece): ticking Eat within diet plays
+// Intent (the nine-habits plan, Eat within diet piece): ticking Eat within diet plays
 // Clean Plate: a white plate spins down onto the row, chopsticks snap shut
 // over it in a white flash, the plate gleams with キラッ, then DONE TONIGHT; a
 // tap skips it. The tick unlocks Craving Cutter against the Craving, a
 // grinning burger-bun imp that hurls burgers, fries and doughnuts at your
 // plate: swipe through each to cut it into two halves with white sparks. No
-// score. The captain chose the clean style: sparks and paper, no blood.
-// Intent (HAT-63 plan, part 4): the captain asked for "freeze/more impact
+// score. The owner chose the clean style: sparks and paper, no blood.
+// Intent (the second-round games plan, part 4): the owner asked for "freeze/more impact
 // frames when cutting junk food. When you win, another interactive. have the
 // text 'finish him' be above the enemy, you do one slice to the enemy, many
 // impact frames, incredibly dramatic, enemy falls into two pieces where you cut

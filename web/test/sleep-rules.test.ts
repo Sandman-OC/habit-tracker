@@ -1,4 +1,4 @@
-// Intent (HAT-41 plan, sleep piece): Full Recharge's battery fills to full;
+// Intent (the nine-habits plan, sleep piece): Full Recharge's battery fills to full;
 // in Lights Out you swipe the Doomscroller's notification bubbles away, and
 // between waves you hold to wind up a pillow and let go to slam it; three
 // slams burst it. A tap is not a slam, and a finger that only rests on a

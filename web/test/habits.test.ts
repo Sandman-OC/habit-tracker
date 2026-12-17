@@ -1,6 +1,6 @@
-// Intent (HAT-20 plan, checklist piece): daily rows tick once a night, water
+// Intent (the checklist plan, checklist piece): daily rows tick once a night, water
 // up to its water_target; where a tap adds another tick rather than taking
-// one back, a separate minus takes back tonight's last tick (the captain:
+// one back, a separate minus takes back tonight's last tick (the owner:
 // "I want the option to uncheck an incorrectly checked habit ... Obviously
 // not skewing the data"). The end-to-end run covers the shipped targets; this
 // covers a water target above one, which the shipped database does not use.

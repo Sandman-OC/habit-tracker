@@ -1,4 +1,4 @@
-// Intent (HAT-41 plan, softdev piece): in Bug Fry, a tap on a bug flicks it
+// Intent (the nine-habits plan, softdev piece): in Bug Fry, a tap on a bug flicks it
 // into the wok; each bug fried pulls one strand of the Spaghetti Code loose,
 // and the twelfth snaps the whole tangle into straight lines of code.
 import { test } from 'node:test';

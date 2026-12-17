@@ -1,4 +1,4 @@
-// Intent (HAT-63 plan, part 9, Résumé Shuriken), from the captain's words:
+// Intent (the second-round games plan, part 9, Résumé Shuriken), from the owner's words:
 // "have the shuriken stay in the centre, like when you throw pokeballs in
 // pokemon go, allow clicking and spinning the shuriken to make it rotate and
 // curve. One shuriken throw at a time obviously. People should be able to

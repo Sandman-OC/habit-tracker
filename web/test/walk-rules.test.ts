@@ -1,4 +1,4 @@
-// Intent (HAT-41 plan, walk piece): in Couch Escape you tap left and right
+// Intent (the nine-habits plan, walk piece): in Couch Escape you tap left and right
 // thumbs in turn to run; slow down and the Couch Wraith's hands close in;
 // hold top speed for about 5 seconds and you leap into the flying kick.
 import { test } from 'node:test';
@@ -81,7 +81,7 @@ test('at top speed the Wraith falls back from where it started', () => {
   assert.ok(run.gap > 0.6, `gap ${run.gap}`);
 });
 
-// Intent (HAT-63 plan, part 6), for the captain's words "Walking game, better
+// Intent (the second-round games plan, part 6), for the owner's words "Walking game, better
 // animations, more inpact, xray freeze/impact frame where the couches "bones"
 // break when it's kicked, Make it over the top": the runner leans harder and
 // the Wraith's eyes widen as you speed up, its grabs wind up before they

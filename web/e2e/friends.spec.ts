@@ -1,12 +1,12 @@
-// Intent (HAT-41 plan, friends piece): ticking Friends hang out plays Squad
+// Intent (the nine-habits plan, friends piece): ticking Friends hang out plays Squad
 // Up: friend silhouettes leap in from both sides of the row, a high-five
 // clap sends a white shockwave, パァン, SQUAD UP, then the week line (QUOTA
 // MET on the tick that meets it, OPTIONAL EXTRA past it); a tap skips it.
 // Once ticked, Play opens Tag Team against the Loner Shade: friends' hands
 // slide in from the sides, a tap as one reaches the centre ring lands a
 // high-five, clean timing charges a meter; each hang-out this week adds one
-// friend. The captain chose clean: white sparks and confetti, no blood.
-// HAT-63 plan, part 7, from the captain's "make the high 5s charge your
+// friend. The owner chose clean: white sparks and confetti, no blood.
+// The second-round games plan, part 7, from the owner's "make the high 5s charge your
 // energy, once completed, me and a friend charge do a Kamehameha wave against
 // the enemy. Very dramatic, many crazy impact frames": a full ENERGY meter
 // shows HOLD TO CHARGE, a short tap does not fire, holding then letting go

@@ -1,7 +1,7 @@
-// Intent (HAT-41 plan, Eat within diet piece): Craving Cutter. The Craving
+// Intent (the nine-habits plan, Eat within diet piece): Craving Cutter. The Craving
 // hurls burgers, fries and doughnuts at your plate; swipe through each to cut
 // it into two halves.
-// Intent (HAT-63 plan, part 4): the captain asked for "freeze/more impact
+// Intent (the second-round games plan, part 4): the owner asked for "freeze/more impact
 // frames when cutting junk food. When you win, another interactive. have the
 // text 'finish him' be above the enemy, you do one slice to the enemy ...
 // enemy falls into two pieces where you cut him." The plan: a third cut within

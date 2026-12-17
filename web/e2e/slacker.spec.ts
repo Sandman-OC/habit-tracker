@@ -3,7 +3,7 @@
 // drag length setting power and angle setting aim; damage grows with the
 // streak tier; a KO plays the slow-motion finisher and K.O. banner, and the
 // best KO time is kept on the phone.
-// Intent (second round, the captain's words for the punching game): "higher
+// Intent (second round, the owner's words for the punching game): "higher
 // impact feeling punches, very slow punch rate, more freeze and impact frame
 // effects, really dramatic". The approved plan sets it: one punch at a time,
 // the fist locked 2.5 s from release to ready while a ring fills, a pull while

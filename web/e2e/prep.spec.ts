@@ -1,10 +1,10 @@
-// Intent (HAT-41 plan, food prep piece): ticking food prep plays Knife Rush:
+// Intent (the nine-habits plan, food prep piece): ticking food prep plays Knife Rush:
 // a chef's knife blurs across the row in five cuts, a carrot and an onion
 // burst into paper-thin slices that drop into a meal box, トントン, PREPPED,
 // then the week line (QUOTA MET on the tick that meets it, OPTIONAL EXTRA past
-// it); a tap skips it. The captain chose clean: no blood.
+// it); a tap skips it. The owner chose clean: no blood.
 //
-// Intent (HAT-63 plan, part 3, the captain's words): "Food prep game to be a
+// Intent (the second-round games plan, part 3, the owner's words): "Food prep game to be a
 // cooking game (ingredients: rice, veggies, mince, chicken, tofu). Recipies:
 // chicken meal: chicken, rice, veggies ... Timer to tap ingredients, cute fun
 // animations and characters." Food prep's Play opens Kitchen Rush: a tap on

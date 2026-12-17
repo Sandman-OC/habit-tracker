@@ -1,11 +1,11 @@
-// Intent (HAT-41 plan, walk piece): ticking 30 minutes walking plays Stride
+// Intent (the nine-habits plan, walk piece): ticking 30 minutes walking plays Stride
 // Dash: speed lines rush past the row, a sneaker stamps down with a dust ring
 // and a white shockwave, ダッ, 30 MIN, then DONE TONIGHT, and a tap skips it.
 // The tick unlocks Couch Escape against the Couch Wraith: tap left and right
 // thumbs in turn to run; slow down and its hands close in; hold top speed for
 // about 5 seconds and you leap into a flying kick that bursts it into white
 // stuffing; it comes back to play again, and the game closes at 4 AM. The
-// captain chose clean for every activity: stuffing and white sparks, no blood.
+// owner chose clean for every activity: stuffing and white sparks, no blood.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { startHabitServer, test } from './habit-server.ts';
 import { openAt, runClock } from './helpers.ts';

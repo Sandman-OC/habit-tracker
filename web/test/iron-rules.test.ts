@@ -1,4 +1,4 @@
-// Intent (HAT-20 plan, gym piece): Iron Slam is "tap fast to lift the bar
+// Intent (the checklist plan, gym piece): Iron Slam is "tap fast to lift the bar
 // overhead": steady fast tapping gets a loaded bar up, slow tapping lets it
 // sink back and never gets there. The end-to-end run taps it up once; this
 // covers the pace, which a test page clock cannot judge.

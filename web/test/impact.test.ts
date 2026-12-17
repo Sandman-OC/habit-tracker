@@ -1,6 +1,6 @@
-// Intent: the captain asked for "dramatic freeze/impact frames for tapping the
+// Intent: the owner asked for "dramatic freeze/impact frames for tapping the
 // bugs, and when they hit the pan", and across the second round for "more
-// freeze and impact frame effects". The approved HAT-63 plan (part 1) sets the
+// freeze and impact frame effects". The approved second-round games plan (part 1) sets the
 // kit's presets: Light 2 frames of 60 ms in a 120 ms freeze, Heavy 4 of 80 ms in
 // 320 ms, Finisher 8 of 90 ms in 720 ms then 1.5 s at 0.2 speed, with frames held
 // by time, not screen refreshes, and world time stopped in a freeze.

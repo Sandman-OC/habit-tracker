@@ -1,13 +1,13 @@
-// Intent (HAT-41 plan, softdev piece, for the captain's "1 hour of softdev
+// Intent (the nine-habits plan, softdev piece, for the owner's "1 hour of softdev
 // practice (aka. Cooking)"): ticking Softdev practice plays Let Him Cook, a
 // wok slamming onto the row, code glyphs tossed up and flaring, ジュワッ,
 // COOKING, then DONE TONIGHT; the tick unlocks Bug Fry, where a tap on a bug
 // crawling out of the Spaghetti Code flicks it into the wok, each bug fried
 // pulls a strand loose, and the twelfth snaps the tangle straight before it
-// knots up again. The captain chose clean for every activity: sparks and
+// knots up again. The owner chose clean for every activity: sparks and
 // paper scraps, no blood.
 //
-// Intent (HAT-63 plan, part 1, for the captain's "dramatic freeze/impact frames
+// Intent (the second-round games plan, part 1, for the owner's "dramatic freeze/impact frames
 // for tapping the bugs, and when they hit the pan"): a tap on a bug freezes the
 // game with 2 impact frames before the flick, a bug landing in the wok freezes it
 // with 4 and a flame column, and the twelfth plays 8 before the strands whip

@@ -1,4 +1,4 @@
-// Intent (captain, this task): "add other ways and filters to view the data
+// Intent (the owner's ask): "add other ways and filters to view the data
 // ... user friendly fun ways to view it (e.g, bar charts, pie, ... different
 // coloured men or women representing each habit and they become ... more
 // obese to reflect their quantity, running race animation ending with the

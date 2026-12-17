@@ -1,10 +1,10 @@
-// Intent (captain): "a check list" of the habits, with "gym and job
-// applications ... N times a week, rather than a day". HAT-20 plan, piece 1,
-// with the captain's answers (gym 2 and job applications 5 a week, water once
+// Intent (the owner's ask): "a check list" of the habits, with "gym and job
+// applications ... N times a week, rather than a day". The checklist plan, piece 1,
+// with the owner's answers (gym 2 and job applications 5 a week, water once
 // a night): a week starts Monday 4 AM Sydney; gym counts at most once a night
 // and job applications any number of times; a weekly tick past its quota is
 // saved as an extra; press and hold takes back tonight's last tick; the streak
-// and tiers count only the evening check-in. HAT-41 plan: food prep 2, friends
+// and tiers count only the evening check-in. The nine-habits plan: food prep 2, friends
 // 1 and clean spaces 1 a week, each at most once a night, extras past it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

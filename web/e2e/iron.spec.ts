@@ -1,9 +1,9 @@
-// Intent (HAT-20 plan, gym piece): ticking gym plays Iron Drop: a barbell
+// Intent (the checklist plan, gym piece): ticking gym plays Iron Drop: a barbell
 // slams onto the row, the screen cracks, ドゴォン; the tick that meets the
 // week's quota shows QUOTA MET and a tick past it shows BONUS ROUND with
 // OPTIONAL EXTRA. Gym's Play opens Iron Slam against the Excuse: tap fast to
 // lift the bar overhead, one plate per gym session this week, then swipe down
-// to crush the Excuse with an impact frame and a squashed body. The captain
+// to crush the Excuse with an impact frame and a squashed body. The owner
 // chose clean: white sparks and paper scraps, no blood.
 import { expect, type Page } from '@playwright/test';
 import { startHabitServer, test } from './habit-server.ts';

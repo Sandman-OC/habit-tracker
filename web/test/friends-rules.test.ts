@@ -1,4 +1,4 @@
-// Intent (HAT-41 plan, friends piece): in Tag Team, "tap as a hand reaches
+// Intent (the nine-habits plan, friends piece): in Tag Team, "tap as a hand reaches
 // the centre ring to land a high-five; clean timing charges a team meter,
 // and a full meter fires a team blast ...; each hang-out this week adds one
 // friend, so the meter fills faster." The end-to-end run lands taps on a

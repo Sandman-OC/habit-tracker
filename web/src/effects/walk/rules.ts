@@ -92,7 +92,7 @@ export const reachOf = (gap: number) => Math.min(1, Math.max(0, 1 - gap / START_
 /** Stride Dash's words under ダッ: the habit's half hour, then tickLine()'s line. */
 export const STRIDE_TITLE = '30 MIN';
 
-// ---- How the run looks (HAT-63 plan, part 6): pure, so the unit tests read the same numbers the game draws. ----
+// ---- How the run looks (the second-round games plan, part 6): pure, so the unit tests read the same numbers the game draws. ----
 
 /** The runner's forward lean in radians: upright-ish standing, tipped hard into the run at full speed. */
 export const leanOf = (speed: number) => 0.1 + 0.45 * Math.min(1, Math.max(0, speed));

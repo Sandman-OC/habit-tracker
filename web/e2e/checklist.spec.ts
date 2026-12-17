@@ -1,6 +1,6 @@
-// Intent (HAT-20 plan, checklist piece, and the captain's words): tonight's
-// card is a checklist of the habits, each a real iOS switch; since HAT-41 the
-// captain's nine ("These are the habits I thought I sent to you! Please adjust
+// Intent (the checklist plan, checklist piece, and the owner's words): tonight's
+// card is a checklist of the habits, each a real iOS switch; since the nine-habits plan the
+// owner's nine ("These are the habits I thought I sent to you! Please adjust
 // accordingly!") beside the evening check-in and job applications, under a
 // DAILY n / 6 heading and a THIS WEEK heading. Daily rows
 // tick once a night; weekly rows show "N / T this week" and, once the quota

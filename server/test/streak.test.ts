@@ -1,4 +1,4 @@
-// Intent (captain + approved plan): saying "checking in" ticks off the night
+// Intent (the owner's ask and the approved plan): saying "checking in" ticks off the night
 // once; the streak counts consecutive nights, stays alive while tonight is
 // still open, resets to 0 after a missed night with no freezes, keeps the best
 // streak, and hits the tier milestones. Instants are real Sydney evenings.

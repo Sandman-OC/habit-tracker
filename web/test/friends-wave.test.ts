@@ -1,6 +1,6 @@
-// Intent: the captain asked to "make the high 5s charge your energy, once
+// Intent: the owner asked to "make the high 5s charge your energy, once
 // completed, me and a friend charge do a Kamehameha wave against the enemy.
-// Very dramatic, many crazy impact frames". The approved HAT-63 plan (part 7)
+// Very dramatic, many crazy impact frames". The approved second-round games plan (part 7)
 // turns that into the Twin Wave: holding anywhere charges a ball of light that
 // is full at 1.5 s, a short tap does not fire, and the beam breaks through with
 // 10 impact frames over 1.2 s.

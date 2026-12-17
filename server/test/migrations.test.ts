@@ -1,11 +1,11 @@
 // Intent (approved plans): numbered migrations create the tables and seed the
 // habits; restarting the server must not re-run them or lose rows. Migration
-// 0002 (HAT-20 plan, piece 1) must carry every existing check-in over with its
+// 0002 (the checklist plan, piece 1) must carry every existing check-in over with its
 // id, night, source and times, as the night's first tick and no extra.
-// Migration 0003 takes journaling off the checklist (the captain: "I’m not
+// Migration 0003 takes journaling off the checklist (the owner: "I’m not
 // interested in journaling! Just my specific habit suggestions please")
-// without changing another habit or losing a check-in. Migration 0004 (HAT-41
-// plan, switch-list piece) makes the checklist the captain's nine habits beside
+// without changing another habit or losing a check-in. Migration 0004 (the nine-habits
+// plan, switch-list piece) makes the checklist the owner's nine habits beside
 // the evening check-in and job applications, and retires stretches the way
 // 0003 retired journaling, changing no checkins row, so the streak and best
 // stay as they were.

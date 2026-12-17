@@ -1,7 +1,7 @@
 // Intent (Strike the Slacker brief): drag length sets power and angle sets aim;
 // damage grows with the streak tier; a round lasts about 20-40 s; the best KO
 // time is kept on the phone.
-// Intent (second round, the captain's words for the punching game): "higher
+// Intent (second round, the owner's words for the punching game): "higher
 // impact feeling punches, very slow punch rate ... make it feel very strong and
 // powerful each punch". The approved plan sets it: one punch at a time, the fist
 // locked 2.5 s from release to ready, a pull while locked does nothing, and full

@@ -1,10 +1,10 @@
-// Intent (HAT-41 plan, sleep piece, for the captain's habit "Slept 7.5
+// Intent (the nine-habits plan, sleep piece, for the owner's habit "Slept 7.5
 // hours"): ticking it plays Full Recharge, where the screen dims to night
 // blue, a crescent moon drops onto the row, a battery fills to full with a
 // power-up flash and FULLY RESTED; a tap skips it. The tick unlocks Lights
 // Out against the Doomscroller: swipe its notification bubbles away, and
 // between waves hold to wind up a pillow and let go to slam it; three slams
-// burst it into white feathers, and it resets to play again. The captain
+// burst it into white feathers, and it resets to play again. The owner
 // chose the clean style: feathers and white sparks, no blood.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { startHabitServer, test } from './habit-server.ts';

@@ -1,10 +1,10 @@
-// Intent (HAT-20 plan, water piece, and the captain's words: "checking
+// Intent (the checklist plan, water piece, and the owner's words: "checking
 // 'drink water' plays an animation of some crazy impact frame anime water
 // move animation, sound and vibration if possible"): ticking Drink water
 // plays Tidal Burst, a wave that sweeps the screen, lands on the row as a
 // black-and-white impact frame and splashes, printing HYDRATED.
 //
-// Intent (HAT-63 plan, part 5, for the captain's "Toss bottles of water to a
+// Intent (the second-round games plan, part 5, for the owner's "Toss bottles of water to a
 // man at the beach. He grows bigger and more muscly with each water bottle
 // toss. Men and women crowd near him the larger he gets. When you meet the
 // threshold, you win, and the man pukes the water out of his mouth, like a
@@ -17,7 +17,7 @@
 // off a Finisher and the jet, which knocks the bystanders back one at a time,
 // each with its own freeze and impact frame, tears up the sand and lands its
 // impact frames on its strongest bursts; then he shrinks back, HYDRATED, and
-// it starts again. The captain chose clean for every activity: water and
+// it starts again. The owner chose clean for every activity: water and
 // sand, no blood.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { startHabitServer, test } from './habit-server.ts';
