@@ -349,3 +349,8 @@ changes, double check-ins, missed nights and milestones. Each test drives a
 fresh in-memory database through the real migrations, with a clock the test
 sets by hand, so a test about 1 AM on the April change really happens at that
 instant.
+
+`npm test` then runs `web/test/` (see `docs/how-the-dashboard-works.md`) and
+`scripts/link-workspaces.test.ts`. That test checks that `node_modules` links
+left pointing into another checkout are pointed back at this one, and that the
+other checkout keeps its files.

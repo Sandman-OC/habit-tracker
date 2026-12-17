@@ -96,6 +96,13 @@ npm run demo:deploy # publish the demo to Cloudflare
 The end-to-end tests need Playwright's WebKit once:
 `npx playwright install webkit`.
 
+`start`, `dev`, `dev:web`, `build`, `test`, `test:e2e` and `typecheck` first
+run `scripts/link-workspaces.ts`. It points `node_modules/@habit/*` at this
+checkout's own `shared/`, `server/`, `web/` and `demo/` folders. On Windows npm
+makes those links with absolute paths, so a `node_modules` folder that moved
+here with a reused git worktree would otherwise still point into the checkout
+it was installed in.
+
 ## Where things are
 
 - `server/`: the Node server, SQLite database, migrations and MCP tools
@@ -105,6 +112,8 @@ The end-to-end tests need Playwright's WebKit once:
 - `demo/`: the public demo's Cloudflare Worker
 - `ops/`: the VPS's systemd service, nightly backup timer and install script
 - `scripts/deploy.sh`: deploys the checked-out commit to the VPS
+- `scripts/link-workspaces.ts`: points the workspace links in `node_modules`
+  at this checkout
 - `docs/how-it-works.md`: how the server, API, database, migrations, MCP and
   demo fit together
 - `docs/how-the-dashboard-works.md`: how the dashboard, its effects, the

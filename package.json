@@ -12,13 +12,20 @@
     "node": ">=24"
   },
   "scripts": {
+    "prestart": "node scripts/link-workspaces.ts",
     "start": "npm run start -w server",
+    "predev": "node scripts/link-workspaces.ts",
     "dev": "npm run dev -w server",
+    "predev:web": "node scripts/link-workspaces.ts",
     "dev:web": "npm run dev -w web",
+    "prebuild": "node scripts/link-workspaces.ts",
     "build": "npm run build -w web",
-    "test": "npm test -w server && npm test -w web",
+    "pretest": "node scripts/link-workspaces.ts",
+    "test": "npm test -w server && npm test -w web && node --test \"scripts/*.test.ts\"",
+    "pretest:e2e": "node scripts/link-workspaces.ts",
     "test:e2e": "npm run test:e2e -w web",
-    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit && node demo/scripts/embed-migrations.ts && tsc -p demo/tsconfig.json --noEmit && tsc -p demo/tsconfig.e2e.json --noEmit",
+    "pretypecheck": "node scripts/link-workspaces.ts",
+    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit && node demo/scripts/embed-migrations.ts && tsc -p demo/tsconfig.json --noEmit && tsc -p demo/tsconfig.e2e.json --noEmit && tsc -p scripts/tsconfig.json --noEmit",
     "demo": "npm run build && npm run dev -w demo",
     "demo:deploy": "npm run build && npm run deploy -w demo",
     "test:demo": "npm run build && npm run test:e2e -w demo"
