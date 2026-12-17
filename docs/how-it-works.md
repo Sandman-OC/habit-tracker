@@ -290,8 +290,8 @@ The public demo lets anyone try the dashboard with made-up data, without
 reaching the VPS. It is a Cloudflare Worker (`demo/src/worker.ts`) that serves
 the built dashboard and answers `/api` with the same routes (`api.ts`) and
 rules (`service.ts`) as the VPS. It has no MCP: `/mcp` answers 404. It is
-published at https://streak-demo.habit-streak.workers.dev: the Worker's name,
-then the Cloudflare account's workers.dev subdomain, a neutral `habit-streak`.
+published at https://streak-demo.sandman-oc.workers.dev: the Worker's name,
+then the Cloudflare account's workers.dev subdomain, `sandman-oc`.
 
 - **One sandbox per visitor.** The first page load gives the browser a
   cookie. The first `/api` call with it makes that visitor's own Durable
@@ -315,7 +315,7 @@ npm run test:demo    # the demo, end to end, in WebKit at iPhone size
 npm run demo:deploy  # builds and publishes it (needs `npx wrangler login` once)
 ```
 
-`DEMO_URL=https://streak-demo.habit-streak.workers.dev npm run test:e2e -w demo` runs the same end-to-end tests
+`DEMO_URL=https://streak-demo.sandman-oc.workers.dev npm run test:e2e -w demo` runs the same end-to-end tests
 against a published demo, all but the idle cleanup, which needs a day.
 
 ## Where things live
