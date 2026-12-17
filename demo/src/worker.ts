@@ -49,7 +49,7 @@ export class DemoSandbox extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     // Filling is a no-op once the sandbox has its data, and refills it after
-    // the idle alarm deleted everything or a reset failed halfway.
+    // the idle alarm deleted everything or a fill or reset stopped partway.
     this.sandbox.fill();
     const idle = Number(this.env.DEMO_IDLE_SECONDS ?? DAY_SECONDS);
     await this.ctx.storage.setAlarm(Date.now() + idle * 1000);
@@ -103,7 +103,14 @@ export default {
     // first calls, sent together, all reach one sandbox.
     const id = known ?? crypto.randomUUID().replaceAll('-', '');
     let response: Response;
-    if (url.pathname.startsWith('/api/')) {
+    if (url.pathname.startsWith('/api/') && !known) {
+      // Making and seeding a sandbox writes several hundred rows, so only a
+      // call carrying the page's cookie gets one. Without this, a client that
+      // drops cookies would seed a new sandbox on every call and spend the
+      // free plan's daily writes for every visitor. The cookie set below lets
+      // the next call through.
+      response = Response.json({ error: 'Reload the page to start the demo.' }, { status: 428 });
+    } else if (url.pathname.startsWith('/api/')) {
       response = await env.SANDBOX.get(env.SANDBOX.idFromName(id)).fetch(request);
     } else {
       response = await env.ASSETS.fetch(request);

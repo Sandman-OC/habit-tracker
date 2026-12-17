@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { addDays } from '@habit/shared';
-import { readMigrations } from '../src/db.ts';
+import { migrate, readMigrations } from '../src/db.ts';
 import { createSandbox } from '../src/demo/sandbox.ts';
 import { sqlTransaction } from '../src/sql.ts';
 
@@ -71,6 +71,15 @@ test('Reset demo takes tonight’s ticks away and brings back the same seeded hi
   const today = await s.get('/api/today');
   assert.deepEqual(today.streak, { current: 29, best: 29, doneTonight: false });
   assert.deepEqual((await s.get('/api/data/ticks')).ticks, seeded.ticks);
+});
+
+test('a sandbox migrated but never seeded, as after a seed that failed partway, gets its history on the next fill', async () => {
+  const db = new DatabaseSync(':memory:');
+  migrate(db);
+  const s = createSandbox({ db, transaction: sqlTransaction(db), migrations: readMigrations(), now: () => new Date(THU_17_DEC_8PM) });
+  s.fill();
+  const today = await (await s.app.request('/api/today')).json();
+  assert.deepEqual(today.streak, { current: 29, best: 29, doneTonight: false });
 });
 
 test('filling a sandbox that already has its data changes nothing', async () => {

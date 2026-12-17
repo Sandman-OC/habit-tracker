@@ -23,8 +23,11 @@ export interface SandboxOptions {
 export function createSandbox({ db, transaction, migrations, now = () => new Date() }: SandboxOptions) {
   /** Brings an empty database to the seeded demo; a database already filled is left as it is. */
   function fill() {
-    const applied = applyMigrations(db, migrations, transaction);
-    if (applied.some((m) => m.version === 1)) seedDemo(db, transaction, now());
+    applyMigrations(db, migrations, transaction);
+    // Seeded by whether it has ticks, not by whether this call migrated, so a
+    // seed that failed after the migrations committed runs again next time. A
+    // seeded sandbox never empties: only tonight's ticks can be taken back.
+    if (!db.prepare('SELECT 1 FROM checkins LIMIT 1').get()) seedDemo(db, transaction, now());
   }
 
   /** Drops every table and view the app made, leaving SQLite's and Cloudflare's own. */

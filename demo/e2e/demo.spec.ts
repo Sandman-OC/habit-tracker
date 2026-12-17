@@ -110,3 +110,22 @@ test('an idle sandbox is deleted and the next visit gets a fresh one', async ({ 
   const fresh = await page.context().newPage();
   expect((await today(fresh)).streak).toEqual({ current: 29, best: 29, doneTonight: false });
 });
+
+// Intent (careful review of this demo): an API call without the page's cookie
+// must not make and seed a sandbox, or a client that drops cookies would spend
+// the free plan's daily writes for every visitor.
+test('an API call without the cookie gets one, and no sandbox until it comes back with it', async ({ playwright }) => {
+  const request = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+  try {
+    const bare = await request.get('/api/today');
+    expect(bare.status()).toBe(428);
+    expect(await bare.json()).toEqual({ error: 'Reload the page to start the demo.' });
+    expect(bare.headers()['set-cookie']).toMatch(/^demo_sandbox=[0-9a-f]{32};/);
+
+    const withCookie = await request.get('/api/today');
+    expect(withCookie.status()).toBe(200);
+    expect((await withCookie.json()).streak.current).toBe(29);
+  } finally {
+    await request.dispose();
+  }
+});
