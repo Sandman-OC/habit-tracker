@@ -29,14 +29,14 @@ function packageName(folder: string): string {
 
 /**
  * `current`'s node_modules as npm installed it at `previous`: each workspace
- * link is a junction into `previous`. The shared link is left out, as in a
- * tree installed before a workspace was added.
+ * link is a junction into `previous`, except demo's, which is missing, as in
+ * a tree installed before the demo workspace was added.
  */
 function installedAt(current: string, previous: string) {
   for (const folder of workspaces) {
     const link = join(current, 'node_modules', ...packageName(folder).split('/'));
     mkdirSync(join(link, '..'), { recursive: true });
-    if (folder !== 'shared') symlinkSync(join(previous, folder), link, 'junction');
+    if (folder !== 'demo') symlinkSync(join(previous, folder), link, 'junction');
   }
 }
 
