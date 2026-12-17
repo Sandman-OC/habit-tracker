@@ -92,10 +92,11 @@ test('two browsers each get their own sandbox', async ({ browser }) => {
 });
 
 test('the demo has no MCP endpoint', async ({ baseURL }) => {
-  // On exactly /mcp, Cloudflare's edge and wrangler's local workerd drop the
-  // Worker's 404 body under a chunked header, which Playwright's request
-  // client rejects as a parse error before giving the status. fetch resolves
-  // on the status line, so the test reads only that.
+  // On exactly /mcp, the Worker's 404 arrives under a chunked header with a
+  // broken body: Cloudflare's edge sends the JSON without chunk framing, and
+  // wrangler's local workerd sends no body. Playwright's request client
+  // rejects that as a parse error before giving the status. fetch resolves on
+  // the status line, so the test reads only that.
   const mcp = new URL('/mcp', baseURL);
   const post = await fetch(mcp, {
     method: 'POST',
