@@ -1,7 +1,6 @@
 import { serve } from '@hono/node-server';
 import { join, resolve } from 'node:path';
-import { openDatabase } from './db.ts';
-import { openReadOnly } from './data.ts';
+import { openDatabase, openReadOnly } from './db.ts';
 import { createHabitService, SOURCES, type Source } from './service.ts';
 import { createApp } from './app.ts';
 

@@ -1,5 +1,5 @@
-import { DatabaseSync } from 'node:sqlite';
 import { HabitError } from './service.ts';
+import type { SqlDatabase } from './sql.ts';
 
 export const DATA_PAGE_SIZE = 100;
 
@@ -51,19 +51,6 @@ export interface DataTicks {
   ticks: DataTick[];
 }
 
-/**
- * Opens the database file a second time, read-only, for the data page. SQLite
- * itself then refuses every write on this connection, so no route that reads
- * through it can change a habit or a tick, whatever its SQL says. The main
- * connection must have opened and migrated the file first: a read-only
- * connection cannot create it.
- */
-export function openReadOnly(path: string): DatabaseSync {
-  const db = new DatabaseSync(path, { readOnly: true });
-  db.exec('PRAGMA busy_timeout = 5000;');
-  return db;
-}
-
 // Columns that say when a view's row happened, most precise first. A view has
 // no rowid to say which row came last, so newest first sorts by the first of
 // these it has.
@@ -79,14 +66,17 @@ function value(v: unknown): DataValue {
 }
 
 /** The data page's reads: which tables and views exist, and one page of one of them. */
-export function createDataReader(db: DatabaseSync) {
+export function createDataReader(db: SqlDatabase) {
   function objects(): { name: string; kind: DataKind; withoutRowid: boolean }[] {
     // sqlite_schema lists every table, view, index and trigger; names starting
-    // sqlite_ are SQLite's own bookkeeping, such as sqlite_sequence.
+    // sqlite_ are SQLite's own bookkeeping, such as sqlite_sequence. Names
+    // starting _cf_ are a Cloudflare Durable Object's own, such as _cf_KV,
+    // which the public demo's storage holds and does not let the app read.
     const rows = db
       .prepare(
         `SELECT name, type FROM sqlite_schema
          WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'
+           AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'
          ORDER BY type, name`,
       )
       .all();

@@ -134,3 +134,16 @@ test('the charts read every habit and every tick, oldest tick first', async (t) 
     ['gym', '2026-12-09', '2026-12-07', 2, 1, 'tap', '2026-12-09T09:00:00.000Z'],
   ]);
 });
+
+// Intent (approved plan for the public demo): a Cloudflare Durable Object
+// keeps its own tables, such as _cf_KV, beside the app's; the data page hides
+// them as it hides SQLite's, and refuses to open one.
+test('the table list hides tables named like Cloudflare’s own, and refuses to open one', async (t) => {
+  const s = setupOnDisk(MON_7_DEC_8PM);
+  t.after(() => s.close());
+  s.db.exec('CREATE TABLE _cf_KV (key TEXT PRIMARY KEY, value BLOB)');
+
+  const names = (await (await s.app.request('/api/data/tables')).json()).tables.map((o: { name: string }) => o.name);
+  assert.deepEqual(names, ['checkins', 'habits', 'schema_migrations', 'weekly_progress']);
+  assert.equal((await s.app.request('/api/data/tables/_cf_KV')).status, 404);
+});

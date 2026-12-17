@@ -3,8 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { weekOf } from '@habit/shared';
-import { openDatabase } from '../src/db.ts';
-import { openReadOnly } from '../src/data.ts';
+import { openDatabase, openReadOnly } from '../src/db.ts';
 import { createHabitService, type Source } from '../src/service.ts';
 import { createApp } from '../src/app.ts';
 

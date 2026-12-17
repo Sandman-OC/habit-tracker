@@ -1,6 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { applyMigrations, migrationVersion, type AppliedMigration, type MigrationFile } from './migrations.ts';
+import type { Transaction } from './sql.ts';
+
+export type { AppliedMigration };
 
 export const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations');
 
@@ -15,50 +19,28 @@ export function openDatabase(path: string, migrationsDir = MIGRATIONS_DIR): Data
   return db;
 }
 
-export interface AppliedMigration {
-  version: number;
-  name: string;
+/**
+ * Opens the database file a second time, read-only, for the data page. SQLite
+ * itself then refuses every write on this connection, so no route that reads
+ * through it can change a habit or a tick, whatever its SQL says. The main
+ * connection must have opened and migrated the file first: a read-only
+ * connection cannot create it.
+ */
+export function openReadOnly(path: string): DatabaseSync {
+  const db = new DatabaseSync(path, { readOnly: true });
+  db.exec('PRAGMA busy_timeout = 5000;');
+  return db;
 }
 
-/**
- * Applies every numbered .sql file in the folder that the database has not
- * seen yet, in number order, each inside its own transaction. Applied files
- * are recorded in schema_migrations and never run twice, so a migration file
- * must never be edited once it has shipped: add a new number instead.
- */
-export function migrate(db: DatabaseSync, migrationsDir = MIGRATIONS_DIR): AppliedMigration[] {
-  db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
-    version    INTEGER PRIMARY KEY,
-    name       TEXT NOT NULL,
-    applied_at TEXT NOT NULL
-  ) STRICT`);
-  const done = new Set(
-    db.prepare('SELECT version FROM schema_migrations').all().map((r) => Number(r.version)),
-  );
-  const files = readdirSync(migrationsDir)
-    .map((name) => ({ name, match: /^(\d+)_.+\.sql$/.exec(name) }))
-    .filter((f) => f.match)
-    .map((f) => ({ name: f.name, version: Number(f.match![1]) }))
-    .sort((a, b) => a.version - b.version);
+/** Every numbered .sql file in the folder, read in full. */
+export function readMigrations(migrationsDir = MIGRATIONS_DIR): MigrationFile[] {
+  return readdirSync(migrationsDir).flatMap((name) => {
+    const version = migrationVersion(name);
+    return version === null ? [] : [{ version, name, sql: readFileSync(join(migrationsDir, name), 'utf8') }];
+  });
+}
 
-  const applied: AppliedMigration[] = [];
-  for (const file of files) {
-    if (done.has(file.version)) continue;
-    const sql = readFileSync(join(migrationsDir, file.name), 'utf8');
-    db.exec('BEGIN');
-    try {
-      db.exec(sql);
-      db.prepare('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)').run(
-        file.version,
-        file.name,
-        new Date().toISOString(),
-      );
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw new Error(`Migration ${file.name} failed: ${(err as Error).message}`, { cause: err });
-    }
-    applied.push(file);
-  }
-  return applied;
+/** Applies the folder's migrations the database has not seen yet; see applyMigrations. */
+export function migrate(db: DatabaseSync, migrationsDir = MIGRATIONS_DIR, transaction?: Transaction): AppliedMigration[] {
+  return applyMigrations(db, readMigrations(migrationsDir), transaction);
 }

@@ -1,7 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
 import { isMilestone, nextMilestone, nightOf, tierFor, weekOf, type NextMilestone, type TierStatus } from '@habit/shared';
 import { computeStreak, runEndingOn, type Streak } from './streak.ts';
 import { hypeLine } from './hype.ts';
+import { sqlTransaction, type SqlDatabase, type Transaction } from './sql.ts';
 
 export type Source = 'chat' | 'tap';
 export const SOURCES: readonly Source[] = ['chat', 'tap'];
@@ -107,7 +107,12 @@ export class HabitError extends Error {
 }
 
 export interface ServiceOptions {
-  db: DatabaseSync;
+  db: SqlDatabase;
+  /**
+   * Runs one write transaction; by default BEGIN IMMEDIATE on db. The demo's
+   * Durable Object, which refuses BEGIN, passes ctx.storage.transactionSync.
+   */
+  transaction?: Transaction;
   /** The clock; tests pass a fixed instant. */
   now?: () => Date;
   /** Which sources may record a tick; taking a tick back needs tap. */
@@ -156,7 +161,7 @@ function toCheckin(r: CheckinRow): Checkin {
   };
 }
 
-export function createHabitService({ db, now = () => new Date(), allowedSources = SOURCES }: ServiceOptions) {
+export function createHabitService({ db, transaction, now = () => new Date(), allowedSources = SOURCES }: ServiceOptions) {
   const q = {
     habits: db.prepare(
       `SELECT id, name, effect, minigame, target_count, period, per_night FROM habits
@@ -237,17 +242,7 @@ export function createHabitService({ db, now = () => new Date(), allowedSources 
   }
 
   /** Runs fn in one write transaction, so a tick's counts and its insert cannot interleave with another write. */
-  function inTransaction<T>(fn: () => T): T {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const out = fn();
-      db.exec('COMMIT');
-      return out;
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
-  }
+  const inTransaction: Transaction = transaction ?? sqlTransaction(db, 'BEGIN IMMEDIATE');
 
   function checkSource(source: Source) {
     if (!SOURCES.includes(source)) throw new HabitError(400, `source must be one of: ${SOURCES.join(', ')}.`);
