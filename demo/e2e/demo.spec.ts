@@ -91,9 +91,22 @@ test('two browsers each get their own sandbox', async ({ browser }) => {
   }
 });
 
-test('the demo has no MCP endpoint', async ({ request }) => {
-  expect((await request.post('/mcp', { data: { jsonrpc: '2.0', id: 1, method: 'tools/list' } })).status()).toBe(404);
-  expect((await request.get('/mcp')).status()).toBe(404);
+test('the demo has no MCP endpoint', async ({ baseURL }) => {
+  // On exactly /mcp, Cloudflare's edge and wrangler's local workerd drop the
+  // Worker's 404 body under a chunked header, which Playwright's request
+  // client rejects as a parse error before giving the status. fetch resolves
+  // on the status line, so the test reads only that.
+  const mcp = new URL('/mcp', baseURL);
+  const post = await fetch(mcp, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+  });
+  await post.body?.cancel();
+  expect(post.status).toBe(404);
+  const get = await fetch(mcp);
+  await get.body?.cancel();
+  expect(get.status).toBe(404);
 });
 
 test('an idle sandbox is deleted and the next visit gets a fresh one', async ({ page }) => {
