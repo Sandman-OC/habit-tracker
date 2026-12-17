@@ -4,7 +4,7 @@ A phone-first nightly habit tracker: tick off tonight's habits, keep an
 evening check-in streak alive, and climb a ladder of anime-style streak tiers,
 by tapping on your phone or by telling an AI chat "checking in".
 
-**Try the live demo: <https://streak-demo.jameshadchiti.workers.dev>**
+**Try the live demo: <https://streak-demo.sandman-oc.workers.dev>**
 (open it on a phone or in a narrow browser window). Every visitor gets their
 own copy of six weeks of made-up history, one night short of the 30-night
 Ascend tier, so your first tap on the evening check-in reaches it. Reset demo
