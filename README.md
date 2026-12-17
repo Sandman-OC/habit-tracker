@@ -114,6 +114,8 @@ it was installed in.
 - `scripts/deploy.sh`: deploys the checked-out commit to the VPS
 - `scripts/link-workspaces.ts`: points the workspace links in `node_modules`
   at this checkout
+- `scripts/publish-github.sh`: publishes main to this public GitHub copy,
+  scanned first for secrets and private details
 - `docs/how-it-works.md`: how the server, API, database, migrations, MCP and
   demo fit together
 - `docs/how-the-dashboard-works.md`: how the dashboard, its effects, the
